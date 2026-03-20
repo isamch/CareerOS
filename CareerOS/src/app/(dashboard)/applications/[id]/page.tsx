@@ -1,0 +1,752 @@
+"use client";
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+
+import { motion, AnimatePresence } from 'framer-motion';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Textarea } from '@/components/ui/Textarea';
+import { Input } from '@/components/ui/Input';
+import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import {
+  Application,
+  ApplicationStatus,
+  Comment,
+  Event as AppEvent,
+  EventType,
+  ApplicationContact,
+  ContactMethod,
+  Company
+} from '@/lib/types';
+import { mockApplications, mockEvents, mockCompanies, currentUser } from '@/lib/mockData';
+import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
+import {
+  ArrowLeft, Building2, ExternalLink, Calendar, DollarSign,
+  FileText, Clock, Plus, X, MessageSquare, Send, Edit2, 
+  Trash2, ChevronDown, Users, Activity,
+  Globe, Mail, Linkedin, MapPin, Target, Phone, Briefcase, Link as LinkIcon
+} from 'lucide-react';
+
+type TabType = 'overview' | 'company' | 'interviews' | 'activity';
+
+const PIPELINE_STEPS = [
+  { id: ApplicationStatus.APPLIED, label: 'Applied', color: 'bg-blue-500' },
+  { id: ApplicationStatus.INTERVIEW, label: 'Interview', color: 'bg-amber-500' },
+  { id: ApplicationStatus.OFFER, label: 'Offer', color: 'bg-purple-500' },
+  { id: ApplicationStatus.ACCEPTED, label: 'Accepted', color: 'bg-emerald-500' }
+];
+
+// --- Inline Edit Component ---
+interface InlineEditProps {
+  value: string;
+  onSave: (val: string) => void;
+  type?: 'text' | 'textarea' | 'select' | 'number' | 'date';
+  options?: {label: string, value: string}[];
+  placeholder?: string;
+  prefixIcon?: React.ReactNode;
+}
+function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon }: InlineEditProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [tempValue, setTempValue] = useState(value);
+  const inputRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isEditing]);
+
+  const handleSave = () => {
+    setIsEditing(false);
+    if (tempValue !== value) {
+      onSave(tempValue);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && type !== 'textarea') handleSave();
+    if (e.key === 'Escape') {
+      setTempValue(value);
+      setIsEditing(false);
+    }
+  };
+
+  if (isEditing) {
+    if (type === 'select' && options) {
+      return (
+        <select
+          ref={inputRef}
+          value={tempValue}
+          onChange={e => setTempValue(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+        >
+          <option value="" className="bg-card text-foreground">{placeholder || 'Select...'}</option>
+          {options.map(opt => <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>)}
+        </select>
+      );
+    }
+    if (type === 'textarea') {
+      return (
+        <Textarea
+          ref={inputRef}
+          value={tempValue}
+          onChange={e => setTempValue(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          className="min-h-[120px] text-sm bg-background border-primary/50 focus:border-primary w-full text-foreground"
+          placeholder={placeholder}
+        />
+      );
+    }
+    return (
+        <input
+        ref={inputRef}
+        type={type}
+        value={tempValue}
+        onChange={e => setTempValue(e.target.value)}
+        onBlur={handleSave}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+      />
+    );
+  }
+
+  return (
+    <div 
+      onClick={() => {
+        setTempValue(value);
+        setIsEditing(true);
+      }}
+      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
+      title="Click to edit"
+    >
+      {prefixIcon}
+      {value ? (
+        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{value}</span>
+      ) : (
+        <span className="text-sm font-medium italic text-muted-foreground opacity-60">{placeholder || 'Click to add...'}</span>
+      )}
+      <Edit2 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
+    </div>
+  );
+}
+// ------------------------------
+
+export default function ApplicationDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  
+  const [app, setApp] = useState<Application | null>(null);
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [appEvents, setAppEvents] = useState<AppEvent[]>([]);
+  
+  const [newComment, setNewComment] = useState('');
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [openStatusDropdown, setOpenStatusDropdown] = useState(false);
+
+  // Link Company State
+  const [isLinkingCompany, setIsLinkingCompany] = useState(false);
+  const [isFastAddingCompany, setIsFastAddingCompany] = useState(false);
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
+  const [newCompanyData, setNewCompanyData] = useState({ name: '', location: '', website: '' });
+
+  // Add/Edit Contact State
+  const [isAddingContact, setIsAddingContact] = useState(false);
+  const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const [newContactName, setNewContactName] = useState('');
+  const [newContactRole, setNewContactRole] = useState('');
+  const [newContactMethods, setNewContactMethods] = useState<ContactMethod[]>([
+    { id: generateId(), type: 'LinkedIn', value: '' }
+  ]);
+
+  // Add Stage State
+  const [isAddingStage, setIsAddingStage] = useState(false);
+  const [newStage, setNewStage] = useState<Partial<AppEvent>>({ type: EventType.INTERVIEW });
+
+  useEffect(() => {
+    const foundApp = mockApplications.find((a) => a.id === id);
+    if (foundApp) {
+      setApp(foundApp);
+      setComments(foundApp.comments || []);
+    }
+    
+    const events = mockEvents.filter(e => e.application_id === id).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    setAppEvents(events);
+  }, [id]);
+
+  if (!app) {
+    return (
+      <DashboardLayout title="Loading..." subtitle="">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-pulse flex flex-col items-center gap-4">
+            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+            <p className="text-muted-foreground">Loading application details...</p>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const handleUpdateApp = (updates: Partial<Application>) => {
+    setApp({ ...app, ...updates, updated_at: new Date().toISOString() });
+  };
+
+  const handleStatusChange = (status: ApplicationStatus) => {
+    handleUpdateApp({ status });
+    setOpenStatusDropdown(false);
+  };
+
+  const handleDelete = () => router.push('/applications');
+
+  // Company Handlers
+  const handleLinkCompany = () => {
+    if (!selectedCompanyId) return;
+    const company = mockCompanies.find(c => c.id === selectedCompanyId);
+    if (company) {
+      handleUpdateApp({ company_id: company.id, company });
+    }
+    setIsLinkingCompany(false);
+  };
+
+  const handleFastAddCompany = () => {
+    if (!newCompanyData.name) return;
+    const newCompany: Company = {
+      id: generateId(),
+      name: newCompanyData.name,
+      location: newCompanyData.location,
+      website: newCompanyData.website,
+      industry: 'Unknown',
+      user_id: currentUser.id,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+    // In a real app we would save this to backend / global state here.
+    // For now we simulate by assigning directly to the application.
+    handleUpdateApp({ company_id: newCompany.id, company: newCompany });
+    setIsFastAddingCompany(false);
+    setIsLinkingCompany(false);
+    setNewCompanyData({ name: '', location: '', website: '' });
+  };
+
+  // Contacts Handlers
+  const openEditContact = (contact: ApplicationContact) => {
+    setEditingContactId(contact.id);
+    setNewContactName(contact.name);
+    setNewContactRole(contact.role || '');
+    setNewContactMethods(contact.methods?.length > 0 ? contact.methods : [{ id: generateId(), type: 'LinkedIn', value: '' }]);
+    setIsAddingContact(true);
+  };
+
+  const resetContactForm = () => {
+    setIsAddingContact(false);
+    setEditingContactId(null);
+    setNewContactName('');
+    setNewContactRole('');
+    setNewContactMethods([{ id: generateId(), type: 'LinkedIn', value: '' }]);
+  };
+
+  const handleSaveContact = () => {
+    if (!newContactName) return;
+    const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
+    
+    if (editingContactId) {
+      handleUpdateApp({
+        contacts: app.contacts?.map(c => 
+          c.id === editingContactId 
+            ? { ...c, name: newContactName, role: newContactRole, methods: cleanedMethods } 
+            : c
+        )
+      });
+    } else {
+      const contact: ApplicationContact = {
+        id: generateId(),
+        name: newContactName,
+        role: newContactRole,
+        methods: cleanedMethods,
+        date_contacted: new Date().toISOString()
+      };
+      handleUpdateApp({ contacts: [...(app.contacts || []), contact] });
+    }
+    resetContactForm();
+  };
+
+  const addContactMethodField = () => {
+    setNewContactMethods([...newContactMethods, { id: generateId(), type: 'Email', value: '' }]);
+  };
+
+  const updateContactMethod = (methodId: string, updates: Partial<ContactMethod>) => {
+    setNewContactMethods(newContactMethods.map(m => m.id === methodId ? { ...m, ...updates } : m));
+  };
+  const removeContactMethod = (methodId: string) => {
+    setNewContactMethods(newContactMethods.filter(m => m.id !== methodId));
+  };
+
+  // Stage Handlers
+  const handleAddStage = () => {
+    if (!newStage.title || !newStage.date) return;
+    const stage: AppEvent = {
+      id: generateId(),
+      user_id: currentUser.id,
+      application_id: app.id,
+      title: newStage.title,
+      type: newStage.type as EventType,
+      date: newStage.date,
+      description: newStage.description,
+      created_at: new Date().toISOString()
+    };
+    setAppEvents([...appEvents, stage].sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
+    setIsAddingStage(false);
+    setNewStage({ type: EventType.INTERVIEW });
+  };
+
+  // Comments Handlers
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim()) return;
+    const comment: Comment = {
+      id: generateId(),
+      user_id: currentUser.id,
+      user_name: currentUser.name,
+      text: newComment,
+      created_at: new Date().toISOString()
+    };
+    setComments([...comments, comment]);
+    setNewComment('');
+  };
+  const handleDeleteComment = (commentId: string) => setComments(comments.filter((c) => c.id !== commentId));
+
+  const currentStepIndex = PIPELINE_STEPS.findIndex((s) => s.id === app.status);
+  const isRejected = app.status === ApplicationStatus.REJECTED;
+
+  const tabs: { id: TabType, label: string, icon: any, count?: number }[] = [
+    { id: 'overview', label: 'Overview', icon: FileText },
+    { id: 'company', label: 'Company & People', icon: Users, count: (app.contacts?.length || 0) + (app.company ? 1 : 0) },
+    { id: 'interviews', label: 'Logs & Stages', icon: Target, count: appEvents.length },
+    { id: 'activity', label: 'Activity Notes', icon: Activity, count: comments.length }
+  ];
+
+  return (
+    <DashboardLayout title="Application Workspace" subtitle="Inline editable workspace for this opportunity">
+      <div className="max-w-6xl mx-auto space-y-6">
+        
+        {/* Back Button */}
+        <button onClick={() => router.push('/applications')} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit">
+          <ArrowLeft className="w-4 h-4" /> Back to Applications
+        </button>
+
+        {/* Hero Header */}
+        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
+                {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-8 h-8" />}
+              </div>
+              <div className="flex-1 min-w-[250px]">
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">
+                  <InlineEdit value={app.position} onSave={(val) => handleUpdateApp({ position: val })} placeholder="Job Title" />
+                </h1>
+                <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                  <span className="font-medium text-foreground/80">{app.company?.name || 'Unknown Company'}</span>
+                  {app.company?.location && (
+                    <><span>•</span><span>{app.company.location}</span></>
+                  )}
+                  {app.work_model && (
+                     <><span>•</span><Badge variant="outline">{app.work_model}</Badge></>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {isRejected && <Badge variant="destructive" size="md" className="px-4 py-1.5 text-sm uppercase tracking-wider">Rejected</Badge>}
+              <div className="relative">
+                <Button variant="outline" onClick={() => setOpenStatusDropdown(!openStatusDropdown)} className="bg-background">
+                  Current: {app.status} <ChevronDown className="w-4 h-4 ml-2" />
+                </Button>
+                <AnimatePresence>
+                  {openStatusDropdown && (
+                    <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} className="absolute right-0 top-full mt-2 w-48 bg-card border border-border rounded-lg shadow-xl z-30 py-1">
+                      {[...PIPELINE_STEPS, { id: ApplicationStatus.REJECTED, label: 'Rejected', color: 'bg-rose-500' }].map((step) => (
+                        <button key={step.id} onClick={() => handleStatusChange(step.id)} className="w-full flex items-center gap-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                          <span className={`w-2.5 h-2.5 rounded-full ${step.color}`} />
+                          {step.label}
+                          {app.status === step.id && <span className="ml-auto text-xs text-muted-foreground">✓</span>}
+                        </button>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </div>
+
+          {!isRejected && (
+            <div className="mt-8 pt-6 border-t border-border relative z-10">
+              <div className="flex items-center justify-between relative px-2">
+                <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-muted rounded-full z-0" />
+                <div className="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full z-0 transition-all duration-500" style={{ width: `calc(${Math.max(0, currentStepIndex) / (PIPELINE_STEPS.length - 1) * 100}% - 48px)` }} />
+                {PIPELINE_STEPS.map((step, index) => {
+                  const isCompleted = index <= currentStepIndex;
+                  const isCurrent = index === currentStepIndex;
+                  return (
+                    <div key={step.id} className="relative z-10 flex flex-col items-center gap-2">
+                      <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${isCompleted ? step.color : 'bg-muted border-2 border-background'} ${isCurrent ? 'ring-4 ring-primary/20 scale-125' : ''}`}>
+                        {isCompleted && <div className="w-2 h-2 bg-white rounded-full" />}
+                      </div>
+                      <span className={`text-xs font-medium absolute top-8 whitespace-nowrap ${isCurrent ? 'text-foreground font-bold' : 'text-muted-foreground'}`}>{step.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
+          {tabs.map((tab) => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
+              <tab.icon className="w-4 h-4" /> {tab.label}
+              {tab.count !== undefined && tab.count > 0 && <span className={`text-xs px-2 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div className="min-h-[400px]">
+          <AnimatePresence mode="wait">
+            <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+              
+              {/* OVERVIEW TAB */}
+              {activeTab === 'overview' && (
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                  <div className="xl:col-span-2 space-y-6">
+                    <Card padding="lg">
+                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><FileText className="w-5 h-5 text-muted-foreground" /> Core Information</h3>
+                      </div>
+
+                      <div className="space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Applied Date</p>
+                            <div className="mt-1"><InlineEdit type="date" value={app.applied_at.split('T')[0]} onSave={(val) => handleUpdateApp({ applied_at: new Date(val).toISOString() })} prefixIcon={<Calendar className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Work Model</p>
+                            <div className="mt-1"><InlineEdit type="select" options={[{label:'Remote', value:'Remote'},{label:'Hybrid', value:'Hybrid'},{label:'On-site', value:'On-site'}]} value={app.work_model || ''} placeholder="Set work model" onSave={(val) => handleUpdateApp({ work_model: val })} prefixIcon={<Briefcase className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Salary Range</p>
+                            <div className="mt-1"><InlineEdit value={app.salary_range || ''} placeholder="e.g. $100k - $120k" onSave={(val) => handleUpdateApp({ salary_range: val })} prefixIcon={<DollarSign className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Source Link</p>
+                            <div className="mt-1"><InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                        </div>
+                        <div className="pt-4 border-t border-border">
+                          <p className="text-xs font-medium text-muted-foreground uppercase mb-2">Job Description</p>
+                          <div className="bg-muted/10 p-4 rounded-xl text-foreground/90">
+                            <InlineEdit type="textarea" value={app.job_description || ''} placeholder="Paste the full job description here..." onSave={(val) => handleUpdateApp({ job_description: val })} />
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  </div>
+                  
+                  <div className="space-y-6">
+                     <Card padding="md" className="bg-primary/5 border-primary/20">
+                      <div className="flex items-center gap-3">
+                        <Clock className="w-8 h-8 text-primary opacity-80" />
+                        <div><p className="text-xs font-semibold text-primary uppercase">Last Updated</p><p className="text-sm font-medium">{formatRelativeDate(app.updated_at)}</p></div>
+                      </div>
+                    </Card>
+                    <Card padding="md" className="space-y-2 border-dashed">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
+                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
+                    </Card>
+                  </div>
+                </div>
+              )}
+
+              {/* COMPANY TAB */}
+              {activeTab === 'company' && (
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                  <div className="space-y-6">
+                    <Card padding="lg">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-4 mb-4 gap-4">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Company Link</h3>
+                        <div className="flex gap-2">
+                          {app.company && (
+                            <Link href={`/companies/${app.company.id}`}>
+                              <Button variant="outline" size="sm" icon={<ExternalLink className="w-4 h-4"/>}>Profile</Button>
+                            </Link>
+                          )}
+                          <Button variant="outline" size="sm" onClick={() => setIsLinkingCompany(!isLinkingCompany)}>
+                             {app.company ? 'Change Company' : 'Link Company'}
+                          </Button>
+                        </div>
+                      </div>
+
+                      {isLinkingCompany && (
+                         <div className="mb-6 p-4 bg-muted/30 rounded-lg border border-border">
+                            {!isFastAddingCompany ? (
+                              <>
+                                <h4 className="text-sm font-semibold mb-2">Select Existing Company</h4>
+                                <div className="flex gap-2">
+                                  <select className="flex-1 h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={selectedCompanyId} onChange={(e)=>setSelectedCompanyId(e.target.value)}>
+                                    <option value="" className="bg-card text-foreground">Choose a company...</option>
+                                    {mockCompanies.map(c => <option key={c.id} value={c.id} className="bg-card text-foreground">{c.name}</option>)}
+                                  </select>
+                                  <Button onClick={handleLinkCompany}>Link</Button>
+                                </div>
+                                <div className="mt-4 text-xs text-muted-foreground flex items-center gap-3">
+                                   <span className="flex-1 h-px bg-border"></span>
+                                   <span>Or</span>
+                                   <span className="flex-1 h-px bg-border"></span>
+                                </div>
+                                <div className="mt-3 text-center">
+                                   <Button variant="outline" size="sm" onClick={() => setIsFastAddingCompany(true)} className="w-full">
+                                     <Plus className="w-4 h-4 mr-2" /> Fast Add New Company
+                                   </Button>
+                                </div>
+                              </>
+                            ) : (
+                              <div className="space-y-3">
+                                <div className="flex items-center justify-between mb-2">
+                                  <h4 className="text-sm font-semibold">Fast Add Company</h4>
+                                  <button onClick={() => setIsFastAddingCompany(false)} className="text-muted-foreground hover:text-foreground"><X className="w-4 h-4"/></button>
+                                </div>
+                                <Input placeholder="Company Name *" value={newCompanyData.name} onChange={e => setNewCompanyData({...newCompanyData, name: e.target.value})} />
+                                <Input placeholder="Location (Optional)" value={newCompanyData.location} onChange={e => setNewCompanyData({...newCompanyData, location: e.target.value})} />
+                                <div className="flex gap-2 pt-2">
+                                  <Button className="w-full" onClick={handleFastAddCompany} disabled={!newCompanyData.name}>Add & Link</Button>
+                                  <Button variant="outline" onClick={() => setIsFastAddingCompany(false)}>Cancel</Button>
+                                </div>
+                              </div>
+                            )}
+                         </div>
+                      )}
+
+                      {app.company ? (
+                        <div className="space-y-4">
+                           {app.company.description && <p className="text-sm text-foreground/80">{app.company.description}</p>}
+                           <div className="flex flex-wrap gap-4 pt-2">
+                             {app.company.location && <Badge variant="outline"><MapPin className="w-3 h-3 mr-1"/> {app.company.location}</Badge>}
+                             {app.company.website && <a href={app.company.website} target="_blank" rel="noreferrer" className="inline-flex items-center text-xs font-semibold text-blue-500 hover:underline"><Globe className="w-3 h-3 mr-1"/> Website</a>}
+                           </div>
+                           <Button variant="ghost" size="sm" className="w-full mt-4 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => { setApp({...app, company_id: '', company: undefined}); setSelectedCompanyId(''); }}>Unlink Company</Button>
+                        </div>
+                      ) : (
+                        !isLinkingCompany && <EmptyState icon={Building2} title="No Company Linked" description="You haven't linked this application to a company profile. Link one to organize your data." />
+                      )}
+                    </Card>
+                  </div>
+
+                  <div className="space-y-6">
+                    <Card padding="lg">
+                      <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-muted-foreground" /> People Reached Out To</h3>
+                        <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
+                      </div>
+
+                      {isAddingContact && (
+                         <div className="mb-4 p-5 bg-card border border-border rounded-xl shadow-sm space-y-4">
+                            <div className="flex justify-between items-center">
+                              <h4 className="font-semibold text-sm">{editingContactId ? 'Edit Contact' : 'New Network Contact'}</h4>
+                              <button onClick={resetContactForm} className="text-muted-foreground hover:text-destructive"><X className="w-4 h-4"/></button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <Input placeholder="Full Name *" value={newContactName} onChange={(e)=>setNewContactName(e.target.value)} />
+                              <Input placeholder="Role (e.g. HR, Engineer)" value={newContactRole} onChange={(e)=>setNewContactRole(e.target.value)} />
+                            </div>
+                            <div className="space-y-3 pt-2">
+                               <p className="text-xs font-medium text-muted-foreground">Contact Methods</p>
+                               {newContactMethods.map((m) => (
+                                  <div key={m.id} className="flex gap-2 items-center">
+                                     <select className="w-[140px] h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={m.type} onChange={(e)=>updateContactMethod(m.id, {type: e.target.value})}>
+                                       <option value="LinkedIn" className="bg-card text-foreground">LinkedIn</option>
+                                       <option value="Email" className="bg-card text-foreground">Email</option>
+                                       <option value="WhatsApp" className="bg-card text-foreground">WhatsApp</option>
+                                       <option value="Phone" className="bg-card text-foreground">Phone</option>
+                                       <option value="Other" className="bg-card text-foreground">Other</option>
+                                     </select>
+                                     <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
+                                     {newContactMethods.length > 1 && (
+                                       <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
+                                     )}
+                                  </div>
+                               ))}
+                               <button onClick={addContactMethodField} className="text-xs text-primary font-medium hover:underline flex items-center gap-1"><Plus className="w-3 h-3"/> Add another method</button>
+                            </div>
+                            <div className="pt-4 border-t border-border flex justify-end gap-2">
+                              <Button variant="outline" onClick={resetContactForm}>Cancel</Button>
+                              <Button onClick={handleSaveContact} disabled={!newContactName}>{editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
+                            </div>
+                         </div>
+                      )}
+
+                      {app.contacts && app.contacts.length > 0 ? (
+                        <div className="space-y-3">
+                          {app.contacts.map(contact => (
+                            <div key={contact.id} className="p-4 border border-border bg-muted/10 rounded-xl hover:border-primary/30 transition-colors group">
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <p className="font-semibold text-foreground text-sm">{contact.name}</p>
+                                  {contact.role && <p className="text-xs text-muted-foreground">{contact.role}</p>}
+                                  {contact.date_contacted && <p className="text-[10px] text-muted-foreground mt-1">Logged: {formatDate(contact.date_contacted)}</p>}
+                                </div>
+                                <button onClick={() => openEditContact(contact)} className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all">
+                                  <Edit2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                                {contact.methods && contact.methods.map(m => {
+                                  let icon = <LinkIcon className="w-3 h-3"/>;
+                                  if (m.type === 'LinkedIn') icon = <Linkedin className="w-3 h-3" />;
+                                  if (m.type === 'Email') icon = <Mail className="w-3 h-3" />;
+                                  if (m.type === 'WhatsApp' || m.type === 'Phone') icon = <Phone className="w-3 h-3" />;
+                                  return (
+                                    <div key={m.id} className="flex items-center gap-2 text-xs">
+                                      <Badge variant="outline" className="text-[10px] min-w-[70px] justify-center px-1 flex gap-1 items-center">{icon} {m.type}</Badge>
+                                      <span className="text-foreground/80 font-medium truncate">
+                                        {m.type === 'Email' ? <a href={`mailto:${m.value}`} className="hover:underline text-blue-500">{m.value}</a> : <a href={m.value.startsWith('http') ? m.value : `//${m.value}`} target="_blank" rel="noreferrer" className="hover:underline text-blue-500">{m.value}</a>}
+                                      </span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                         !isAddingContact && <p className="text-sm text-muted-foreground italic text-center py-4">Track the people you network with or apply to directly.</p>
+                      )}
+                    </Card>
+                  </div>
+                </div>
+              )}
+
+              {/* INTERVIEWS & LOGS TAB */}
+              {activeTab === 'interviews' && (
+                <div className="max-w-4xl mx-auto space-y-6">
+                     <Card padding="lg">
+                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Pipeline Logs & Stages</h3>
+                        <Button size="sm" icon={<Plus className="w-4 h-4"/>} onClick={() => setIsAddingStage(!isAddingStage)}>{isAddingStage ? 'Cancel' : 'Log Stage'}</Button>
+                      </div>
+
+                      {isAddingStage && (
+                         <div className="mb-8 p-5 bg-card border border-border rounded-xl shadow-md space-y-4">
+                           <h4 className="font-semibold text-sm">Record new stage</h4>
+                           <div className="grid grid-cols-2 gap-4">
+                             <Input type="date" value={newStage.date||''} onChange={(e)=>setNewStage({...newStage, date: e.target.value})} className="bg-background" />
+                             <select className="flex-1 h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={newStage.type} onChange={(e)=>setNewStage({...newStage, type: e.target.value as any})}>
+                               <option value={EventType.INTERVIEW} className="bg-card text-foreground">Interview</option>
+                               <option value={EventType.TASK} className="bg-card text-foreground">Assessment / Task</option>
+                               <option value={EventType.DEADLINE} className="bg-card text-foreground">Deadline</option>
+                             </select>
+                           </div>
+                           <Input placeholder="Title (e.g. HR Screening, System Design Round)" value={newStage.title||''} onChange={(e)=>setNewStage({...newStage, title: e.target.value})} className="bg-background" />
+                           <Textarea className="min-h-[80px] bg-background text-foreground" placeholder="Notes, questions asked, performance..." value={newStage.description||''} onChange={(e)=>setNewStage({...newStage, description: e.target.value})} />
+                           <div className="flex justify-end pt-2 border-t border-border mt-2">
+                             <Button onClick={handleAddStage}>Save Stage Log</Button>
+                           </div>
+                         </div>
+                      )}
+                      
+                      {appEvents.length > 0 ? (
+                        <div className="space-y-6 relative before:absolute before:inset-0 before:ml-[1.2rem] before:-translate-x-px before:h-full before:w-0.5 before:bg-gradient-to-b before:from-border before:via-border before:to-transparent">
+                          {appEvents.map(evt => (
+                            <div key={evt.id} className="relative flex items-start gap-4">
+                              <div className="w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground flex items-center justify-center shrink-0 z-10 shadow-sm">
+                                <Target className="w-4 h-4" />
+                              </div>
+                              <div className="flex-1 p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/30 transition-colors shadow-sm">
+                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-2">
+                                  <div>
+                                    <h4 className="font-semibold text-foreground">{evt.title}</h4>
+                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Calendar className="w-3 h-3"/> {formatDate(evt.date)}</p>
+                                  </div>
+                                  <Badge variant="outline" className="bg-background">{evt.type}</Badge>
+                                </div>
+                                {evt.description && (
+                                  <div className="mt-3 pt-3 border-t border-border/50">
+                                     <p className="text-sm text-foreground/80 whitespace-pre-wrap">{evt.description}</p>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                         !isAddingStage && <EmptyState icon={Target} title="No stages logged yet" description="Keep an organized timeline of your application progress. Add an HR call or technical round." />
+                      )}
+                     </Card>
+                </div>
+              )}
+
+              {/* ACTIVITY TAB */}
+              {activeTab === 'activity' && (
+                <div className="max-w-3xl mx-auto space-y-6">
+                  <Card padding="lg" className="border-border/50 shadow-sm">
+                    <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity</h3>
+
+                    <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+                      <AnimatePresence>
+                        {comments.map((comment) => (
+                          <motion.div key={comment.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary/20 text-primary text-xs font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                              {getInitials(comment.user_name)}
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-muted/20 hover:bg-muted/40 transition-colors p-4 rounded-xl border border-border shadow-sm">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-semibold text-sm text-foreground">{comment.user_name}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] text-muted-foreground bg-background px-2 py-0.5 rounded-full border border-border">{formatDate(comment.created_at)}</span>
+                                  <button onClick={() => handleDeleteComment(comment.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
+                                </div>
+                              </div>
+                              <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
+                      {comments.length === 0 && (
+                        <div className="text-center py-10 opacity-70">
+                          <Activity className="w-8 h-8 mx-auto text-muted-foreground mb-2 opacity-50"/>
+                          <p className="text-sm text-muted-foreground italic">No activity logged yet.</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleAddComment} className="mt-8 pt-6 border-t border-border flex gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(currentUser.name)}</div>
+                      <div className="flex-1 relative">
+                        <Textarea placeholder="Add a comment or personal note..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
+                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>
+                      </div>
+                    </form>
+                  </Card>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} title="Delete Application" description="Are you sure you want to delete this application? All data will be permanently lost." />
+    </DashboardLayout>
+  );
+}

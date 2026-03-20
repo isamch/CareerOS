@@ -1,0 +1,404 @@
+"use client";
+import React, { useState, Component } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  User,
+  Mail,
+  Briefcase,
+  Globe,
+  Camera,
+  Save,
+  Bell,
+  Shield,
+  Palette,
+  CheckCircle2 } from
+'lucide-react';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { Select } from '@/components/ui/Select';
+import { Badge } from '@/components/ui/Badge';
+import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
+import { getInitials, formatDate } from '@/lib/utils';
+// Custom Toggle Switch Component
+const Toggle = ({
+  label,
+  description,
+  defaultChecked = false
+
+
+
+
+}: {label: string;description: string;defaultChecked?: boolean;}) => {
+  const [checked, setChecked] = useState(defaultChecked);
+  return (
+    <div className="flex items-center justify-between py-3">
+      <div>
+        <p className="text-sm font-medium text-foreground">{label}</p>
+        <p className="text-xs text-muted-foreground mt-0.5">{description}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setChecked(!checked)}
+        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${checked ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
+        
+        <span
+          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+        
+      </button>
+    </div>);
+
+};
+export default function ProfilePage() {
+  const { user } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const [activeTab, setActiveTab] = useState<
+    'general' | 'notifications' | 'security' | 'appearance'>(
+    'general');
+  const [isSaving, setIsSaving] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const handleSave = () => {
+    setIsSaving(true);
+    setTimeout(() => {
+      setIsSaving(false);
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+    }, 800);
+  };
+  if (!user) return null;
+  const tabs = [
+  {
+    id: 'general',
+    label: 'General',
+    icon: User
+  },
+  {
+    id: 'notifications',
+    label: 'Notifications',
+    icon: Bell
+  },
+  {
+    id: 'security',
+    label: 'Security',
+    icon: Shield
+  },
+  {
+    id: 'appearance',
+    label: 'Appearance',
+    icon: Palette
+  }] as
+  const;
+  return (
+    <DashboardLayout
+      title="Profile Settings"
+      subtitle="Manage your account preferences">
+      
+      <div className="flex flex-col md:flex-row gap-8 max-w-5xl mx-auto">
+        {/* Sidebar Navigation */}
+        <div className="w-full md:w-64 shrink-0 space-y-6">
+          <div className="flex flex-col items-center text-center p-6 bg-card border border-border rounded-xl shadow-sm">
+            <div className="relative mb-4 group cursor-pointer">
+              <div className="w-20 h-20 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl font-bold border-4 border-background shadow-sm">
+                {getInitials(user.name)}
+              </div>
+              <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Camera className="w-5 h-5 text-white" />
+              </div>
+            </div>
+            <h3 className="font-semibold text-foreground">{user.name}</h3>
+            <p className="text-xs text-muted-foreground mb-3">{user.email}</p>
+            <Badge variant="primary" size="sm">
+              {user.role}
+            </Badge>
+          </div>
+
+          <nav className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+            {tabs.map((tab) =>
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+              
+                <tab.icon className="w-4 h-4" />
+                {tab.label}
+              </button>
+            )}
+          </nav>
+        </div>
+
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{
+                opacity: 0,
+                y: 10
+              }}
+              animate={{
+                opacity: 1,
+                y: 0
+              }}
+              exit={{
+                opacity: 0,
+                y: -10
+              }}
+              transition={{
+                duration: 0.2
+              }}>
+              
+              <Card padding="lg" className="relative overflow-hidden">
+                {/* Success Toast Overlay */}
+                <AnimatePresence>
+                  {showSuccess &&
+                  <motion.div
+                    initial={{
+                      opacity: 0,
+                      y: -50
+                    }}
+                    animate={{
+                      opacity: 1,
+                      y: 0
+                    }}
+                    exit={{
+                      opacity: 0
+                    }}
+                    className="absolute top-0 left-0 right-0 bg-success text-white px-4 py-2 text-sm font-medium flex items-center justify-center gap-2 z-10">
+                    
+                      <CheckCircle2 className="w-4 h-4" /> Settings saved
+                      successfully
+                    </motion.div>
+                  }
+                </AnimatePresence>
+
+                {activeTab === 'general' &&
+                <div className="space-y-6">
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Personal Information
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Update your basic profile details.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <Input label="Full Name" defaultValue={user.name} />
+                      <Input
+                      label="Email Address"
+                      defaultValue={user.email}
+                      disabled />
+                    
+                    </div>
+
+                    <Input
+                    label="Career Field"
+                    defaultValue={user.career_field}
+                    placeholder="e.g. Frontend Developer" />
+                  
+
+                    <Textarea
+                    label="Bio"
+                    defaultValue={user.bio}
+                    rows={4}
+                    placeholder="Write a short bio..." />
+                  
+
+                    <Select
+                    label="Timezone"
+                    defaultValue={user.timezone}
+                    options={[
+                    {
+                      value: 'America/New_York',
+                      label: 'Eastern Time (ET)'
+                    },
+                    {
+                      value: 'America/Los_Angeles',
+                      label: 'Pacific Time (PT)'
+                    },
+                    {
+                      value: 'Europe/London',
+                      label: 'London (GMT)'
+                    },
+                    {
+                      value: 'Africa/Casablanca',
+                      label: 'Casablanca (WET)'
+                    }]
+                    } />
+                  
+
+                    <div className="pt-6 border-t border-border flex justify-end">
+                      <Button onClick={handleSave} loading={isSaving}>
+                        Save Changes
+                      </Button>
+                    </div>
+                  </div>
+                }
+
+                {activeTab === 'notifications' &&
+                <div className="space-y-6">
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Notification Preferences
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Control how and when you receive alerts.
+                      </p>
+                    </div>
+
+                    <div className="divide-y divide-border border-y border-border">
+                      <Toggle
+                      label="Interview Reminders"
+                      description="Get an email 24 hours before an interview."
+                      defaultChecked={true} />
+                    
+                      <Toggle
+                      label="Application Updates"
+                      description="Notify me when an application status changes."
+                      defaultChecked={true} />
+                    
+                      <Toggle
+                      label="Weekly Digest"
+                      description="Receive a weekly summary of your job search progress."
+                      defaultChecked={false} />
+                    
+                      <Toggle
+                      label="Goal Alerts"
+                      description="Get notified when you reach a goal milestone."
+                      defaultChecked={true} />
+                    
+                    </div>
+
+                    <div className="pt-4 flex justify-end">
+                      <Button onClick={handleSave} loading={isSaving}>
+                        Save Preferences
+                      </Button>
+                    </div>
+                  </div>
+                }
+
+                {activeTab === 'security' &&
+                <div className="space-y-8">
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Change Password
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Ensure your account is using a long, random password to
+                        stay secure.
+                      </p>
+                    </div>
+
+                    <div className="space-y-4 max-w-md">
+                      <Input label="Current Password" type="password" />
+                      <Input label="New Password" type="password" />
+                      <Input label="Confirm New Password" type="password" />
+                      <Button
+                      onClick={handleSave}
+                      loading={isSaving}
+                      className="mt-2">
+                      
+                        Update Password
+                      </Button>
+                    </div>
+
+                    <div className="pt-8 border-t border-border">
+                      <h3 className="text-lg font-semibold text-foreground mb-4">
+                        Active Sessions
+                      </h3>
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                          <div className="flex items-center gap-3">
+                            <Globe className="w-5 h-5 text-primary" />
+                            <div>
+                              <p className="text-sm font-medium text-foreground">
+                                Chrome on macOS
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Casablanca, Morocco
+                              </p>
+                            </div>
+                          </div>
+                          <Badge variant="success">Current Session</Badge>
+                        </div>
+                        <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                          <div className="flex items-center gap-3">
+                            <Globe className="w-5 h-5 text-muted-foreground" />
+                            <div>
+                              <p className="text-sm font-medium text-foreground">
+                                Safari on iPhone
+                              </p>
+                              <p className="text-xs text-muted-foreground">
+                                Last active 2 hours ago
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10">
+                          
+                            Revoke
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+
+                {activeTab === 'appearance' &&
+                <div className="space-y-6">
+                    <div>
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Appearance
+                      </h3>
+                      <p className="text-sm text-muted-foreground">
+                        Customize how CareerOS looks on your device.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="text-sm font-medium text-foreground block mb-3">
+                        Theme Preference
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div
+                        onClick={() => theme !== 'light' && toggleTheme()}
+                        className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'light' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
+                        
+                          <div className="w-full h-20 bg-[#f8fafc] rounded-md border border-[#e2e8f0] flex flex-col gap-2 p-2">
+                            <div className="w-full h-3 bg-[#e2e8f0] rounded-sm" />
+                            <div className="w-2/3 h-3 bg-[#6c63ff] rounded-sm opacity-20" />
+                          </div>
+                          <span className="text-sm font-medium text-foreground">
+                            Light
+                          </span>
+                        </div>
+
+                        <div
+                        onClick={() => theme !== 'dark' && toggleTheme()}
+                        className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'dark' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
+                        
+                          <div className="w-full h-20 bg-[#0f172a] rounded-md border border-[#334155] flex flex-col gap-2 p-2">
+                            <div className="w-full h-3 bg-[#334155] rounded-sm" />
+                            <div className="w-2/3 h-3 bg-[#818cf8] rounded-sm opacity-20" />
+                          </div>
+                          <span className="text-sm font-medium text-foreground">
+                            Dark
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </Card>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+    </DashboardLayout>);
+
+}

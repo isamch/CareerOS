@@ -1,0 +1,549 @@
+"use client";
+import React, { useEffect, useState, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+
+import { motion, AnimatePresence } from 'framer-motion';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
+import { Badge } from '@/components/ui/Badge';
+import { Textarea } from '@/components/ui/Textarea';
+import { Input } from '@/components/ui/Input';
+import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { EmptyState } from '@/components/ui/EmptyState';
+
+import {
+  Company,
+  Comment,
+  Application,
+  Employee,
+  ContactMethod,
+  ApplicationStatus
+} from '@/lib/types';
+import { mockCompanies, mockApplications, currentUser } from '@/lib/mockData';
+import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
+import {
+  ArrowLeft, Building2, ExternalLink, Users, Briefcase, 
+  MapPin, Target, Send, Activity, Clock, Trash2, Edit2, Plus, X, MessageSquare, Linkedin, Mail, Phone, Link as LinkIcon, Globe, Calendar
+} from 'lucide-react';
+
+type TabType = 'overview' | 'people' | 'applications' | 'activity';
+
+const PIPELINE_STEPS = [
+  { id: ApplicationStatus.APPLIED, label: 'Applied', color: 'bg-blue-500' },
+  { id: ApplicationStatus.INTERVIEW, label: 'Interview', color: 'bg-amber-500' },
+  { id: ApplicationStatus.OFFER, label: 'Offer', color: 'bg-purple-500' },
+  { id: ApplicationStatus.ACCEPTED, label: 'Accepted', color: 'bg-emerald-500' },
+  { id: ApplicationStatus.REJECTED, label: 'Rejected', color: 'bg-rose-500' }
+];
+
+// --- Inline Edit Component ---
+interface InlineEditProps {
+  value: string;
+  onSave: (val: string) => void;
+  type?: 'text' | 'textarea' | 'select' | 'number' | 'date';
+  options?: {label: string, value: string}[];
+  placeholder?: string;
+  prefixIcon?: React.ReactNode;
+}
+function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon }: InlineEditProps) {
+  const [isEditing, setIsEditing] = useState(false);
+  const [tempValue, setTempValue] = useState(value);
+  const inputRef = useRef<any>(null);
+
+  useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [isEditing]);
+
+  const handleSave = () => {
+    setIsEditing(false);
+    if (tempValue !== value) {
+      onSave(tempValue);
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && type !== 'textarea') handleSave();
+    if (e.key === 'Escape') {
+      setTempValue(value);
+      setIsEditing(false);
+    }
+  };
+
+  if (isEditing) {
+    if (type === 'select' && options) {
+      return (
+        <select
+          ref={inputRef}
+          value={tempValue}
+          onChange={e => setTempValue(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.25rem_center] bg-no-repeat pr-6"
+        >
+          <option value="" className="bg-card text-foreground">{placeholder || 'Select...'}</option>
+          {options.map(opt => <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>)}
+        </select>
+      );
+    }
+    if (type === 'textarea') {
+      return (
+        <Textarea
+          ref={inputRef}
+          value={tempValue}
+          onChange={e => setTempValue(e.target.value)}
+          onBlur={handleSave}
+          onKeyDown={handleKeyDown}
+          className="min-h-[120px] text-sm bg-transparent border-primary/50 focus:border-primary w-full text-foreground"
+          placeholder={placeholder}
+        />
+      );
+    }
+    return (
+        <input
+        ref={inputRef}
+        type={type}
+        value={tempValue}
+        onChange={e => setTempValue(e.target.value)}
+        onBlur={handleSave}
+        onKeyDown={handleKeyDown}
+        placeholder={placeholder}
+        className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+      />
+    );
+  }
+
+  return (
+    <div 
+      onClick={() => {
+        setTempValue(value);
+        setIsEditing(true);
+      }}
+      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
+      title="Click to edit"
+    >
+      {prefixIcon}
+      {value ? (
+        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{value}</span>
+      ) : (
+        <span className="text-sm font-medium italic text-muted-foreground opacity-60">{placeholder || 'Click to add...'}</span>
+      )}
+      <Edit2 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity ml-auto shrink-0" />
+    </div>
+  );
+}
+
+export default function CompanyDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  
+  const [company, setCompany] = useState<Company | null>(null);
+  const [companyApps, setCompanyApps] = useState<Application[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
+
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [newComment, setNewComment] = useState('');
+
+  // Add/Edit Contact State
+  const [isAddingContact, setIsAddingContact] = useState(false);
+  const [editingContactId, setEditingContactId] = useState<string | null>(null);
+  const [newContactName, setNewContactName] = useState('');
+  const [newContactRole, setNewContactRole] = useState('');
+  const [newContactMethods, setNewContactMethods] = useState<ContactMethod[]>([
+    { id: generateId(), type: 'LinkedIn', value: '' }
+  ]);
+
+  useEffect(() => {
+    const foundCompany = mockCompanies.find((c) => c.id === id);
+    if (foundCompany) {
+      // Map old email/linkedin to the new methods array for backward compatibility
+      if (foundCompany.employees) {
+         foundCompany.employees = foundCompany.employees.map(emp => {
+            let mods = emp.methods || [];
+            if (!emp.methods && emp.email) mods.push({ id: generateId(), type: 'Email', value: emp.email });
+            if (!emp.methods && emp.linkedin) mods.push({ id: generateId(), type: 'LinkedIn', value: emp.linkedin });
+            return { ...emp, methods: mods };
+         });
+      }
+
+      setCompany(foundCompany);
+      setComments(foundCompany.comments || []);
+      
+      const relatedApps = mockApplications.filter(a => a.company_id === id);
+      setCompanyApps(relatedApps);
+    }
+  }, [id]);
+
+  if (!company) {
+    return (
+      <DashboardLayout title="Loading..." subtitle="">
+        <div className="flex items-center justify-center h-64">
+           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  const handleUpdateCompany = (updates: Partial<Company>) => {
+    setCompany({ ...company, ...updates, updated_at: new Date().toISOString() });
+  };
+
+  const handleDelete = () => router.push('/companies');
+
+  // Contacts Handlers
+  const openEditContact = (emp: Employee) => {
+    setEditingContactId(emp.id);
+    setNewContactName(emp.name);
+    setNewContactRole(emp.role || '');
+    setNewContactMethods(emp.methods?.length ? emp.methods : [{ id: generateId(), type: 'LinkedIn', value: '' }]);
+    setIsAddingContact(true);
+  };
+
+  const resetContactForm = () => {
+    setIsAddingContact(false);
+    setEditingContactId(null);
+    setNewContactName('');
+    setNewContactRole('');
+    setNewContactMethods([{ id: generateId(), type: 'LinkedIn', value: '' }]);
+  };
+
+  const handleSaveContact = () => {
+    if (!newContactName) return;
+    const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
+    
+    if (editingContactId) {
+      handleUpdateCompany({
+        employees: company.employees?.map(c => 
+          c.id === editingContactId 
+            ? { ...c, name: newContactName, role: newContactRole, methods: cleanedMethods } 
+            : c
+        )
+      });
+    } else {
+      const contact: Employee = {
+        id: generateId(),
+        company_id: company.id,
+        name: newContactName,
+        role: newContactRole,
+        methods: cleanedMethods
+      };
+      handleUpdateCompany({ employees: [...(company.employees || []), contact] });
+    }
+    resetContactForm();
+  };
+
+  const addContactMethodField = () => {
+    setNewContactMethods([...newContactMethods, { id: generateId(), type: 'Email', value: '' }]);
+  };
+
+  const updateContactMethod = (methodId: string, updates: Partial<ContactMethod>) => {
+    setNewContactMethods(newContactMethods.map(m => m.id === methodId ? { ...m, ...updates } : m));
+  };
+  const removeContactMethod = (methodId: string) => {
+    setNewContactMethods(newContactMethods.filter(m => m.id !== methodId));
+  };
+
+  // Comments Handlers
+  const handleAddComment = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim()) return;
+    const comment: Comment = {
+      id: generateId(),
+      user_id: currentUser.id,
+      user_name: currentUser.name,
+      text: newComment,
+      created_at: new Date().toISOString()
+    };
+    setComments([...comments, comment]);
+    setNewComment('');
+  };
+  const handleDeleteComment = (commentId: string) => setComments(comments.filter((c) => c.id !== commentId));
+
+
+  const tabs: { id: TabType, label: string, icon: any, count?: number }[] = [
+    { id: 'overview', label: 'Company Overview', icon: Building2 },
+    { id: 'people', label: 'People / Contacts', icon: Users, count: company.employees?.length || 0 },
+    { id: 'applications', label: 'Applications', icon: Target, count: companyApps.length },
+    { id: 'activity', label: 'Activity Notes', icon: Activity, count: comments.length }
+  ];
+
+  return (
+    <DashboardLayout title="Company Directory" subtitle="Inline editable workspace for this organization">
+      <div className="max-w-6xl mx-auto space-y-6">
+        
+        {/* Back Button */}
+        <button onClick={() => router.push('/companies')} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit">
+          <ArrowLeft className="w-4 h-4" /> Back to Companies
+        </button>
+
+        {/* Hero Header */}
+        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
+                {getInitials(company.name)}
+              </div>
+              <div className="flex-1 min-w-[250px] max-w-sm">
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">
+                  <InlineEdit value={company.name} onSave={(val) => handleUpdateCompany({ name: val })} placeholder="Company Name" />
+                </h1>
+                <div className="flex items-center gap-3 text-muted-foreground text-sm pt-1">
+                  {company.industry && (
+                    <Badge variant="outline">{company.industry}</Badge>
+                  )}
+                  {company.location && (
+                    <span className="flex items-center gap-1"><MapPin className="w-3.5 h-3.5"/> {company.location}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+               <Button onClick={() => window.open(company.website||'', '_blank')} disabled={!company.website} variant="outline" icon={<ExternalLink className="w-4 h-4"/>}>
+                  Visit Website
+               </Button>
+            </div>
+          </div>
+        </div>
+
+        {/* Tab Navigation */}
+        <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
+          {tabs.map((tab) => (
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
+              <tab.icon className="w-4 h-4" /> {tab.label}
+              {tab.count !== undefined && tab.count > 0 && <span className={`text-xs px-2 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab Content */}
+        <div className="min-h-[400px]">
+          <AnimatePresence mode="wait">
+            <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
+              
+              {/* OVERVIEW TAB */}
+              {activeTab === 'overview' && (
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                  <div className="xl:col-span-2 space-y-6">
+                    <Card padding="lg">
+                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Static Information</h3>
+                      </div>
+
+                      <div className="space-y-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Company Industry</p>
+                            <div className="mt-1"><InlineEdit value={company.industry || ''} onSave={(val) => handleUpdateCompany({ industry: val })} placeholder="e.g. Technology, Health" prefixIcon={<Briefcase className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Company Size</p>
+                            <div className="mt-1"><InlineEdit type="select" options={[{label:'1-10', value:'1-10'}, {label:'11-50', value:'11-50'}, {label:'51-200', value:'51-200'}, {label:'201-500', value:'201-500'}, {label:'500+', value:'500+'}]} value={company.size || ''} placeholder="Select size" onSave={(val) => handleUpdateCompany({ size: val })} prefixIcon={<Users className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">HQ Location</p>
+                            <div className="mt-1"><InlineEdit value={company.location || ''} placeholder="City, Country" onSave={(val) => handleUpdateCompany({ location: val })} prefixIcon={<MapPin className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Website URL</p>
+                            <div className="mt-1"><InlineEdit value={company.website || ''} placeholder="https://example.com" onSave={(val) => handleUpdateCompany({ website: val })} prefixIcon={<Globe className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                        </div>
+                        
+                        <div className="pt-4 border-t border-border">
+                          <p className="text-xs font-medium text-muted-foreground uppercase mb-2">Company Description / Notes</p>
+                          <div className="bg-muted/10 p-4 rounded-xl text-foreground/90">
+                            <InlineEdit type="textarea" value={company.description || company.notes || ''} placeholder="Paste company description or research notes here..." onSave={(val) => handleUpdateCompany({ description: val, notes: val })} />
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  </div>
+                  
+                  <div className="space-y-6">
+                     <Card padding="md" className="bg-primary/5 border-primary/20">
+                      <div className="flex items-center gap-3">
+                        <Clock className="w-8 h-8 text-primary opacity-80" />
+                        <div><p className="text-xs font-semibold text-primary uppercase">Last Updated</p><p className="text-sm font-medium">{formatRelativeDate(company.updated_at)}</p></div>
+                      </div>
+                    </Card>
+                    <Card padding="md" className="space-y-2 border-dashed">
+                      <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
+                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Delete Company</Button>
+                    </Card>
+                  </div>
+                </div>
+              )}
+
+              {/* PEOPLE TAB */}
+              {activeTab === 'people' && (
+                <div className="max-w-4xl mx-auto space-y-6">
+                  <Card padding="lg">
+                      <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-muted-foreground" /> People & Contacts working here</h3>
+                        <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
+                      </div>
+
+                      {isAddingContact && (
+                         <div className="mb-4 p-5 bg-card border border-border rounded-xl shadow-sm space-y-4">
+                            <div className="flex justify-between items-center">
+                              <h4 className="font-semibold text-sm">{editingContactId ? 'Edit Contact' : 'New Network Contact'}</h4>
+                              <button onClick={resetContactForm} className="text-muted-foreground hover:text-destructive"><X className="w-4 h-4"/></button>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <Input placeholder="Full Name *" value={newContactName} onChange={(e)=>setNewContactName(e.target.value)} />
+                              <Input placeholder="Role (e.g. HR, Engineer)" value={newContactRole} onChange={(e)=>setNewContactRole(e.target.value)} />
+                            </div>
+                            <div className="space-y-3 pt-2">
+                               <p className="text-xs font-medium text-muted-foreground">Contact Methods</p>
+                               {newContactMethods.map((m) => (
+                                  <div key={m.id} className="flex gap-2 items-center">
+                                     <select className="w-[140px] h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={m.type} onChange={(e)=>updateContactMethod(m.id, {type: e.target.value})}>
+                                       <option value="LinkedIn" className="bg-card text-foreground">LinkedIn</option>
+                                       <option value="Email" className="bg-card text-foreground">Email</option>
+                                       <option value="WhatsApp" className="bg-card text-foreground">WhatsApp</option>
+                                       <option value="Phone" className="bg-card text-foreground">Phone</option>
+                                       <option value="Other" className="bg-card text-foreground">Other</option>
+                                     </select>
+                                     <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
+                                     {newContactMethods.length > 1 && (
+                                       <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
+                                     )}
+                                  </div>
+                               ))}
+                               <button onClick={addContactMethodField} className="text-xs text-primary font-medium hover:underline flex items-center gap-1"><Plus className="w-3 h-3"/> Add another method</button>
+                            </div>
+                            <div className="pt-4 border-t border-border flex justify-end gap-2">
+                              <Button variant="outline" onClick={resetContactForm}>Cancel</Button>
+                              <Button onClick={handleSaveContact} disabled={!newContactName}>{editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
+                            </div>
+                         </div>
+                      )}
+
+                      {company.employees && company.employees.length > 0 ? (
+                        <div className="space-y-3">
+                          {company.employees.map(contact => (
+                            <div key={contact.id} className="p-4 border border-border bg-muted/10 rounded-xl hover:border-primary/30 transition-colors group">
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <p className="font-semibold text-foreground text-sm">{contact.name}</p>
+                                  {contact.role && <p className="text-xs text-muted-foreground">{contact.role}</p>}
+                                </div>
+                                <button onClick={() => openEditContact(contact)} className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all">
+                                  <Edit2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                              <div className="flex flex-col gap-2 border-t border-border pt-3">
+                                {contact.methods && contact.methods.map(m => {
+                                  let icon = <LinkIcon className="w-3 h-3"/>;
+                                  if (m.type === 'LinkedIn') icon = <Linkedin className="w-3 h-3" />;
+                                  if (m.type === 'Email') icon = <Mail className="w-3 h-3" />;
+                                  if (m.type === 'WhatsApp' || m.type === 'Phone') icon = <Phone className="w-3 h-3" />;
+                                  return (
+                                    <div key={m.id} className="flex items-center gap-2 text-xs">
+                                      <Badge variant="outline" className="text-[10px] min-w-[70px] justify-center px-1 flex gap-1 items-center">{icon} {m.type}</Badge>
+                                      <span className="text-foreground/80 font-medium truncate">
+                                        {m.type === 'Email' ? <a href={`mailto:${m.value}`} className="hover:underline text-blue-500">{m.value}</a> : <a href={m.value.startsWith('http') ? m.value : `//${m.value}`} target="_blank" rel="noreferrer" className="hover:underline text-blue-500">{m.value}</a>}
+                                      </span>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                         !isAddingContact && <EmptyState icon={Users} title="No Employees Added" description="Keep track of people who work here for networking and referrals." />
+                      )}
+                  </Card>
+                </div>
+              )}
+
+              {/* APPLICATIONS TAB */}
+              {activeTab === 'applications' && (
+                 <div className="max-w-4xl mx-auto">
+                   <Card padding="lg">
+                     <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Tracked Applications</h3>
+                        <Button size="sm" icon={<Plus className="w-4 h-4"/>} onClick={() => router.push('/applications')}>New Application</Button>
+                      </div>
+
+                      {companyApps.length > 0 ? (
+                        <div className="space-y-4">
+                          {companyApps.map(a => {
+                             const step = PIPELINE_STEPS.find(s => s.id === a.status);
+                             return (
+                               <div key={a.id} onClick={() => router.push(`/applications/${a.id}`)} className="flex items-center justify-between p-4 bg-muted/10 border border-border rounded-xl cursor-pointer hover:bg-muted/30 transition-colors">
+                                 <div>
+                                   <p className="font-semibold text-sm">{a.position}</p>
+                                   <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Calendar className="w-3 h-3"/> {formatDate(a.applied_at)}</p>
+                                 </div>
+                                 <Badge variant="outline" className={step?.color ? `${step.color} bg-opacity-10 text-foreground` : ''}>{a.status}</Badge>
+                               </div>
+                             )
+                          })}
+                        </div>
+                      ) : (
+                        <EmptyState icon={Target} title="No Applications" description={`You haven't tracked any job applications for ${company.name} yet.`} />
+                      )}
+                   </Card>
+                 </div>
+              )}
+
+              {/* ACTIVITY TAB */}
+              {activeTab === 'activity' && (
+                <div className="max-w-3xl mx-auto space-y-6">
+                  <Card padding="lg" className="border-border/50 shadow-sm">
+                    <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity Notes</h3>
+
+                    <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+                      <AnimatePresence>
+                        {comments.map((comment) => (
+                          <motion.div key={comment.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
+                            <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary/20 text-primary text-xs font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
+                              {getInitials(comment.user_name)}
+                            </div>
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-muted/20 hover:bg-muted/40 transition-colors p-4 rounded-xl border border-border shadow-sm">
+                              <div className="flex items-center justify-between mb-2">
+                                <span className="font-semibold text-sm text-foreground">{comment.user_name}</span>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-[10px] text-muted-foreground bg-background px-2 py-0.5 rounded-full border border-border">{formatDate(comment.created_at)}</span>
+                                  <button onClick={() => handleDeleteComment(comment.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
+                                </div>
+                              </div>
+                              <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </AnimatePresence>
+                      {comments.length === 0 && (
+                        <div className="text-center py-10 opacity-70">
+                          <Activity className="w-8 h-8 mx-auto text-muted-foreground mb-2 opacity-50"/>
+                          <p className="text-sm text-muted-foreground italic">No company notes or activities logged yet.</p>
+                        </div>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleAddComment} className="mt-8 pt-6 border-t border-border flex gap-3">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(currentUser.name)}</div>
+                      <div className="flex-1 relative">
+                        <Textarea placeholder="Add a research note, event, or comment..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
+                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>
+                      </div>
+                    </form>
+                  </Card>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} title="Delete Company" description="Are you sure you want to delete this company?" />
+    </DashboardLayout>
+  );
+}

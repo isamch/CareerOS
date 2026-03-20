@@ -1,0 +1,84 @@
+import React from 'react';
+import { Card } from '../ui/Card';
+import { Briefcase, Calendar, CheckCircle, TrendingUp } from 'lucide-react';
+import { mockApplications } from '@/lib/mockData';
+import { ApplicationStatus } from '@/lib/types';
+export function StatsCards() {
+  const totalApps = mockApplications.length;
+  const interviews = mockApplications.filter(
+    (app) => app.status === ApplicationStatus.INTERVIEW
+  ).length;
+  const offers = mockApplications.filter(
+    (app) =>
+    app.status === ApplicationStatus.OFFER ||
+    app.status === ApplicationStatus.ACCEPTED
+  ).length;
+  // Calculate success rate (offers / total apps)
+  const successRate = totalApps > 0 ? Math.round(offers / totalApps * 100) : 0;
+  const stats = [
+  {
+    title: 'Total Applications',
+    value: totalApps.toString(),
+    icon: Briefcase,
+    trend: '+12% this month',
+    trendUp: true,
+    color: 'text-primary',
+    bgColor: 'bg-primary/10'
+  },
+  {
+    title: 'Interviews',
+    value: interviews.toString(),
+    icon: Calendar,
+    trend: '+2 this week',
+    trendUp: true,
+    color: 'text-warning',
+    bgColor: 'bg-warning/10'
+  },
+  {
+    title: 'Offers',
+    value: offers.toString(),
+    icon: CheckCircle,
+    trend: '1 pending',
+    trendUp: true,
+    color: 'text-success',
+    bgColor: 'bg-success/10'
+  },
+  {
+    title: 'Success Rate',
+    value: `${successRate}%`,
+    icon: TrendingUp,
+    trend: '+2.4% overall',
+    trendUp: true,
+    color: 'text-accent',
+    bgColor: 'bg-accent/10'
+  }];
+
+  return (
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {stats.map((stat, index) =>
+      <Card key={index} padding="md" hover className="flex flex-col">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-medium text-muted-foreground">
+              {stat.title}
+            </h3>
+            <div className={`p-2 rounded-lg ${stat.bgColor} ${stat.color}`}>
+              <stat.icon className="w-4 h-4" />
+            </div>
+          </div>
+          <div className="mt-4 flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-foreground">
+              {stat.value}
+            </span>
+          </div>
+          <div className="mt-1 flex items-center text-xs">
+            <span
+            className={stat.trendUp ? 'text-success' : 'text-destructive'}>
+            
+              {stat.trend}
+            </span>
+          </div>
+        </Card>
+      )}
+    </div>);
+
+}
