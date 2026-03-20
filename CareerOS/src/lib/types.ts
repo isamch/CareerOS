@@ -97,6 +97,10 @@ export interface Company {
   user_id: string;
   name: string;
   website?: string;
+  linkedin?: string;
+  email?: string;
+  phone?: string;
+  hr_email?: string;
   industry?: string;
   size?: string;
   location?: string;

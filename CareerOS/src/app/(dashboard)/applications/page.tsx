@@ -33,7 +33,11 @@ import {
   ExternalLink,
   ChevronDown,
   Eye,
-  X
+  X,
+  List,
+  LayoutGrid,
+  Clock,
+  Zap
 } from
   'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -75,6 +79,7 @@ export default function ApplicationsPage() {
   const [companies, setCompanies] = useState<Company[]>(mockCompanies);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<string>('ALL');
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   // Dropdown states
   const [openStatusDropdownId, setOpenStatusDropdownId] = useState<
     string | null>(
@@ -391,13 +396,28 @@ export default function ApplicationsPage() {
                 className="w-full h-9 pl-9 pr-4 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary transition-all" />
 
             </div>
+
+            <div className="flex items-center bg-background border border-input rounded-md h-9 p-1 shadow-sm shrink-0">
+              <button
+                onClick={() => setViewMode('table')}
+                className={`w-7 h-7 rounded flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+                <List className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => setViewMode('grid')}
+                className={`w-7 h-7 rounded flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+                <LayoutGrid className="w-4 h-4" />
+              </button>
+            </div>
+
             <div className="flex gap-2 w-full sm:w-auto">
               <Button
                 variant="outline"
                 onClick={handleAdd}
                 size="sm"
+                icon={<Zap className="w-4 h-4" />}
                 className="shrink-0 border-primary/40 text-primary hover:bg-primary/20">
-                Fast Add
+                Quick Add
               </Button>
               <Button
                 onClick={() => router.push('/applications/new')}
@@ -437,226 +457,349 @@ export default function ApplicationsPage() {
       </div>
 
       {/* Data Table */}
-      {filteredApplications.length > 0 ?
-        <div className="bg-card border border-border rounded-xl shadow-sm">
-          <div className="w-full">
-            <table className="w-full text-sm text-left">
-              <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Company & Position</th>
-                  <th className="px-5 py-3 font-medium w-48">Status</th>
-                  <th className="px-5 py-3 font-medium hidden md:table-cell">
-                    Source
-                  </th>
-                  <th className="px-5 py-3 font-medium hidden lg:table-cell">
-                    Salary
-                  </th>
-                  <th className="px-5 py-3 font-medium">Applied</th>
-                  <th className="px-5 py-3 font-medium text-right w-24"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                <AnimatePresence initial={false}>
-                  {filteredApplications.map((app) =>
-                    <motion.tr
-                      key={app.id}
-                      initial={{
-                        opacity: 0
-                      }}
-                      animate={{
-                        opacity: 1
-                      }}
-                      exit={{
-                        opacity: 0
-                      }}
-                      className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-50' : 'relative z-0'}`}>
+      {filteredApplications.length > 0 ? (
+        viewMode === 'table' ? (
+          <div className="bg-card border border-border rounded-xl shadow-sm">
+            <div className="w-full">
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
+                  <tr>
+                    <th className="px-5 py-3 font-medium">Company & Position</th>
+                    <th className="px-5 py-3 font-medium w-48">Status</th>
+                    <th className="px-5 py-3 font-medium hidden md:table-cell">
+                      Source
+                    </th>
+                    <th className="px-5 py-3 font-medium hidden lg:table-cell">
+                      Salary
+                    </th>
+                    <th className="px-5 py-3 font-medium">Applied</th>
+                    <th className="px-5 py-3 font-medium text-right w-24"></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  <AnimatePresence initial={false}>
+                    {filteredApplications.map((app) =>
+                      <motion.tr
+                        key={app.id}
+                        initial={{
+                          opacity: 0
+                        }}
+                        animate={{
+                          opacity: 1
+                        }}
+                        exit={{
+                          opacity: 0
+                        }}
+                        className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-50' : 'relative z-0'}`}>
 
-                      <td className="px-5 py-3">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
-                            {app.company?.name === 'Unknown Company' ?
-                              '?' :
-                              app.company ?
-                                getInitials(app.company.name) :
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-8 h-8 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                              {app.company?.name === 'Unknown Company' ?
+                                '?' :
+                                app.company ?
+                                  getInitials(app.company.name) :
 
-                                <Building2 className="w-4 h-4" />
-                            }
-                          </div>
-                          <div className="min-w-0">
-                            <div
-                              className="font-medium text-foreground truncate cursor-pointer hover:text-primary transition-colors"
-                              onClick={() =>
-                                router.push(`/applications/${app.id}`)
-                              }>
-
-                              {app.position}
+                                  <Building2 className="w-4 h-4" />
+                              }
                             </div>
-                            <div className="text-muted-foreground text-xs truncate">
-                              {app.company?.name || 'Unknown'}
+                            <div className="min-w-0">
+                              <div
+                                className="font-medium text-foreground truncate cursor-pointer hover:text-primary transition-colors"
+                                onClick={() =>
+                                  router.push(`/applications/${app.id}`)
+                                }>
+
+                                {app.position}
+                              </div>
+                              <div className="text-muted-foreground text-xs truncate">
+                                {app.company?.name || 'Unknown'}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-5 py-3 relative dropdown-container">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenStatusDropdownId(
-                              openStatusDropdownId === app.id ? null : app.id
-                            );
-                            setOpenActionDropdownId(null);
-                          }}
-                          className="flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50">
-
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color}`} />
-
-                          <span className="font-medium text-foreground flex-1 truncate">
-                            {STATUS_CONFIG[app.status].label}
-                          </span>
-                          <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                        </button>
-
-                        <AnimatePresence>
-                          {openStatusDropdownId === app.id &&
-                            <motion.div
-                              initial={{
-                                opacity: 0,
-                                y: -5
-                              }}
-                              animate={{
-                                opacity: 1,
-                                y: 0
-                              }}
-                              exit={{
-                                opacity: 0,
-                                y: -5
-                              }}
-                              transition={{
-                                duration: 0.15
-                              }}
-                              className="absolute left-5 top-full mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-20 py-1"
-                              onClick={(e) => e.stopPropagation()}>
-
-                              {Object.entries(STATUS_CONFIG).map(
-                                ([status, config]) =>
-                                  <button
-                                    key={status}
-                                    onClick={() =>
-                                      handleStatusChange(
-                                        app.id,
-                                        status as ApplicationStatus
-                                      )
-                                    }
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted transition-colors">
-
-                                    <span
-                                      className={`w-2 h-2 rounded-full ${config.color}`} />
-
-                                    {config.label}
-                                    {app.status === status &&
-                                      <span className="ml-auto text-xs text-muted-foreground">
-                                        ✓
-                                      </span>
-                                    }
-                                  </button>
-
-                              )}
-                            </motion.div>
-                          }
-                        </AnimatePresence>
-                      </td>
-
-                      <td className="px-5 py-3 hidden md:table-cell text-muted-foreground">
-                        {app.source ?
-                          <div className="flex items-center gap-1.5 truncate">
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            {app.source}
-                          </div> :
-
-                          '-'
-                        }
-                      </td>
-
-                      <td className="px-5 py-3 hidden lg:table-cell text-muted-foreground truncate">
-                        {app.salary_range || '-'}
-                      </td>
-
-                      <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
-                        {formatRelativeDate(app.applied_at)}
-                      </td>
-
-                      <td className="px-5 py-3 text-right relative dropdown-container">
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => router.push(`/applications/${app.id}`)}
-                            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus:outline-none"
-                            title="View Details">
-
-                            <Eye className="w-4 h-4" />
-                          </button>
+                        <td className="px-5 py-3 relative dropdown-container">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenActionDropdownId(
-                                openActionDropdownId === app.id ? null : app.id
+                              setOpenStatusDropdownId(
+                                openStatusDropdownId === app.id ? null : app.id
                               );
-                              setOpenStatusDropdownId(null);
+                              setOpenActionDropdownId(null);
                             }}
-                            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
+                            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md hover:bg-muted transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50">
 
-                            <MoreVertical className="w-4 h-4" />
+                            <span
+                              className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color}`} />
+
+                            <span className="font-medium text-foreground flex-1 truncate">
+                              {STATUS_CONFIG[app.status].label}
+                            </span>
+                            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                           </button>
+
+                          <AnimatePresence>
+                            {openStatusDropdownId === app.id &&
+                              <motion.div
+                                initial={{
+                                  opacity: 0,
+                                  y: -5
+                                }}
+                                animate={{
+                                  opacity: 1,
+                                  y: 0
+                                }}
+                                exit={{
+                                  opacity: 0,
+                                  y: -5
+                                }}
+                                transition={{
+                                  duration: 0.15
+                                }}
+                                className="absolute left-5 top-full mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-20 py-1"
+                                onClick={(e) => e.stopPropagation()}>
+
+                                {Object.entries(STATUS_CONFIG).map(
+                                  ([status, config]) =>
+                                    <button
+                                      key={status}
+                                      onClick={() =>
+                                        handleStatusChange(
+                                          app.id,
+                                          status as ApplicationStatus
+                                        )
+                                      }
+                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted transition-colors">
+
+                                      <span
+                                        className={`w-2 h-2 rounded-full ${config.color}`} />
+
+                                      {config.label}
+                                      {app.status === status &&
+                                        <span className="ml-auto text-xs text-muted-foreground">
+                                          ✓
+                                        </span>
+                                      }
+                                    </button>
+
+                                )}
+                              </motion.div>
+                            }
+                          </AnimatePresence>
+                        </td>
+
+                        <td className="px-5 py-3 hidden md:table-cell text-muted-foreground">
+                          {app.source ?
+                            <div className="flex items-center gap-1.5 truncate">
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              {app.source}
+                            </div> :
+
+                            '-'
+                          }
+                        </td>
+
+                        <td className="px-5 py-3 hidden lg:table-cell text-muted-foreground truncate">
+                          {app.salary_range || '-'}
+                        </td>
+
+                        <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
+                          {formatRelativeDate(app.applied_at)}
+                        </td>
+
+                        <td className="px-5 py-3 text-right relative dropdown-container">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              onClick={() => router.push(`/applications/${app.id}`)}
+                              className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus:outline-none"
+                              title="View Details">
+
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenActionDropdownId(
+                                  openActionDropdownId === app.id ? null : app.id
+                                );
+                                setOpenStatusDropdownId(null);
+                              }}
+                              className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
+
+                              <MoreVertical className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <AnimatePresence>
+                            {openActionDropdownId === app.id &&
+                              <motion.div
+                                initial={{
+                                  opacity: 0,
+                                  scale: 0.95
+                                }}
+                                animate={{
+                                  opacity: 1,
+                                  scale: 1
+                                }}
+                                exit={{
+                                  opacity: 0,
+                                  scale: 0.95
+                                }}
+                                transition={{
+                                  duration: 0.1
+                                }}
+                                className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
+                                onClick={(e) => e.stopPropagation()}>
+
+                                <button
+                                  onClick={() => {
+                                    handleEdit(app);
+                                    setOpenActionDropdownId(null);
+                                  }}
+                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+
+                                  <Pencil className="w-3.5 h-3.5" /> Edit
+                                </button>
+                                <button
+                                  onClick={() => confirmDelete(app.id)}
+                                  className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+
+                                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                                </button>
+                              </motion.div>
+                            }
+                          </AnimatePresence>
+                        </td>
+                      </motion.tr>
+                    )}
+                  </AnimatePresence>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+
+          <div className="max-w-5xl mx-auto py-8">
+            <div className="space-y-8 relative before:absolute before:inset-0 before:ml-6 md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+              <AnimatePresence>
+                {filteredApplications.map((app, index) =>
+                  <motion.div
+                    key={app.id}
+                    initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: index * 0.1 }}
+                    className={`relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'z-50' : 'z-0'}`}>
+
+                    {/* Center Node */}
+                    <div className="flex items-center justify-center w-12 h-12 rounded-full border-4 border-background bg-primary/10 text-primary font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10 hover:bg-primary/20 hover:scale-105 transition-all">
+                      {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-5 h-5" />}
+                    </div>
+
+                    {/* Card Content */}
+                    <div className="w-[calc(100%-4rem)] md:w-[calc(50%-3rem)] bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col relative">
+                      {/* Tiny arrow pointing to center (only visible on desktop) */}
+                      <div className="hidden md:block absolute top-1/2 -translate-y-1/2 w-3 h-3 bg-card border-border rotate-45 z-0 group-odd:-left-[6.5px] group-odd:border-b group-odd:border-l group-even:-right-[6.5px] group-even:border-t group-even:border-r"></div>
+
+                      <div className="relative z-10">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className="bg-muted/50 text-xs font-semibold px-2 py-1 rounded-md text-muted-foreground border border-border flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5" />
+                            {formatRelativeDate(app.applied_at)}
+                          </div>
+
+                          <div className="flex items-center gap-1 dropdown-container">
+                            <button onClick={() => router.push(`/applications/${app.id}`)} className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded transition-colors" title="View Details">
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <div className="relative">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
+                                  setOpenStatusDropdownId(null);
+                                }}
+                                className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
+                                <MoreVertical className="w-4 h-4" />
+                              </button>
+                              <AnimatePresence>
+                                {openActionDropdownId === app.id &&
+                                  <motion.div
+                                    initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.1 }}
+                                    className="absolute right-0 top-full mt-1 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
+                                    onClick={(e) => e.stopPropagation()}>
+                                    <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                                      <Pencil className="w-3.5 h-3.5" /> Edit
+                                    </button>
+                                    <button onClick={() => confirmDelete(app.id)} className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+                                      <Trash2 className="w-3.5 h-3.5" /> Delete
+                                    </button>
+                                  </motion.div>
+                                }
+                              </AnimatePresence>
+                            </div>
+                          </div>
                         </div>
 
-                        <AnimatePresence>
-                          {openActionDropdownId === app.id &&
-                            <motion.div
-                              initial={{
-                                opacity: 0,
-                                scale: 0.95
-                              }}
-                              animate={{
-                                opacity: 1,
-                                scale: 1
-                              }}
-                              exit={{
-                                opacity: 0,
-                                scale: 0.95
-                              }}
-                              transition={{
-                                duration: 0.1
-                              }}
-                              className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
-                              onClick={(e) => e.stopPropagation()}>
+                        <div className="flex-1 mb-4">
+                          <h3 className="font-semibold text-foreground text-xl mb-1 truncate cursor-pointer hover:text-primary transition-colors" onClick={() => router.push(`/applications/${app.id}`)}>
+                            {app.position}
+                          </h3>
+                          <p className="text-sm font-medium text-muted-foreground mb-4 flex items-center gap-1.5">
+                            <Building2 className="w-4 h-4" />
+                            {app.company?.name || 'Unknown Company'}
+                          </p>
 
-                              <button
-                                onClick={() => {
-                                  handleEdit(app);
-                                  setOpenActionDropdownId(null);
-                                }}
-                                className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                          <div className="relative dropdown-container">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenStatusDropdownId(openStatusDropdownId === app.id ? null : app.id);
+                                setOpenActionDropdownId(null);
+                              }}
+                              className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border bg-background hover:bg-muted transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50 ${openStatusDropdownId === app.id ? 'border-primary/50 shadow-sm' : 'border-border'}`}>
+                              <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color} ring-4 ring-background`} />
+                              <span className="font-medium text-foreground text-sm flex-1 truncate">
+                                {STATUS_CONFIG[app.status].label}
+                              </span>
+                              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+                            </button>
+                            <AnimatePresence>
+                              {openStatusDropdownId === app.id &&
+                                <motion.div
+                                  initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.15 }}
+                                  className="absolute left-0 top-full mt-2 w-full bg-card border border-border rounded-lg shadow-xl z-20 py-1"
+                                  onClick={(e) => e.stopPropagation()}>
+                                  {Object.entries(STATUS_CONFIG).map(([status, config]) =>
+                                    <button
+                                      key={status}
+                                      onClick={() => handleStatusChange(app.id, status as ApplicationStatus)}
+                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                                      <span className={`w-2 h-2 rounded-full ${config.color}`} />
+                                      <span className="font-medium">{config.label}</span>
+                                      {app.status === status && <span className="ml-auto text-xs text-primary font-bold">✓</span>}
+                                    </button>
+                                  )}
+                                </motion.div>
+                              }
+                            </AnimatePresence>
+                          </div>
+                        </div>
 
-                                <Pencil className="w-3.5 h-3.5" /> Edit
-                              </button>
-                              <button
-                                onClick={() => confirmDelete(app.id)}
-                                className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
-
-                                <Trash2 className="w-3.5 h-3.5" /> Delete
-                              </button>
-                            </motion.div>
-                          }
-                        </AnimatePresence>
-                      </td>
-                    </motion.tr>
-                  )}
-                </AnimatePresence>
-              </tbody>
-            </table>
+                        {app.salary_range && (
+                          <div className="pt-4 border-t border-border mt-auto">
+                            <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 px-2.5 py-1 rounded-md border border-border">
+                              <span className="font-medium text-foreground">{app.salary_range}</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </div>
-        </div> :
+        )
+      ) : (
 
         <EmptyState
           icon={Briefcase}
@@ -675,8 +818,7 @@ export default function ApplicationsPage() {
               undefined
           }
           className="mt-12 bg-card border border-border rounded-xl" />
-
-      }
+      )}
 
       {/* Enhanced Create/Edit Modal */}
       <Modal

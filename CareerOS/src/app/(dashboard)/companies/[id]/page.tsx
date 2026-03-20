@@ -331,7 +331,7 @@ export default function CompanyDetailPage() {
                   <div className="xl:col-span-2 space-y-6">
                     <Card padding="lg">
                       <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Static Information</h3>
+                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Company Info</h3>
                       </div>
 
                       <div className="space-y-6">
@@ -351,6 +351,18 @@ export default function CompanyDetailPage() {
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Website URL</p>
                             <div className="mt-1"><InlineEdit value={company.website || ''} placeholder="https://example.com" onSave={(val) => handleUpdateCompany({ website: val })} prefixIcon={<Globe className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">LinkedIn URL</p>
+                            <div className="mt-1"><InlineEdit value={company.linkedin || ''} placeholder="linkedin.com/company/..." onSave={(val) => handleUpdateCompany({ linkedin: val })} prefixIcon={<Linkedin className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Contact Email</p>
+                            <div className="mt-1"><InlineEdit value={company.email || ''} placeholder="contact@company.com" onSave={(val) => handleUpdateCompany({ email: val })} prefixIcon={<Mail className="w-4 h-4 text-primary" />} /></div>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Phone Number</p>
+                            <div className="mt-1"><InlineEdit value={company.phone || ''} placeholder="+1 234 567 890" onSave={(val) => handleUpdateCompany({ phone: val })} prefixIcon={<Phone className="w-4 h-4 text-primary" />} /></div>
                           </div>
                         </div>
                         

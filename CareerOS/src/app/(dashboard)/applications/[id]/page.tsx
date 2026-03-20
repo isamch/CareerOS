@@ -345,8 +345,8 @@ export default function ApplicationDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-visible z-20">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-30">
             <div className="flex items-center gap-5">
               <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
                 {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-8 h-8" />}
