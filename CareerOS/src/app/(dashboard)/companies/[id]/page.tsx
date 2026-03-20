@@ -273,7 +273,7 @@ export default function CompanyDetailPage() {
 
   return (
     <DashboardLayout title="Company Directory" subtitle="Inline editable workspace for this organization">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="space-y-6">
         
         {/* Back Button */}
         <button onClick={() => router.push('/companies')} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit">
@@ -393,7 +393,7 @@ export default function CompanyDetailPage() {
 
               {/* PEOPLE TAB */}
               {activeTab === 'people' && (
-                <div className="max-w-4xl mx-auto space-y-6">
+                <div className="space-y-6">
                   <Card padding="lg">
                       <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-muted-foreground" /> People & Contacts working here</h3>
@@ -477,7 +477,7 @@ export default function CompanyDetailPage() {
 
               {/* APPLICATIONS TAB */}
               {activeTab === 'applications' && (
-                 <div className="max-w-4xl mx-auto">
+                 <div>
                    <Card padding="lg">
                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Tracked Applications</h3>
@@ -508,7 +508,7 @@ export default function CompanyDetailPage() {
 
               {/* ACTIVITY TAB */}
               {activeTab === 'activity' && (
-                <div className="max-w-3xl mx-auto space-y-6">
+                <div className="space-y-6">
                   <Card padding="lg" className="border-border/50 shadow-sm">
                     <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity Notes</h3>
 

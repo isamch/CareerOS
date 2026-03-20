@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, Component } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Target,
@@ -12,8 +12,9 @@ import {
   ChevronDown,
   ChevronUp,
   Minus,
-  Plus as PlusIcon } from
-'lucide-react';
+  Plus as PlusIcon
+} from
+  'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -32,12 +33,12 @@ const CircularProgress = ({
 
 
 
-}: {progress: number;colorClass: string;}) => {
+}: { progress: number; colorClass: string; }) => {
   const radius = 24;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - progress / 100 * circumference;
   return (
-    <div className="relative w-16 h-16 flex items-center justify-center shrink-0">
+    <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
       <svg className="w-full h-full transform -rotate-90" viewBox="0 0 64 64">
         <circle
           className="text-muted stroke-current"
@@ -46,7 +47,7 @@ const CircularProgress = ({
           cy="32"
           r={radius}
           fill="transparent" />
-        
+
         <circle
           className={`${colorClass} stroke-current transition-all duration-1000 ease-out`}
           strokeWidth="6"
@@ -57,7 +58,7 @@ const CircularProgress = ({
           fill="transparent"
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset} />
-        
+
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <span className="text-sm font-bold text-foreground">{progress}%</span>
@@ -97,25 +98,25 @@ export default function GoalsPage() {
     if (editingGoal) {
       setGoals(
         goals.map((g) =>
-        g.id === editingGoal.id ?
-        {
-          ...g,
-          ...newGoalData,
-          updated_at: new Date().toISOString()
-        } :
-        g
+          g.id === editingGoal.id ?
+            {
+              ...g,
+              ...newGoalData,
+              updated_at: new Date().toISOString()
+            } :
+            g
         )
       );
     } else {
       setGoals([
-      {
-        id: generateId(),
-        user_id: 'usr_admin123',
-        ...newGoalData,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      } as Goal,
-      ...goals]
+        {
+          id: generateId(),
+          user_id: 'usr_admin123',
+          ...newGoalData,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString()
+        } as Goal,
+        ...goals]
       );
     }
     setIsModalOpen(false);
@@ -129,7 +130,7 @@ export default function GoalsPage() {
             Math.min(g.target_value, g.current_value + increment)
           );
           const newStatus =
-          newValue >= g.target_value ? GoalStatus.COMPLETED : g.status;
+            newValue >= g.target_value ? GoalStatus.COMPLETED : g.status;
           return {
             ...g,
             current_value: newValue,
@@ -144,69 +145,69 @@ export default function GoalsPage() {
     if (!deadline) return null;
     const days = Math.ceil(
       (new Date(deadline).getTime() - new Date().getTime()) / (
-      1000 * 3600 * 24)
+        1000 * 3600 * 24)
     );
     if (days < 0)
-    return (
-      <span className="text-destructive font-medium">
+      return (
+        <span className="text-destructive font-medium">
           Overdue by {Math.abs(days)} days
         </span>);
 
     if (days === 0)
-    return <span className="text-warning font-medium">Due today</span>;
+      return <span className="text-warning font-medium">Due today</span>;
     if (days <= 3)
-    return <span className="text-warning font-medium">{days} days left</span>;
+      return <span className="text-warning font-medium">{days} days left</span>;
     return <span className="text-muted-foreground">{days} days left</span>;
   };
   return (
     <DashboardLayout
       title="Goals"
       subtitle="Define and track your career objectives">
-      
+
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
         <Card
-          padding="md"
-          className="flex items-center gap-4 bg-primary/5 border-primary/20">
-          
-          <div className="p-3 bg-primary/10 rounded-full text-primary">
-            <Target className="w-6 h-6" />
+          padding="sm"
+          className="flex items-center gap-2.5 bg-primary/5 border-primary/20">
+
+          <div className="p-2 bg-primary/10 rounded-full text-primary">
+            <Target className="w-4.5 h-4.5" />
           </div>
           <div>
-            <p className="text-sm font-medium text-muted-foreground">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
               Active Goals
             </p>
-            <h3 className="text-2xl font-bold text-foreground">
+            <h3 className="text-lg font-bold text-foreground leading-none">
               {activeCount}
             </h3>
           </div>
         </Card>
         <Card
-          padding="md"
-          className="flex items-center gap-4 bg-success/5 border-success/20">
-          
-          <div className="p-3 bg-success/10 rounded-full text-success">
-            <CheckCircle2 className="w-6 h-6" />
+          padding="sm"
+          className="flex items-center gap-2.5 bg-success/5 border-success/20">
+
+          <div className="p-2 bg-success/10 rounded-full text-success">
+            <CheckCircle2 className="w-4.5 h-4.5" />
           </div>
           <div>
-            <p className="text-sm font-medium text-muted-foreground">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
               Completed
             </p>
-            <h3 className="text-2xl font-bold text-foreground">
+            <h3 className="text-lg font-bold text-foreground leading-none">
               {completedCount}
             </h3>
           </div>
         </Card>
-        <Card padding="md" className="flex items-center gap-4">
+        <Card padding="sm" className="flex items-center gap-2.5">
           <CircularProgress
             progress={overallProgress}
             colorClass="text-primary" />
-          
+
           <div>
-            <p className="text-sm font-medium text-muted-foreground">
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">
               Overall Progress
             </p>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-[9px] text-muted-foreground mt-0.5 font-medium">
               Across all goals
             </p>
           </div>
@@ -214,34 +215,36 @@ export default function GoalsPage() {
       </div>
 
       {/* Controls */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
         <div className="flex bg-muted/50 p-1 rounded-lg">
           {(
-          [
-          'ALL',
-          GoalStatus.ACTIVE,
-          GoalStatus.COMPLETED,
-          GoalStatus.FAILED] as
-          const).
-          map((filter) =>
-          <button
-            key={filter}
-            onClick={() => setActiveFilter(filter)}
-            className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${activeFilter === filter ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
-            
-              {filter === 'ALL' ?
-            'All Goals' :
-            filter.charAt(0) + filter.slice(1).toLowerCase()}
-            </button>
-          )}
+            [
+              'ALL',
+              GoalStatus.ACTIVE,
+              GoalStatus.COMPLETED,
+              GoalStatus.FAILED] as
+            const).
+            map((filter) =>
+              <button
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                className={`px-3 py-1 text-[11px] font-bold rounded transition-all ${activeFilter === filter ? 'bg-background text-foreground shadow-sm border border-border/50' : 'text-muted-foreground hover:text-foreground'}`}>
+
+                {filter === 'ALL' ?
+                  'All Goals' :
+                  filter.charAt(0) + filter.slice(1).toLowerCase()}
+              </button>
+            )}
         </div>
         <Button
           onClick={() => {
             setEditingGoal(null);
             setIsModalOpen(true);
           }}
-          icon={<Plus className="w-4 h-4" />}>
-          
+          icon={<Plus className="w-3.5 h-3.5" />}
+          size="sm"
+          className="h-7 text-[10px]">
+
           New Goal
         </Button>
       </div>
@@ -259,7 +262,7 @@ export default function GoalsPage() {
             const isExpanded = expandedGoalId === goal.id;
             let colorClass = 'text-primary';
             let barColor: 'primary' | 'success' | 'warning' | 'accent' =
-            'primary';
+              'primary';
             if (isCompleted || progress >= 100) {
               colorClass = 'text-success';
               barColor = 'success';
@@ -290,39 +293,39 @@ export default function GoalsPage() {
                   scale: 0.95
                 }}
                 className={`bg-card border border-border rounded-xl overflow-hidden shadow-sm transition-colors ${isCompleted ? 'bg-success/5 border-success/20' : ''} ${isFailed ? 'opacity-75 bg-muted/50' : ''}`}>
-                
+
                 {/* Main Row */}
                 <div
-                  className="p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-6 cursor-pointer hover:bg-muted/30 transition-colors"
+                  className="p-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 cursor-pointer hover:bg-muted/30 transition-colors"
                   onClick={() => setExpandedGoalId(isExpanded ? null : goal.id)}>
-                  
+
                   <CircularProgress
                     progress={progress}
                     colorClass={colorClass} />
-                  
+
 
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
+                    <div className="flex items-center gap-1.5 mb-0.5">
                       <h3
-                        className={`text-lg font-semibold truncate ${isFailed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                        
+                        className={`text-sm font-bold truncate ${isFailed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+
                         {goal.title}
                       </h3>
                       {isCompleted &&
-                      <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+                        <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
                       }
                       {isFailed &&
-                      <XCircle className="w-5 h-5 text-destructive shrink-0" />
+                        <XCircle className="w-5 h-5 text-destructive shrink-0" />
                       }
                     </div>
-                    <div className="flex flex-wrap items-center gap-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-2 text-[10px]">
                       {goal.linked_to &&
-                      <Badge variant="outline" className="capitalize">
+                        <Badge variant="outline" className="capitalize text-[9px] h-3.5 px-1 font-bold">
                           {goal.linked_to}
                         </Badge>
                       }
                       {goal.deadline &&
-                      <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5">
                           <Clock className="w-3.5 h-3.5 text-muted-foreground" />
                           {getDeadlineStatus(goal.deadline)}
                         </div>
@@ -330,33 +333,33 @@ export default function GoalsPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6 w-full sm:w-auto justify-between sm:justify-end mt-4 sm:mt-0">
+                  <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end mt-2 sm:mt-0">
                     <div className="text-right">
-                      <div className="text-2xl font-bold text-foreground">
+                      <div className="text-lg font-bold text-foreground">
                         {goal.current_value}{' '}
-                        <span className="text-lg text-muted-foreground font-normal">
+                        <span className="text-sm text-muted-foreground font-normal">
                           / {goal.target_value}
                         </span>
                       </div>
                       <Badge
                         variant={
-                        isCompleted ?
-                        'success' :
-                        isFailed ?
-                        'destructive' :
-                        'primary'
+                          isCompleted ?
+                            'success' :
+                            isFailed ?
+                              'destructive' :
+                              'primary'
                         }
                         size="sm"
                         className="mt-1">
-                        
+
                         {goal.status}
                       </Badge>
                     </div>
                     <div className="text-muted-foreground">
                       {isExpanded ?
-                      <ChevronUp className="w-5 h-5" /> :
+                        <ChevronUp className="w-5 h-5" /> :
 
-                      <ChevronDown className="w-5 h-5" />
+                        <ChevronDown className="w-5 h-5" />
                       }
                     </div>
                   </div>
@@ -365,21 +368,21 @@ export default function GoalsPage() {
                 {/* Expanded Detail Panel */}
                 <AnimatePresence>
                   {isExpanded &&
-                  <motion.div
-                    initial={{
-                      height: 0,
-                      opacity: 0
-                    }}
-                    animate={{
-                      height: 'auto',
-                      opacity: 1
-                    }}
-                    exit={{
-                      height: 0,
-                      opacity: 0
-                    }}
-                    className="border-t border-border bg-muted/10">
-                    
+                    <motion.div
+                      initial={{
+                        height: 0,
+                        opacity: 0
+                      }}
+                      animate={{
+                        height: 'auto',
+                        opacity: 1
+                      }}
+                      exit={{
+                        height: 0,
+                        opacity: 0
+                      }}
+                      className="border-t border-border bg-muted/10">
+
                       <div className="p-5 flex flex-col md:flex-row gap-8">
                         <div className="flex-1 space-y-6">
                           <div>
@@ -388,37 +391,37 @@ export default function GoalsPage() {
                             </h4>
                             <div className="flex items-center gap-4">
                               <ProgressBar
-                              value={progress}
-                              color={barColor}
-                              className="flex-1" />
-                            
+                                value={progress}
+                                color={barColor}
+                                className="flex-1" />
+
                               <div className="flex items-center gap-1 bg-background border border-border rounded-lg p-1 shadow-sm">
                                 <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateProgress(goal.id, -1);
-                                }}
-                                disabled={
-                                goal.current_value <= 0 || isCompleted
-                                }
-                                className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
-                                
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateProgress(goal.id, -1);
+                                  }}
+                                  disabled={
+                                    goal.current_value <= 0 || isCompleted
+                                  }
+                                  className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
+
                                   <Minus className="w-4 h-4" />
                                 </button>
                                 <span className="w-8 text-center font-medium text-sm">
                                   {goal.current_value}
                                 </span>
                                 <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  updateProgress(goal.id, 1);
-                                }}
-                                disabled={
-                                goal.current_value >= goal.target_value ||
-                                isCompleted
-                                }
-                                className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
-                                
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    updateProgress(goal.id, 1);
+                                  }}
+                                  disabled={
+                                    goal.current_value >= goal.target_value ||
+                                    isCompleted
+                                  }
+                                  className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
+
                                   <PlusIcon className="w-4 h-4" />
                                 </button>
                               </div>
@@ -427,27 +430,27 @@ export default function GoalsPage() {
 
                           <div className="flex gap-3">
                             <Button
-                            variant="outline"
-                            size="sm"
-                            icon={<Edit2 className="w-4 h-4" />}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setEditingGoal(goal);
-                              setIsModalOpen(true);
-                            }}>
-                            
+                              variant="outline"
+                              size="sm"
+                              icon={<Edit2 className="w-4 h-4" />}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setEditingGoal(goal);
+                                setIsModalOpen(true);
+                              }}>
+
                               Edit Goal Details
                             </Button>
                             <Button
-                            variant="ghost"
-                            size="sm"
-                            className="text-destructive hover:bg-destructive/10"
-                            icon={<Trash2 className="w-4 h-4" />}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setGoals(goals.filter((g) => g.id !== goal.id));
-                            }}>
-                            
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:bg-destructive/10"
+                              icon={<Trash2 className="w-4 h-4" />}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setGoals(goals.filter((g) => g.id !== goal.id));
+                              }}>
+
                               Delete Goal
                             </Button>
                           </div>
@@ -468,7 +471,7 @@ export default function GoalsPage() {
                               </div>
                             </div>
                             {goal.updated_at !== goal.created_at &&
-                          <div className="flex gap-2">
+                              <div className="flex gap-2">
                                 <div className="w-2 h-2 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
                                 <div>
                                   <p className="text-foreground">
@@ -479,9 +482,9 @@ export default function GoalsPage() {
                                   </p>
                                 </div>
                               </div>
-                          }
+                            }
                             {isCompleted &&
-                          <div className="flex gap-2">
+                              <div className="flex gap-2">
                                 <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
                                 <div>
                                   <p className="text-success font-medium">
@@ -489,7 +492,7 @@ export default function GoalsPage() {
                                   </p>
                                 </div>
                               </div>
-                          }
+                            }
                           </div>
                         </div>
                       </div>
@@ -502,7 +505,7 @@ export default function GoalsPage() {
         </AnimatePresence>
 
         {filteredGoals.length === 0 &&
-        <div className="text-center py-12 bg-card border border-border border-dashed rounded-xl">
+          <div className="text-center py-12 bg-card border border-border border-dashed rounded-xl">
             <Target className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-20" />
             <h3 className="text-lg font-medium text-foreground">
               No goals found
@@ -511,11 +514,11 @@ export default function GoalsPage() {
               You don't have any goals matching this filter.
             </p>
             <Button
-            onClick={() => {
-              setEditingGoal(null);
-              setIsModalOpen(true);
-            }}>
-            
+              onClick={() => {
+                setEditingGoal(null);
+                setIsModalOpen(true);
+              }}>
+
               Create a Goal
             </Button>
           </div>
@@ -527,7 +530,7 @@ export default function GoalsPage() {
         onClose={() => setIsModalOpen(false)}
         title={editingGoal ? 'Edit Goal' : 'Create New Goal'}
         description="Set a measurable target to keep your job search on track.">
-        
+
         <form onSubmit={handleSaveGoal} className="space-y-4 py-4">
           <Input
             label="Goal Title"
@@ -535,7 +538,7 @@ export default function GoalsPage() {
             placeholder="e.g., Apply to 50 jobs"
             defaultValue={editingGoal?.title}
             required />
-          
+
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Target Value"
@@ -544,15 +547,15 @@ export default function GoalsPage() {
               min="1"
               defaultValue={editingGoal?.target_value || 10}
               required />
-            
+
             {editingGoal &&
-            <Input
-              label="Current Value"
-              name="current_value"
-              type="number"
-              min="0"
-              defaultValue={editingGoal.current_value}
-              required />
+              <Input
+                label="Current Value"
+                name="current_value"
+                type="number"
+                min="0"
+                defaultValue={editingGoal.current_value}
+                required />
 
             }
           </div>
@@ -560,50 +563,50 @@ export default function GoalsPage() {
             label="Linked To (Optional)"
             name="linked_to"
             options={[
-            {
-              value: '',
-              label: 'None'
-            },
-            {
-              value: 'applications',
-              label: 'Applications'
-            },
-            {
-              value: 'interviews',
-              label: 'Interviews'
-            },
-            {
-              value: 'tasks',
-              label: 'Tasks'
-            }]
+              {
+                value: '',
+                label: 'None'
+              },
+              {
+                value: 'applications',
+                label: 'Applications'
+              },
+              {
+                value: 'interviews',
+                label: 'Interviews'
+              },
+              {
+                value: 'tasks',
+                label: 'Tasks'
+              }]
             }
             defaultValue={editingGoal?.linked_to || ''} />
-          
+
           <Input
             label="Deadline (Optional)"
             name="deadline"
             type="date"
             defaultValue={editingGoal?.deadline?.split('T')[0]} />
-          
+
           {editingGoal &&
-          <Select
-            label="Status"
-            name="status"
-            options={[
-            {
-              value: GoalStatus.ACTIVE,
-              label: 'Active'
-            },
-            {
-              value: GoalStatus.COMPLETED,
-              label: 'Completed'
-            },
-            {
-              value: GoalStatus.FAILED,
-              label: 'Failed'
-            }]
-            }
-            defaultValue={editingGoal.status} />
+            <Select
+              label="Status"
+              name="status"
+              options={[
+                {
+                  value: GoalStatus.ACTIVE,
+                  label: 'Active'
+                },
+                {
+                  value: GoalStatus.COMPLETED,
+                  label: 'Completed'
+                },
+                {
+                  value: GoalStatus.FAILED,
+                  label: 'Failed'
+                }]
+              }
+              defaultValue={editingGoal.status} />
 
           }
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
@@ -611,7 +614,7 @@ export default function GoalsPage() {
               type="button"
               variant="ghost"
               onClick={() => setIsModalOpen(false)}>
-              
+
               Cancel
             </Button>
             <Button type="submit">

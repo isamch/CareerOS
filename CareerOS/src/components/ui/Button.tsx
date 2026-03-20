@@ -28,9 +28,9 @@ export function Button({
     destructive: 'bg-destructive text-white hover:bg-destructive/90 shadow-sm'
   };
   const sizes = {
-    sm: 'h-8 px-3 text-xs',
-    md: 'h-10 px-4 py-2 text-sm',
-    lg: 'h-12 px-8 text-base'
+    sm: 'h-6 px-1.5 text-[9px] gap-1',
+    md: 'h-7.5 px-2.5 text-[10.5px] gap-1.5',
+    lg: 'h-9 px-4 text-xs gap-2'
   };
   return (
     <button

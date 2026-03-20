@@ -1,8 +1,6 @@
 "use client";
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { StatsCards } from '@/components/dashboard/StatsCards';
 import { ApplicationsChart } from '@/components/dashboard/ApplicationsChart';
@@ -30,13 +28,13 @@ export default function DashboardPage() {
       title="Dashboard"
       subtitle={`${greeting}, ${firstName}. It's ${todayStr}.`}>
       
-      <div className="space-y-6">
+      <div className="space-y-2.5">
         {/* Quick Actions Row */}
         <div className="flex flex-wrap gap-3 mb-2">
           <Button
             variant="secondary"
             size="sm"
-            icon={<Plus className="w-4 h-4" />}
+            icon={<Plus className="w-3.5 h-3.5" />}
             onClick={() => router.push('/applications')}>
             
             New Application
@@ -44,7 +42,7 @@ export default function DashboardPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<Building2 className="w-4 h-4" />}
+            icon={<Building2 className="w-3.5 h-3.5" />}
             onClick={() => router.push('/companies')}>
             
             Add Company
@@ -52,7 +50,7 @@ export default function DashboardPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<CheckSquare className="w-4 h-4" />}
+            icon={<CheckSquare className="w-3.5 h-3.5" />}
             onClick={() => router.push('/tasks')}>
             
             Create Task
@@ -60,7 +58,7 @@ export default function DashboardPage() {
           <Button
             variant="secondary"
             size="sm"
-            icon={<Target className="w-4 h-4" />}
+            icon={<Target className="w-3.5 h-3.5" />}
             onClick={() => router.push('/goals')}>
             
             Set Goal
@@ -71,7 +69,7 @@ export default function DashboardPage() {
         <StatsCards />
 
         {/* Middle Row: Chart + Goals */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
           <ApplicationsChart />
           <div className="col-span-1">
             <GoalsProgress />
@@ -79,7 +77,7 @@ export default function DashboardPage() {
         </div>
 
         {/* Bottom Row: Recent Apps + Events */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
           <RecentApplications />
           <div className="col-span-1">
             <UpcomingEvents />

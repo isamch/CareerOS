@@ -1,0 +1,306 @@
+"use client";
+
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { DashboardLayout } from '@/components/layout/DashboardLayout';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { Textarea } from '@/components/ui/Textarea';
+import { Card } from '@/components/ui/Card';
+import { Select } from '@/components/ui/Select';
+import { 
+  ArrowLeft, 
+  Save, 
+  FileText, 
+  Upload, 
+  Target, 
+  Layers, 
+  Info,
+  CheckCircle2
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Badge } from '@/components/ui/Badge';
+
+const CATEGORIES = ['Frontend', 'Backend', 'Full Stack', 'Data Science', 'Mobile', 'DevOps', 'Management'];
+const EXPERIENCE_LEVELS = ['Junior', 'Mid-level', 'Senior', 'Lead', 'Principal', 'Executive'];
+
+export default function NewCvPage() {
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<'upload' | 'details'>('upload');
+  
+  // Form State
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('');
+  const [experienceLevel, setExperienceLevel] = useState('');
+  const [targetRoles, setTargetRoles] = useState('');
+  const [notes, setNotes] = useState('');
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || (!uploadedFile && !name.includes('.pdf'))) return;
+
+    // Simulate saving
+    console.log('Saving CV:', { name, category, experienceLevel, targetRoles, notes });
+    router.push('/cvs');
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = () => {
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      setUploadedFile(files[0]);
+      if (!name) setName(files[0].name.replace('.pdf', ''));
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setUploadedFile(e.target.files[0]);
+      if (!name) setName(e.target.files[0].name.replace('.pdf', ''));
+    }
+  };
+
+  const tabs = [
+    { id: 'upload' as const, label: 'Upload & Core', icon: Upload },
+    { id: 'details' as const, label: 'Categorization & Info', icon: Layers },
+  ];
+
+  return (
+    <DashboardLayout title="Add New CV" subtitle="Upload and categorize your resume for target tracking">
+      <div className="space-y-6">
+        
+        <div className="flex items-center justify-between">
+          <button 
+            type="button"
+            onClick={() => router.push('/cvs')} 
+            className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to CVs
+          </button>
+          
+          <div className="flex items-center gap-3">
+            <Button variant="ghost" type="button" onClick={() => router.push('/cvs')}>Cancel</Button>
+            <Button type="submit" form="new-cv-form" icon={<Save className="w-4 h-4" />} disabled={!name}>Save CV</Button>
+          </div>
+        </div>
+
+        {/* Dynamic Hero Preview */}
+        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -mr-32 -mt-32 blur-3xl" />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+            <div className="flex items-center gap-5">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
+                <FileText className="w-8 h-8" />
+              </div>
+              <div className="flex-1 min-w-[250px]">
+                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">
+                  {name || 'Untitled Resume'}
+                </h1>
+                <div className="flex items-center gap-3 text-muted-foreground text-sm pt-1">
+                  <span className="flex items-center gap-1.5">
+                    <Layers className="w-4 h-4" /> {category || 'Uncategorized'}
+                  </span>
+                  {uploadedFile && (
+                    <Badge variant="outline" className="bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
+                      <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Ready to Upload
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <form id="new-cv-form" onSubmit={handleSubmit} className="space-y-6">
+          
+          <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+                  activeTab === tab.id
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
+                }`}
+              >
+                <tab.icon className="w-4 h-4" /> {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="min-h-[400px]">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {activeTab === 'upload' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 space-y-6">
+                      <Card padding="lg" className="border-border space-y-6">
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-medium text-foreground">CV Name *</label>
+                          <Input
+                            placeholder="e.g. Senior Frontend Engineer - Google Optimized"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                            required
+                            className="text-lg font-medium h-12"
+                          />
+                        </div>
+
+                        <div 
+                          className={`border-2 border-dashed rounded-xl p-12 transition-all duration-200 flex flex-col items-center justify-center gap-4 ${
+                            isDragging 
+                              ? 'border-primary bg-primary/5 scale-[1.01]' 
+                              : 'border-border bg-muted/20'
+                          }`}
+                          onDragOver={handleDragOver}
+                          onDragLeave={handleDragLeave}
+                          onDrop={handleDrop}
+                        >
+                          <div className={`p-4 rounded-full ${uploadedFile ? 'bg-emerald-500/10 text-emerald-500' : 'bg-primary/10 text-primary'}`}>
+                            {uploadedFile ? <CheckCircle2 className="w-8 h-8" /> : <Upload className="w-8 h-8" />}
+                          </div>
+                          <div className="text-center">
+                            <p className="text-base font-semibold text-foreground">
+                              {uploadedFile ? uploadedFile.name : 'Drag and drop your resume'}
+                            </p>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              PDF, DOCX up to 10MB
+                            </p>
+                          </div>
+                          <div className="relative">
+                            <input 
+                              type="file" 
+                              className="absolute inset-0 opacity-0 cursor-pointer" 
+                              onChange={handleFileChange}
+                              accept=".pdf,.docx"
+                            />
+                            <Button type="button" variant="outline" size="sm">
+                              {uploadedFile ? 'Change File' : 'Choose File'}
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                      
+                      <div className="flex justify-end p-2">
+                        <Button type="button" onClick={() => setActiveTab('details')} className="w-fit">Next: Categorization →</Button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-6">
+                      <Card padding="md" className="bg-primary/5 border-primary/10">
+                        <h4 className="font-semibold text-foreground flex items-center gap-2 mb-3">
+                          <Info className="w-4 h-4 text-primary" /> Pro Tip
+                        </h4>
+                        <p className="text-sm text-muted-foreground leading-relaxed">
+                          Tailoring your CV name helps you track which version works best for specific applications. Use clear labels like <span className="text-foreground font-medium">"Machine Learning - Meta Edition"</span>.
+                        </p>
+                      </Card>
+                      
+                      <Card padding="md" className="space-y-4">
+                        <h4 className="font-semibold text-foreground flex items-center gap-2">
+                          <Target className="w-4 h-4 text-accent" /> ATS Check
+                        </h4>
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">Standard Format</span>
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">File size (Optimal)</span>
+                            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-muted-foreground">Keywords Detected</span>
+                            <Badge variant="outline" className="text-[10px] h-4">Coming Soon</Badge>
+                          </div>
+                        </div>
+                      </Card>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'details' && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <Card padding="lg" className="border-border space-y-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-medium text-foreground">Category</label>
+                          <Select
+                            value={category}
+                            onChange={(e) => setCategory(e.target.value)}
+                            options={[
+                              { value: '', label: 'Select Category' },
+                              ...CATEGORIES.map(c => ({ value: c, label: c }))
+                            ]}
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-sm font-medium text-foreground">Experience Level</label>
+                          <Select
+                            value={experienceLevel}
+                            onChange={(e) => setExperienceLevel(e.target.value)}
+                            options={[
+                              { value: '', label: 'Select Level' },
+                              ...EXPERIENCE_LEVELS.map(l => ({ value: l, label: l }))
+                            ]}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-medium text-foreground text-foreground">Target Roles</label>
+                        <Input 
+                          placeholder="e.g. Frontend, React Native, UI Engineer"
+                          value={targetRoles}
+                          onChange={(e) => setTargetRoles(e.target.value)}
+                        />
+                        <p className="text-[10px] text-muted-foreground">Separate with commas for better matching</p>
+                      </div>
+                    </Card>
+
+                    <Card padding="lg" className="border-border space-y-4">
+                      <div className="space-y-1.5">
+                        <label className="text-sm font-medium text-foreground">Additional Notes</label>
+                        <Textarea 
+                          placeholder="What makes this version unique? (e.g. Focus on Python, highlighted AWS projects...)"
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          className="min-h-[180px]"
+                        />
+                      </div>
+                    </Card>
+
+                    <div className="lg:col-span-2 flex justify-end gap-3 p-2">
+                       <Button type="button" variant="ghost" onClick={() => setActiveTab('upload')}>← Back to Upload</Button>
+                       <Button type="submit" icon={<Save className="w-4 h-4" />} disabled={!name}>Save Portfolio Version</Button>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+        </form>
+      </div>
+    </DashboardLayout>
+  );
+}

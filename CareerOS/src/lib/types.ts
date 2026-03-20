@@ -39,6 +39,12 @@ export enum EventType {
   DEADLINE = 'DEADLINE',
 }
 
+export enum EventPriority {
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+}
+
 export enum GoalStatus {
   ACTIVE = 'ACTIVE',
   COMPLETED = 'COMPLETED',
@@ -188,11 +194,19 @@ export interface Event {
   title: string;
   type: EventType;
   date: string;
+  end_date?: string;
   description?: string;
+  location?: string;
+  meeting_url?: string;
+  duration_minutes?: number;
+  priority?: EventPriority;
+  preparation_notes?: string;
+  organizer?: string;
   application_id?: string;
   task_id?: string;
   created_at: string;
 }
+
 
 export interface Goal {
   id: string;

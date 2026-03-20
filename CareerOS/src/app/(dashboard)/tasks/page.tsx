@@ -407,13 +407,13 @@ export default function TasksPage() {
                 transition={{ delay: i * 0.1 }}
                 className="bg-card border border-border rounded-xl p-3.5 shadow-sm hover:shadow-md transition-all group"
               >
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 duration-300 ${stat.bgColor} ${stat.color}`}>
-                    <stat.icon className="w-6 h-6" />
+                <div className="flex items-center gap-3">
+                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 duration-300 ${stat.bgColor} ${stat.color}`}>
+                    <stat.icon className="w-4.5 h-4.5" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-2xl font-bold text-foreground leading-tight tracking-tight">{stat.value}</span>
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80 mt-1">{stat.label}</span>
+                    <span className="text-lg font-bold text-foreground leading-none tracking-tight">{stat.value}</span>
+                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/80 mt-1">{stat.label}</span>
                   </div>
                 </div>
               </motion.div>
@@ -424,12 +424,12 @@ export default function TasksPage() {
         <div className="flex flex-col lg:flex-row gap-4 md:gap-5 min-h-[650px] relative">
         {/* Left Sidebar - Projects List */}
         <div className="w-full lg:w-64 shrink-0 flex flex-col gap-4 bg-card border border-border rounded-2xl p-4 shadow-xl group/sidebar">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-foreground tracking-tight py-1">Projects</h3>
+          <div className="flex items-center justify-between px-1">
+            <h3 className="text-[11px] font-bold text-foreground uppercase tracking-wider py-1">Projects</h3>
             <Button
               variant="ghost"
               size="sm"
-              className="px-2"
+              className="px-1 h-6"
               onClick={() => {
                 setEditingProject(null);
                 setIsProjectModalOpen(true);
@@ -447,9 +447,9 @@ export default function TasksPage() {
                 <button
                   key={project.id}
                   onClick={() => setActiveProjectId(project.id)}
-                  className={`flex items-center justify-between p-3 rounded-xl transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-background/40 hover:border-primary/20 border-transparent shadow-none'}`}>
+                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-background/40 hover:border-primary/20 border-transparent shadow-none'}`}>
                   
-                  <div className="flex items-center gap-3 truncate">
+                  <div className="flex items-center gap-2 truncate">
                     <div
                       className="w-4 h-4 rounded-full shrink-0 shadow-inner"
                       style={{
@@ -457,7 +457,7 @@ export default function TasksPage() {
                       }} />
                     
                     <span
-                      className={`font-semibold text-sm truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                      className={`font-bold text-[11px] truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
                       {project.name}
                     </span>
                   </div>
@@ -480,21 +480,21 @@ export default function TasksPage() {
           {activeProject ?
           <div className="flex flex-col h-full">
               {/* Project Header */}
-              <div className="p-4 md:p-5 border-b border-border bg-muted/30">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
-                  <div className="flex items-start gap-3">
+              <div className="p-2.5 md:p-3 border-b border-border bg-muted/30">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 mb-2.5">
+                  <div className="flex items-start gap-2.5">
                     <div
-                    className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 mt-1"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
                     style={{
                       backgroundColor: `${activeProject.color}20`,
                       color: activeProject.color
                     }}>
                     
-                      <Folder className="w-5 h-5" />
+                      <Folder className="w-4 h-4" />
                     </div>
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h2 className="text-xl font-bold text-foreground">
+                      <div className="flex items-center gap-1.5">
+                        <h2 className="text-base font-bold text-foreground">
                           {activeProject.name}
                         </h2>
                         <button
@@ -520,7 +520,7 @@ export default function TasksPage() {
                         </button>
                       </div>
                       {activeProject.description &&
-                    <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
+                    <p className="text-[11px] text-muted-foreground mt-0.5 max-w-2xl">
                           {activeProject.description}
                         </p>
                     }
@@ -545,22 +545,23 @@ export default function TasksPage() {
                   <div className="flex gap-1 bg-muted/50 p-1 rounded-lg border border-border">
                     <button
                     onClick={() => setViewMode('board')}
-                    className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${viewMode === 'board' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                    className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold rounded transition-colors ${viewMode === 'board' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                     
-                      <Layout className="w-4 h-4" /> Board
+                      <Layout className="w-3.5 h-3.5" /> Board
                     </button>
                     <button
                     onClick={() => setViewMode('list')}
-                    className={`flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md transition-colors ${viewMode === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                    className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold rounded transition-colors ${viewMode === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                     
-                      <List className="w-4 h-4" /> List
+                      <List className="w-3.5 h-3.5" /> List
                     </button>
                   </div>
 
                   <Button
                   onClick={() => handleAddTask()}
-                  icon={<Plus className="w-4 h-4" />}
-                  size="sm">
+                  icon={<Plus className="w-3.5 h-3.5" />}
+                  size="sm"
+                  className="h-7 text-[10px]">
                   
                     New Task
                   </Button>
@@ -579,15 +580,15 @@ export default function TasksPage() {
 
               <div className="h-full overflow-auto border border-border rounded-lg">
                     <table className="w-full text-sm text-left">
-                      <thead className="text-[11px] text-muted-foreground/70 uppercase tracking-widest bg-muted/20 border-b border-border sticky top-0 z-10">
+                      <thead className="text-[10px] text-muted-foreground uppercase bg-muted/20 border-b border-border sticky top-0 z-10">
                         <tr>
-                          <th className="px-6 py-4 font-semibold">Task</th>
-                          <th className="px-6 py-4 font-semibold w-32">Type</th>
-                          <th className="px-6 py-4 font-semibold w-32">
+                          <th className="px-3 py-2 font-bold text-foreground">Task</th>
+                          <th className="px-3 py-2 font-bold w-24">Type</th>
+                          <th className="px-3 py-2 font-bold w-24">
                             Priority
                           </th>
-                          <th className="px-6 py-4 font-semibold w-40">Status</th>
-                          <th className="px-6 py-4 font-semibold hidden sm:table-cell">
+                          <th className="px-3 py-2 font-bold w-32 text-center">Status</th>
+                          <th className="px-3 py-2 font-bold hidden sm:table-cell">
                             Due Date
                           </th>
                         </tr>
@@ -602,33 +603,33 @@ export default function TasksPage() {
                           className="hover:bg-primary/[0.03] transition-colors cursor-pointer group border-b border-border/40 last:border-0"
                           onClick={() => handleTaskClick(task)}>
                           
-                              <td className="px-6 py-4 font-medium text-foreground">
-                                <div className="flex items-center gap-2">
+                              <td className="px-3 py-1.5 font-bold text-foreground text-[11px]">
+                                <div className="flex items-center gap-1.5">
                                   {task.title}
                                   {task.comments &&
                               task.comments.length > 0 &&
-                              <MessageSquare className="w-3 h-3 text-muted-foreground" />
+                              <MessageSquare className="w-3 h-3 text-muted-foreground/60" />
                               }
                                 </div>
                               </td>
-                              <td className="px-5 py-3">
+                              <td className="px-1.5 py-1">
                                 <span
-                              className={`text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${TYPE_CONFIG[task.type].color}`}>
+                              className={`text-[9px] font-bold uppercase tracking-tight px-1 py-0.5 rounded border ${TYPE_CONFIG[task.type].color}`}>
                               
                                   {TYPE_CONFIG[task.type].label}
                                 </span>
                               </td>
-                              <td className="px-5 py-3">
-                                <div className="flex items-center gap-1.5">
+                              <td className="px-3 py-1.5">
+                                <div className="flex items-center gap-1">
                                   <PriorityIcon
-                                className={`w-3.5 h-3.5 ${PRIORITY_CONFIG[task.priority].color}`} />
+                                className={`w-3 h-3 ${PRIORITY_CONFIG[task.priority].color}`} />
                               
-                                  <span className="text-xs text-muted-foreground">
+                                  <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
                                     {PRIORITY_CONFIG[task.priority].label}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-5 py-3 relative">
+                              <td className="px-3 py-1.5 relative">
                                 <button
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -638,14 +639,14 @@ export default function TasksPage() {
                                   task.id
                                 );
                               }}
-                              className="flex items-center gap-2 px-2 py-1 rounded hover:bg-muted transition-colors w-full text-left">
+                              className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-muted transition-colors w-full text-[10px] font-bold justify-center">
                               
                                   <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_CONFIG[task.status].color}`}>
+                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${STATUS_CONFIG[task.status].color}`}>
                                 
                                     {STATUS_CONFIG[task.status].label}
                                   </span>
-                                  <ChevronDown className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-100 ml-auto" />
+                                  <ChevronDown className="w-3 h-3 text-muted-foreground opacity-60 ml-auto" />
                                 </button>
 
                                 <AnimatePresence>
@@ -690,7 +691,7 @@ export default function TasksPage() {
                               }
                                 </AnimatePresence>
                               </td>
-                              <td className="px-5 py-3 hidden sm:table-cell text-muted-foreground">
+                              <td className="px-3 py-1.5 hidden sm:table-cell text-muted-foreground text-[10px]">
                                 {task.due_date ?
                             formatRelativeDate(task.due_date) :
                             '-'}

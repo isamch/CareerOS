@@ -1,13 +1,10 @@
 "use client";
-import React, { useState, Component } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
-  Mail,
-  Briefcase,
   Globe,
   Camera,
-  Save,
   Bell,
   Shield,
   Palette,
@@ -22,7 +19,7 @@ import { Select } from '@/components/ui/Select';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getInitials, formatDate } from '@/lib/utils';
+import { getInitials } from '@/lib/utils';
 // Custom Toggle Switch Component
 const Toggle = ({
   label,
@@ -96,33 +93,33 @@ export default function ProfilePage() {
       title="Profile Settings"
       subtitle="Manage your account preferences">
       
-      <div className="flex flex-col md:flex-row gap-8 max-w-5xl mx-auto">
+      <div className="flex flex-col md:flex-row gap-4 max-w-4xl mx-auto">
         {/* Sidebar Navigation */}
-        <div className="w-full md:w-64 shrink-0 space-y-6">
-          <div className="flex flex-col items-center text-center p-6 bg-card border border-border rounded-xl shadow-sm">
-            <div className="relative mb-4 group cursor-pointer">
-              <div className="w-20 h-20 rounded-full bg-primary/10 text-primary flex items-center justify-center text-2xl font-bold border-4 border-background shadow-sm">
+        <div className="w-full md:w-56 shrink-0 space-y-3">
+          <div className="flex flex-col items-center text-center p-3.5 bg-card border border-border rounded-xl shadow-sm">
+            <div className="relative mb-3 group cursor-pointer">
+              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-bold border-2 border-background shadow-sm">
                 {getInitials(user.name)}
               </div>
               <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Camera className="w-5 h-5 text-white" />
+                <Camera className="w-4 h-4 text-white" />
               </div>
             </div>
-            <h3 className="font-semibold text-foreground">{user.name}</h3>
-            <p className="text-xs text-muted-foreground mb-3">{user.email}</p>
-            <Badge variant="primary" size="sm">
+            <h3 className="font-bold text-foreground text-sm">{user.name}</h3>
+            <p className="text-[10px] text-muted-foreground mb-2">{user.email}</p>
+            <Badge variant="primary" size="sm" className="h-3.5 text-[9px] px-1.5 uppercase font-bold tracking-tight">
               {user.role}
             </Badge>
           </div>
 
-          <nav className="flex md:flex-col gap-1 overflow-x-auto pb-2 md:pb-0">
+          <nav className="flex md:flex-col gap-1 overflow-x-auto pb-1.5 md:pb-0">
             {tabs.map((tab) =>
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'text-muted-foreground hover:bg-muted hover:text-foreground'}`}>
+              className={`flex items-center gap-2 px-3 py-1.5 rounded text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === tab.id ? 'bg-primary/20 text-primary border border-primary/20' : 'text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent'}`}>
               
-                <tab.icon className="w-4 h-4" />
+                <tab.icon className="w-3.5 h-3.5" />
                 {tab.label}
               </button>
             )}
@@ -150,7 +147,7 @@ export default function ProfilePage() {
                 duration: 0.2
               }}>
               
-              <Card padding="lg" className="relative overflow-hidden">
+              <Card padding="sm" className="relative overflow-hidden">
                 {/* Success Toast Overlay */}
                 <AnimatePresence>
                   {showSuccess &&
@@ -175,35 +172,35 @@ export default function ProfilePage() {
                 </AnimatePresence>
 
                 {activeTab === 'general' &&
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-base font-bold text-foreground">
                         Personal Information
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground font-medium">
                         Update your basic profile details.
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <Input label="Full Name" defaultValue={user.name} />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Input label="Full Name" defaultValue={user.name} className="h-8.5" />
                       <Input
                       label="Email Address"
                       defaultValue={user.email}
-                      disabled />
+                      disabled className="h-8.5" />
                     
                     </div>
 
                     <Input
                     label="Career Field"
                     defaultValue={user.career_field}
-                    placeholder="e.g. Frontend Developer" />
+                    placeholder="e.g. Frontend Developer" className="h-8.5" />
                   
 
                     <Textarea
                     label="Bio"
                     defaultValue={user.bio}
-                    rows={4}
+                    rows={3}
                     placeholder="Write a short bio..." />
                   
 
@@ -230,8 +227,8 @@ export default function ProfilePage() {
                     } />
                   
 
-                    <div className="pt-6 border-t border-border flex justify-end">
-                      <Button onClick={handleSave} loading={isSaving}>
+                    <div className="pt-4 border-t border-border flex justify-end">
+                      <Button onClick={handleSave} loading={isSaving} size="sm">
                         Save Changes
                       </Button>
                     </div>
@@ -239,12 +236,12 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'notifications' &&
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-base font-bold text-foreground">
                         Notification Preferences
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground font-medium">
                         Control how and when you receive alerts.
                       </p>
                     </div>
@@ -272,8 +269,8 @@ export default function ProfilePage() {
                     
                     </div>
 
-                    <div className="pt-4 flex justify-end">
-                      <Button onClick={handleSave} loading={isSaving}>
+                    <div className="pt-3 flex justify-end">
+                      <Button onClick={handleSave} loading={isSaving} size="sm">
                         Save Preferences
                       </Button>
                     </div>
@@ -281,12 +278,12 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'security' &&
-                <div className="space-y-8">
+                <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-base font-bold text-foreground">
                         Change Password
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground font-medium">
                         Ensure your account is using a long, random password to
                         stay secure.
                       </p>
@@ -305,8 +302,8 @@ export default function ProfilePage() {
                       </Button>
                     </div>
 
-                    <div className="pt-8 border-t border-border">
-                      <h3 className="text-lg font-semibold text-foreground mb-4">
+                    <div className="pt-4 border-t border-border">
+                      <h3 className="text-base font-bold text-foreground mb-3">
                         Active Sessions
                       </h3>
                       <div className="space-y-3">
@@ -350,12 +347,12 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'appearance' &&
-                <div className="space-y-6">
+                <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-semibold text-foreground">
+                      <h3 className="text-base font-bold text-foreground">
                         Appearance
                       </h3>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-[11px] text-muted-foreground font-medium">
                         Customize how CareerOS looks on your device.
                       </p>
                     </div>

@@ -5,6 +5,7 @@ import {
   TaskStatus,
   TaskPriority,
   EventType,
+  EventPriority,
   GoalStatus,
   NotificationType,
   User,
@@ -16,9 +17,8 @@ import {
   Event,
   Goal,
   Notification,
-  Employee,
-  Comment,
-  CustomField } from '@/lib/types';
+  Employee } from '@/lib/types';
+
 
 const now = new Date();
 const daysAgo = (days: number) =>
@@ -608,6 +608,14 @@ export const mockEvents: Event[] = [
   title: 'Google Technical Screen',
   type: EventType.INTERVIEW,
   date: daysFromNow(3),
+  end_date: new Date(now.getTime() + (3 * 24 + 1) * 60 * 60 * 1000).toISOString(),
+  duration_minutes: 60,
+  priority: EventPriority.HIGH,
+  location: 'Google Meet (Remote)',
+  meeting_url: 'https://meet.google.com/abc-xyz-def',
+  description: 'Technical screening interview with the Google L5 team. Focus on algorithms, data structures, and system design.',
+  preparation_notes: 'Review Big O notation, practice LeetCode medium/hard, prepare system design for distributed systems.',
+  organizer: 'Lisa Park (Technical Recruiter)',
   application_id: 'app_1',
   created_at: daysAgo(2)
 },
@@ -617,6 +625,10 @@ export const mockEvents: Event[] = [
   title: 'Follow up with Stripe',
   type: EventType.REMINDER,
   date: daysFromNow(1),
+  duration_minutes: 15,
+  priority: EventPriority.MEDIUM,
+  description: 'Send a follow-up email to the Stripe hiring team about the Backend Engineer position.',
+  organizer: 'Self',
   application_id: 'app_4',
   created_at: daysAgo(1)
 },
@@ -626,17 +638,107 @@ export const mockEvents: Event[] = [
   title: 'Vercel Offer Deadline',
   type: EventType.DEADLINE,
   date: daysFromNow(4),
+  priority: EventPriority.HIGH,
+  description: 'Deadline to respond to the Vercel offer. Salary: $140k + 0.05% equity. Need to finalize negotiation.',
+  preparation_notes: 'Research market rates, prepare counter-offer if needed, consult with mentor.',
   application_id: 'app_3',
   created_at: daysAgo(1)
 },
 {
   id: 'evt_4',
   user_id: currentUser.id,
-  title: 'Spotify Cultural Fit',
+  title: 'Spotify Cultural Fit Interview',
   type: EventType.INTERVIEW,
   date: daysFromNow(5),
+  end_date: new Date(now.getTime() + (5 * 24 + 1.5) * 60 * 60 * 1000).toISOString(),
+  duration_minutes: 90,
+  priority: EventPriority.MEDIUM,
+  location: 'Spotify HQ - New York, NY',
+  meeting_url: 'https://zoom.us/j/spotify-careeros',
+  description: 'Cultural fit and behavioral interview with the Spotify Web Developer team in New York.',
+  preparation_notes: 'Prepare STAR stories, know Spotify values (teamwork, innovation, sincerity, passion, playfulness).',
+  organizer: 'Recruiting Team - Spotify',
   application_id: 'app_5',
   created_at: daysAgo(3)
+},
+{
+  id: 'evt_5',
+  user_id: currentUser.id,
+  title: 'Prepare Interview Cheatsheet',
+  type: EventType.TASK,
+  date: daysFromNow(2),
+  duration_minutes: 120,
+  priority: EventPriority.HIGH,
+  description: 'Create a comprehensive cheatsheet for upcoming technical interviews. Include common algorithms, complexity analysis, and behavioral answers.',
+  preparation_notes: 'Use Notion template, cover: Arrays, Trees, Graphs, DP, System Design.',
+  organizer: 'Self',
+  created_at: daysAgo(1)
+},
+{
+  id: 'evt_6',
+  user_id: currentUser.id,
+  title: 'Meta System Design Prep',
+  type: EventType.TASK,
+  date: daysFromNow(7),
+  duration_minutes: 180,
+  priority: EventPriority.MEDIUM,
+  description: 'Deep dive into system design patterns relevant to Meta products: News Feed, Instagram Stories, WhatsApp.',
+  preparation_notes: 'Study Gaurav Sen system design videos, draw architecture diagrams.',
+  organizer: 'Self',
+  created_at: daysAgo(0)
+},
+{
+  id: 'evt_7',
+  user_id: currentUser.id,
+  title: 'GitHub Systems Engineer Interview',
+  type: EventType.INTERVIEW,
+  date: daysFromNow(10),
+  end_date: new Date(now.getTime() + (10 * 24 + 1) * 60 * 60 * 1000).toISOString(),
+  duration_minutes: 60,
+  priority: EventPriority.MEDIUM,
+  location: 'Remote (Microsoft Teams)',
+  meeting_url: 'https://teams.microsoft.com/github-interview',
+  description: 'First round technical interview for the Systems Engineer role at GitHub.',
+  preparation_notes: 'Review Git internals, distributed systems, CI/CD pipelines, container orchestration.',
+  organizer: 'GitHub Hiring Team',
+  application_id: 'app_8',
+  created_at: daysAgo(0)
+},
+{
+  id: 'evt_8',
+  user_id: currentUser.id,
+  title: 'Update CV for Netflix',
+  type: EventType.REMINDER,
+  date: daysAgo(1),
+  priority: EventPriority.LOW,
+  description: 'Tailor the frontend-focused CV for the Netflix UI Engineer role. Highlight streaming, performance, and React expertise.',
+  organizer: 'Self',
+  application_id: 'app_6',
+  created_at: daysAgo(3)
+},
+{
+  id: 'evt_9',
+  user_id: currentUser.id,
+  title: 'Weekly Job Search Review',
+  type: EventType.REMINDER,
+  date: daysFromNow(6),
+  duration_minutes: 30,
+  priority: EventPriority.LOW,
+  description: 'Weekly checkpoint: review all active applications, update statuses, plan next week\'s actions.',
+  organizer: 'Self',
+  created_at: daysAgo(0)
+},
+{
+  id: 'evt_10',
+  user_id: currentUser.id,
+  title: 'Airbnb Offer Acceptance',
+  type: EventType.DEADLINE,
+  date: daysAgo(2),
+  priority: EventPriority.HIGH,
+  description: 'Accepted the Airbnb Full Stack Developer offer. $160k annual salary. Starting in 2 weeks.',
+  organizer: 'Airbnb HR Team',
+  application_id: 'app_7',
+  created_at: daysAgo(5)
 }];
 
 

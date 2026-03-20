@@ -28,8 +28,8 @@ export function Badge({
     outline: 'text-foreground border border-border'
   };
   const sizes = {
-    sm: 'px-2.5 py-0.5 text-xs',
-    md: 'px-3 py-1 text-sm'
+    sm: 'px-1.5 py-0 text-[8.5px] h-3.5',
+    md: 'px-2 py-0.5 text-[10px] h-4.5'
   };
   return (
     <div

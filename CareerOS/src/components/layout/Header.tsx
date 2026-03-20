@@ -7,7 +7,6 @@ import {
   Search,
   Bell,
   User,
-  Settings,
   Shield,
   LogOut,
   Moon,
@@ -70,8 +69,8 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
     router.push('/login');
   };
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-      <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-30 flex h-10 w-full items-center justify-between border-b border-border bg-background/80 px-2.5 backdrop-blur-md sm:px-3 lg:px-4">
+      <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
           className="lg:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:bg-muted">
@@ -79,25 +78,25 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
           <Menu className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-lg font-semibold text-foreground">{title}</h1>
+          <h1 className="text-sm font-bold text-foreground leading-tight">{title}</h1>
           {subtitle &&
-          <p className="text-xs text-muted-foreground hidden sm:block">
+          <p className="text-[10px] text-muted-foreground hidden sm:block leading-none">
               {subtitle}
             </p>
           }
         </div>
       </div>
 
-      <div className="flex items-center gap-3 sm:gap-4">
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Search */}
         <div className="relative" ref={searchRef}>
           <button
             onClick={() => setIsSearchOpen(true)}
-            className="flex items-center gap-2 h-9 w-9 sm:w-64 rounded-full sm:rounded-md border border-transparent sm:border-input bg-transparent sm:bg-muted/50 sm:px-3 text-sm text-muted-foreground hover:bg-muted transition-all focus:outline-none focus:ring-1 focus:ring-ring justify-center sm:justify-start">
+            className="flex items-center gap-1.5 h-7 w-7 sm:w-48 rounded-full sm:rounded-md border border-transparent sm:border-input bg-transparent sm:bg-muted/50 sm:px-2 text-[11px] text-muted-foreground hover:bg-muted transition-all focus:outline-none focus:ring-1 focus:ring-ring justify-center sm:justify-start font-medium">
             
-            <Search className="w-4 h-4 shrink-0" />
+            <Search className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline-block">Search...</span>
-            <span className="hidden sm:inline-block ml-auto text-xs border border-border rounded px-1.5 bg-background">
+            <span className="hidden sm:inline-block ml-auto text-[10px] border border-border rounded px-1 bg-background">
               ⌘K
             </span>
           </button>
@@ -205,12 +204,12 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         {/* Notifications */}
         <button
           onClick={() => router.push('/notifications')}
-          className="relative p-2 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+          className="relative p-1.5 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-ring"
           aria-label="Notifications">
           
-          <Bell className="w-5 h-5" />
+          <Bell className="w-3.5 h-3.5" />
           {unreadCount > 0 &&
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent border-2 border-background" />
+          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-accent border border-background" />
           }
         </button>
 
@@ -219,7 +218,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         <div className="relative" ref={profileRef}>
             <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[11px] font-bold hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-1 focus:ring-primary"
             aria-label="User menu">
             
               {getInitials(user.name)}

@@ -337,7 +337,7 @@ export default function ApplicationDetailPage() {
 
   return (
     <DashboardLayout title="Application Workspace" subtitle="Inline editable workspace for this opportunity">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="space-y-6">
         
         {/* Back Button */}
         <button onClick={() => router.push('/applications')} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit">
@@ -345,23 +345,23 @@ export default function ApplicationDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-visible z-20">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-30">
-            <div className="flex items-center gap-5">
-              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
-                {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-8 h-8" />}
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm relative overflow-visible z-20">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-30">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 shadow-inner border border-primary/20">
+                {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-6 h-6" />}
               </div>
-              <div className="flex-1 min-w-[250px]">
-                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">
+              <div className="flex-1 min-w-[200px]">
+                <h1 className="text-xl md:text-2xl font-extrabold text-foreground mb-0.5 truncate">
                   <InlineEdit value={app.position} onSave={(val) => handleUpdateApp({ position: val })} placeholder="Job Title" />
                 </h1>
-                <div className="flex items-center gap-3 text-muted-foreground text-sm">
-                  <span className="font-medium text-foreground/80">{app.company?.name || 'Unknown Company'}</span>
+                <div className="flex items-center gap-2 text-muted-foreground text-xs">
+                  <span className="font-semibold text-foreground/80">{app.company?.name || 'Unknown Company'}</span>
                   {app.company?.location && (
                     <><span>•</span><span>{app.company.location}</span></>
                   )}
                   {app.work_model && (
-                     <><span>•</span><Badge variant="outline">{app.work_model}</Badge></>
+                     <><span>•</span><Badge variant="outline" size="sm">{app.work_model}</Badge></>
                   )}
                 </div>
               </div>
@@ -391,19 +391,19 @@ export default function ApplicationDetailPage() {
           </div>
 
           {!isRejected && (
-            <div className="mt-8 pt-6 border-t border-border relative z-10">
+            <div className="mt-6 pt-5 border-t border-border relative z-10">
               <div className="flex items-center justify-between relative px-2">
-                <div className="absolute left-6 right-6 top-1/2 -translate-y-1/2 h-1 bg-muted rounded-full z-0" />
-                <div className="absolute left-6 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full z-0 transition-all duration-500" style={{ width: `calc(${Math.max(0, currentStepIndex) / (PIPELINE_STEPS.length - 1) * 100}% - 48px)` }} />
+                <div className="absolute left-4 right-4 top-1/2 -translate-y-1/2 h-1 bg-muted rounded-full z-0" />
+                <div className="absolute left-4 top-1/2 -translate-y-1/2 h-1 bg-primary rounded-full z-0 transition-all duration-500" style={{ width: `calc(${Math.max(0, currentStepIndex) / (PIPELINE_STEPS.length - 1) * 100}% - 32px)` }} />
                 {PIPELINE_STEPS.map((step, index) => {
                   const isCompleted = index <= currentStepIndex;
                   const isCurrent = index === currentStepIndex;
                   return (
-                    <div key={step.id} className="relative z-10 flex flex-col items-center gap-2">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center transition-all duration-300 ${isCompleted ? step.color : 'bg-muted border-2 border-background'} ${isCurrent ? 'ring-4 ring-primary/20 scale-125' : ''}`}>
-                        {isCompleted && <div className="w-2 h-2 bg-white rounded-full" />}
+                    <div key={step.id} className="relative z-10 flex flex-col items-center gap-1.5">
+                      <div className={`w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 ${isCompleted ? step.color : 'bg-muted border-2 border-background'} ${isCurrent ? 'ring-2 ring-primary/20 scale-125' : ''}`}>
+                        {isCompleted && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                       </div>
-                      <span className={`text-xs font-medium absolute top-8 whitespace-nowrap ${isCurrent ? 'text-foreground font-bold' : 'text-muted-foreground'}`}>{step.label}</span>
+                      <span className={`text-[10px] font-bold uppercase tracking-tight absolute top-6 whitespace-nowrap ${isCurrent ? 'text-foreground' : 'text-muted-foreground'}`}>{step.label}</span>
                     </div>
                   );
                 })}
@@ -415,9 +415,9 @@ export default function ApplicationDetailPage() {
         {/* Tab Navigation */}
         <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
           {tabs.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
-              <tab.icon className="w-4 h-4" /> {tab.label}
-              {tab.count !== undefined && tab.count > 0 && <span className={`text-xs px-2 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
+              <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+              {tab.count !== undefined && tab.count > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
             </button>
           ))}
         </div>
@@ -429,35 +429,35 @@ export default function ApplicationDetailPage() {
               
               {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                  <div className="xl:col-span-2 space-y-6">
-                    <Card padding="lg">
-                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><FileText className="w-5 h-5 text-muted-foreground" /> Core Information</h3>
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                  <div className="xl:col-span-2 space-y-4">
+                    <Card padding="md">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Core Information</h3>
                       </div>
 
-                      <div className="space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                      <div className="space-y-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Applied Date</p>
-                            <div className="mt-1"><InlineEdit type="date" value={app.applied_at.split('T')[0]} onSave={(val) => handleUpdateApp({ applied_at: new Date(val).toISOString() })} prefixIcon={<Calendar className="w-4 h-4 text-primary" />} /></div>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Applied Date</p>
+                            <div className="mt-1"><InlineEdit type="date" value={app.applied_at.split('T')[0]} onSave={(val) => handleUpdateApp({ applied_at: new Date(val).toISOString() })} prefixIcon={<Calendar className="w-3.5 h-3.5 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Work Model</p>
-                            <div className="mt-1"><InlineEdit type="select" options={[{label:'Remote', value:'Remote'},{label:'Hybrid', value:'Hybrid'},{label:'On-site', value:'On-site'}]} value={app.work_model || ''} placeholder="Set work model" onSave={(val) => handleUpdateApp({ work_model: val })} prefixIcon={<Briefcase className="w-4 h-4 text-primary" />} /></div>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Work Model</p>
+                            <div className="mt-1"><InlineEdit type="select" options={[{label:'Remote', value:'Remote'},{label:'Hybrid', value:'Hybrid'},{label:'On-site', value:'On-site'}]} value={app.work_model || ''} placeholder="Set work model" onSave={(val) => handleUpdateApp({ work_model: val })} prefixIcon={<Briefcase className="w-3.5 h-3.5 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Salary Range</p>
-                            <div className="mt-1"><InlineEdit value={app.salary_range || ''} placeholder="e.g. $100k - $120k" onSave={(val) => handleUpdateApp({ salary_range: val })} prefixIcon={<DollarSign className="w-4 h-4 text-primary" />} /></div>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Salary Range</p>
+                            <div className="mt-1"><InlineEdit value={app.salary_range || ''} placeholder="e.g. $100k - $120k" onSave={(val) => handleUpdateApp({ salary_range: val })} prefixIcon={<DollarSign className="w-3.5 h-3.5 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Source Link</p>
-                            <div className="mt-1"><InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-4 h-4 text-primary" />} /></div>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Source Link</p>
+                            <div className="mt-1"><InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-3.5 h-3.5 text-primary" />} /></div>
                           </div>
                         </div>
-                        <div className="pt-4 border-t border-border">
-                          <p className="text-xs font-medium text-muted-foreground uppercase mb-2">Job Description</p>
-                          <div className="bg-muted/10 p-4 rounded-xl text-foreground/90">
+                        <div className="pt-3 border-t border-border">
+                          <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Job Description</p>
+                          <div className="bg-muted/10 p-3 rounded-lg text-foreground/90">
                             <InlineEdit type="textarea" value={app.job_description || ''} placeholder="Paste the full job description here..." onSave={(val) => handleUpdateApp({ job_description: val })} />
                           </div>
                         </div>
@@ -466,10 +466,10 @@ export default function ApplicationDetailPage() {
                   </div>
                   
                   <div className="space-y-6">
-                     <Card padding="md" className="bg-primary/5 border-primary/20">
+                    <Card padding="sm" className="bg-primary/5 border-primary/20">
                       <div className="flex items-center gap-3">
-                        <Clock className="w-8 h-8 text-primary opacity-80" />
-                        <div><p className="text-xs font-semibold text-primary uppercase">Last Updated</p><p className="text-sm font-medium">{formatRelativeDate(app.updated_at)}</p></div>
+                        <Clock className="w-5 h-5 text-primary opacity-80" />
+                        <div><p className="text-[10px] font-bold text-primary uppercase">Last Updated</p><p className="text-xs font-medium">{formatRelativeDate(app.updated_at)}</p></div>
                       </div>
                     </Card>
                     <Card padding="md" className="space-y-2 border-dashed">
@@ -482,11 +482,11 @@ export default function ApplicationDetailPage() {
 
               {/* COMPANY TAB */}
               {activeTab === 'company' && (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  <div className="space-y-6">
-                    <Card padding="lg">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-4 mb-4 gap-4">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Company Link</h3>
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                  <div className="space-y-4">
+                    <Card padding="md">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 mb-3 gap-4">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Link</h3>
                         <div className="flex gap-2">
                           {app.company && (
                             <Link href={`/companies/${app.company.id}`}>
@@ -554,10 +554,10 @@ export default function ApplicationDetailPage() {
                     </Card>
                   </div>
 
-                  <div className="space-y-6">
-                    <Card padding="lg">
-                      <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-muted-foreground" /> People Reached Out To</h3>
+                  <div className="space-y-4">
+                    <Card padding="md">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-3">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> People reached out to</h3>
                         <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
                       </div>
 
@@ -640,7 +640,7 @@ export default function ApplicationDetailPage() {
 
               {/* INTERVIEWS & LOGS TAB */}
               {activeTab === 'interviews' && (
-                <div className="max-w-4xl mx-auto space-y-6">
+                <div className="space-y-6">
                      <Card padding="lg">
                       <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Pipeline Logs & Stages</h3>
@@ -699,7 +699,7 @@ export default function ApplicationDetailPage() {
 
               {/* ACTIVITY TAB */}
               {activeTab === 'activity' && (
-                <div className="max-w-3xl mx-auto space-y-6">
+                <div className="space-y-6">
                   <Card padding="lg" className="border-border/50 shadow-sm">
                     <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity</h3>
 

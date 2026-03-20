@@ -12,12 +12,12 @@ export function GoalsProgress() {
   slice(0, 3);
   return (
     <Card className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <div className="p-2 bg-primary/10 text-primary rounded-lg">
-            <Target className="w-4 h-4" />
+          <div className="p-1.5 bg-primary/10 text-primary rounded-lg">
+            <Target className="w-3.5 h-3.5" />
           </div>
-          <h3 className="text-lg font-semibold text-foreground">
+          <h3 className="text-base font-semibold text-foreground">
             Active Goals
           </h3>
         </div>
@@ -29,7 +29,7 @@ export function GoalsProgress() {
         </Link>
       </div>
 
-      <div className="space-y-6 flex-1">
+      <div className="space-y-3 flex-1">
         {activeGoals.length > 0 ?
         activeGoals.map((goal) => {
           const progress = Math.min(

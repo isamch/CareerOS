@@ -41,8 +41,8 @@ export function ApplicationsChart() {
   const gridColor = isDark ? '#1e293b' : '#f1f5f9';
   const textColor = isDark ? '#94a3b8' : '#64748b';
   return (
-    <Card className="col-span-1 lg:col-span-2 flex flex-col h-[400px]">
-      <div className="flex items-center justify-between mb-6">
+    <Card className="col-span-1 lg:col-span-2 flex flex-col h-[300px]">
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-foreground">
             Application Activity

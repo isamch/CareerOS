@@ -37,8 +37,8 @@ export function UpcomingEvents() {
   };
   return (
     <Card className="flex flex-col h-full">
-      <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-foreground">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="text-base font-semibold text-foreground">
           Upcoming Events
         </h3>
         <Link href="/calendar" className="text-sm text-primary hover:underline">
@@ -46,7 +46,7 @@ export function UpcomingEvents() {
         </Link>
       </div>
 
-      <div className="space-y-4 flex-1">
+      <div className="space-y-2 flex-1">
         {upcomingEvents.length > 0 ?
         upcomingEvents.map((event) => {
           const eventDate = new Date(event.date);
@@ -55,10 +55,10 @@ export function UpcomingEvents() {
           return (
             <div
               key={event.id}
-              className="flex items-start gap-3 p-3 rounded-lg hover:bg-muted/50 transition-colors group">
+              className="flex items-start gap-2 p-2 rounded-lg hover:bg-muted/50 transition-colors group">
               
                 <div
-                className={`p-2 rounded-lg shrink-0 ${getEventBg(event.type)}`}>
+                className={`p-1.5 rounded-lg shrink-0 ${getEventBg(event.type)}`}>
                 
                   {getEventIcon(event.type)}
                 </div>

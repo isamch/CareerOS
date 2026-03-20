@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
+import { Select } from '@/components/ui/Select';
 import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe } from 'lucide-react';
 import { ApplicationStatus, Company } from '@/lib/types';
 import { mockCompanies, currentUser } from '@/lib/mockData';
@@ -89,7 +90,7 @@ export default function NewApplicationPage() {
 
   return (
     <DashboardLayout title="New Application" subtitle="Record full details of your new job opportunity">
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="space-y-6">
         
         <div className="flex items-center justify-between">
           <button 
@@ -157,7 +158,7 @@ export default function NewApplicationPage() {
               >
                 {/* TAB 1: Core Information */}
                 {activeTab === 'core' && (
-                  <div className="max-w-3xl space-y-6">
+                  <div className="space-y-6">
                     <Card padding="lg" className="border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible">
                       <div className="col-span-1 md:col-span-2 space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Position Title *</label>
@@ -172,37 +173,30 @@ export default function NewApplicationPage() {
 
                       <div className="space-y-1.5 z-10">
                         <label className="text-sm font-medium text-foreground">Company *</label>
-                        <div className="relative">
-                          <Building2 className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                          <select
-                            className="w-full h-11 pl-9 pr-8 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat shadow-sm"
-                            value={companyId}
-                            onChange={(e) => setCompanyId(e.target.value)}
-                            required
-                          >
-                            <option value="" disabled className="bg-card text-foreground">Select Company</option>
-                            <optgroup label="Existing Companies" className="bg-card text-foreground">
-                              {companies.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-                            </optgroup>
-                            <optgroup label="New Options" className="bg-card text-foreground">
-                              <option value="unknown">Unknown Company</option>
-                              <option value="new">+ Fast Add New Company</option>
-                            </optgroup>
-                          </select>
-                        </div>
+                        <Select
+                          icon={Building2}
+                          value={companyId}
+                          onChange={(e) => setCompanyId(e.target.value)}
+                          required
+                          options={[
+                            { value: '', label: 'Select Company', disabled: true },
+                            ...companies.map(c => ({ value: c.id, label: c.name })),
+                            { value: 'unknown', label: 'Unknown Company' },
+                            { value: 'new', label: '+ Fast Add New Company' }
+                          ]}
+                        />
                       </div>
 
                       <div className="space-y-1.5 z-10">
                         <label className="text-sm font-medium text-foreground">Current Status *</label>
-                        <select
-                          className="w-full h-11 px-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat shadow-sm"
+                        <Select
                           value={status}
                           onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-                        >
-                          {Object.entries(STATUS_CONFIG).map(([key, config]) => (
-                            <option key={key} value={key} className="bg-card text-foreground">{config.label}</option>
-                          ))}
-                        </select>
+                          options={Object.entries(STATUS_CONFIG).map(([key, config]) => ({
+                            value: key,
+                            label: config.label
+                          }))}
+                        />
                       </div>
 
                       {/* Dynamic Company Details if 'new' */}
@@ -218,14 +212,25 @@ export default function NewApplicationPage() {
                               <Target className="w-4 h-4 text-primary" /> Core Company Info
                             </h4>
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                              <Input placeholder="Company Name *" value={newCompanyData.name} onChange={e => setNewCompanyData({...newCompanyData, name: e.target.value})} required />
-                              <div className="relative">
-                                <Globe className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                                <input placeholder="Website URL" value={newCompanyData.website} onChange={e => setNewCompanyData({...newCompanyData, website: e.target.value})} className="w-full h-10 pl-9 pr-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" />
-                              </div>
-                              <div className="relative md:col-span-2">
-                                <MapPin className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                                <input placeholder="Location (City, Country)" value={newCompanyData.location} onChange={e => setNewCompanyData({...newCompanyData, location: e.target.value})} className="w-full h-10 pl-9 pr-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" />
+                              <Input 
+                                placeholder="Company Name *" 
+                                value={newCompanyData.name} 
+                                onChange={e => setNewCompanyData({...newCompanyData, name: e.target.value})} 
+                                required 
+                              />
+                              <Input
+                                icon={Globe}
+                                placeholder="Website URL"
+                                value={newCompanyData.website}
+                                onChange={e => setNewCompanyData({...newCompanyData, website: e.target.value})}
+                              />
+                              <div className="md:col-span-2">
+                                <Input
+                                  icon={MapPin}
+                                  placeholder="Location (City, Country)"
+                                  value={newCompanyData.location}
+                                  onChange={e => setNewCompanyData({...newCompanyData, location: e.target.value})}
+                                />
                               </div>
                             </div>
                           </motion.div>
@@ -241,16 +246,18 @@ export default function NewApplicationPage() {
 
                 {/* TAB 2: Application Details */}
                 {activeTab === 'details' && (
-                  <div className="max-w-4xl space-y-6">
+                  <div className="space-y-6">
                     <Card padding="lg" className="border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible">
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Source</label>
-                        <input
-                          list="sources"
+                        <Input
+                          placeholder="e.g. LinkedIn"
                           value={source}
                           onChange={e => setSource(e.target.value)}
-                          className="w-full h-11 px-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-                          placeholder="e.g. LinkedIn"
+                          // Note: standard Input doesn't support 'list' prop directly yet, 
+                          // but it passes ...props to the input element
+                          autoComplete="off"
+                          {...({ list: "sources" } as any)}
                         />
                         <datalist id="sources">
                           {SOURCES.map(s => <option key={s} value={s} />)}
@@ -259,41 +266,35 @@ export default function NewApplicationPage() {
 
                       <div className="space-y-1.5 z-10">
                         <label className="text-sm font-medium text-foreground">Work Model</label>
-                        <select
-                          className="w-full h-11 px-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat shadow-sm"
+                        <Select
                           value={workModel}
                           onChange={e => setWorkModel(e.target.value)}
-                        >
-                          <option value="" className="bg-card text-foreground">Not Specified</option>
-                          {WORK_MODELS.map(s => <option key={s} value={s} className="bg-card text-foreground">{s}</option>)}
-                        </select>
+                          options={[
+                            { value: '', label: 'Not Specified' },
+                            ...WORK_MODELS.map(s => ({ value: s, label: s }))
+                          ]}
+                        />
                       </div>
 
                       <div className="col-span-1 space-y-1.5 relative">
                         <label className="text-sm font-medium text-foreground">Estimated Salary</label>
-                        <div className="relative">
-                          <DollarSign className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                          <input
-                            value={salaryRange}
-                            onChange={e => setSalaryRange(e.target.value)}
-                            className="w-full h-11 pl-9 pr-3 rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm"
-                            placeholder="$100k - $140k"
-                          />
-                        </div>
+                        <Input
+                          icon={DollarSign}
+                          value={salaryRange}
+                          onChange={e => setSalaryRange(e.target.value)}
+                          placeholder="$100k - $140k"
+                        />
                       </div>
 
                       <div className="col-span-1 space-y-1.5 relative z-10">
                         <label className="text-sm font-medium text-foreground">Date Applied</label>
-                        <div className="relative">
-                          <Calendar className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-                          <input
-                            type="date"
-                            value={appliedDate}
-                            onChange={e => setAppliedDate(e.target.value)}
-                            className="w-full h-11 pl-9 pr-[8px] rounded-md border border-input bg-transparent text-sm focus:outline-none focus:ring-1 focus:ring-primary shadow-sm appearance-none"
-                            style={{ colorScheme: 'dark' }}
-                          />
-                        </div>
+                        <Input
+                          type="date"
+                          icon={Calendar}
+                          value={appliedDate}
+                          onChange={e => setAppliedDate(e.target.value)}
+                          style={{ colorScheme: 'dark' }}
+                        />
                       </div>
                     </Card>
 
@@ -306,7 +307,7 @@ export default function NewApplicationPage() {
 
                 {/* TAB 3: Context & Requirements */}
                 {activeTab === 'context' && (
-                  <div className="max-w-5xl space-y-6">
+                  <div className="space-y-6">
                     <Card padding="lg" className="border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible">
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Job Description (Optional)</label>

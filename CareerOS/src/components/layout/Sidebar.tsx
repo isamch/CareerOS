@@ -96,19 +96,19 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        'fixed inset-y-0 left-0 z-40 w-64 bg-card border-r border-border flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0',
+        'fixed inset-y-0 left-0 z-40 w-48 bg-card border-r border-border flex flex-col transition-transform duration-300 ease-in-out lg:translate-x-0',
         isMobileOpen ? 'translate-x-0' : '-translate-x-full'
       )}>
       
       {/* Brand */}
-      <div className="h-16 flex items-center px-6 border-b border-border shrink-0">
+      <div className="h-10 flex items-center px-3 border-b border-border shrink-0">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 font-bold text-xl tracking-tight"
+          className="flex items-center gap-1.5 font-bold text-base tracking-tight"
           onClick={onNavigate}>
           
-          <div className="bg-primary/10 text-primary p-1.5 rounded-lg">
-            <Rocket className="w-5 h-5" />
+          <div className="bg-primary/10 text-primary p-0.5 rounded-md">
+            <Rocket className="w-3.5 h-3.5" />
           </div>
           <span className="bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
             CareerOS
@@ -117,7 +117,7 @@ export function Sidebar({
       </div>
 
       {/* Main Nav */}
-      <div className="flex-1 overflow-y-auto py-6 px-4 space-y-1">
+      <div className="flex-1 overflow-y-auto py-2.5 px-2 space-y-0.5">
         {navItems.map((item) => {
           const isActive = currentPath.startsWith(item.path);
           return (
@@ -126,16 +126,16 @@ export function Sidebar({
               href={item.path}
               onClick={onNavigate}
               className={cn(
-                'flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors group',
+                'flex items-center justify-between px-2 py-1 rounded-md text-[11px] font-medium transition-colors group',
                 isActive ?
                 'bg-primary/10 text-primary' :
                 'text-muted-foreground hover:bg-muted hover:text-foreground'
               )}>
               
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
                 <item.icon
                   className={cn(
-                    'w-5 h-5',
+                    'w-3.5 h-3.5',
                     isActive ?
                     'text-primary' :
                     'text-muted-foreground group-hover:text-foreground'
@@ -144,7 +144,7 @@ export function Sidebar({
                 {item.name}
               </div>
               {item.badge !== undefined && item.badge > 0 &&
-              <span className="bg-accent text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
+              <span className="bg-accent text-white text-[9px] font-bold px-1.5 py-0 rounded-full h-3.5 flex items-center">
                   {item.badge}
                 </span>
               }
@@ -152,7 +152,7 @@ export function Sidebar({
 
         })}
 
-        <div className="my-6 border-t border-border" />
+        <div className="my-4 border-t border-border" />
 
         {bottomItems.map((item) => {
           const isActive = currentPath.startsWith(item.path);
@@ -162,7 +162,7 @@ export function Sidebar({
               href={item.path}
               onClick={onNavigate}
               className={cn(
-                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors group',
+                'flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium transition-colors group',
                 isActive ?
                 'bg-primary/10 text-primary' :
                 'text-muted-foreground hover:bg-muted hover:text-foreground'
@@ -170,7 +170,7 @@ export function Sidebar({
               
               <item.icon
                 className={cn(
-                  'w-5 h-5',
+                  'w-3.5 h-3.5',
                   isActive ?
                   'text-primary' :
                   'text-muted-foreground group-hover:text-foreground'
@@ -183,8 +183,8 @@ export function Sidebar({
       </div>
 
       {/* Footer */}
-      <div className="p-4 border-t border-border shrink-0">
-        <div className="flex items-center justify-between mb-4 px-2">
+      <div className="p-3 border-t border-border shrink-0">
+        <div className="flex items-center justify-between mb-3 px-1">
           <span className="text-xs font-medium text-muted-foreground">
             Theme
           </span>

@@ -61,12 +61,12 @@ export function StatsCards() {
             <h3 className="text-sm font-medium text-muted-foreground">
               {stat.title}
             </h3>
-            <div className={`p-2 rounded-lg ${stat.bgColor} ${stat.color}`}>
-              <stat.icon className="w-4 h-4" />
+            <div className={`p-1.5 rounded-lg ${stat.bgColor} ${stat.color}`}>
+              <stat.icon className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-foreground">
+          <div className="mt-3 flex items-baseline gap-2">
+            <span className="text-2xl font-bold text-foreground">
               {stat.value}
             </span>
           </div>
