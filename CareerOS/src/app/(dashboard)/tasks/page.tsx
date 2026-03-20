@@ -42,7 +42,9 @@ import {
   ArrowUpCircle,
   MinusCircle,
   ArrowDownCircle,
-  CheckSquare } from
+  CheckSquare,
+  Activity,
+  TrendingUp } from
 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 export default function TasksPage() {
@@ -104,6 +106,51 @@ export default function TasksPage() {
   projectTasks.length > 0 ?
   Math.round(doneTasks / projectTasks.length * 100) :
   0;
+
+  // Additional Analytics for Banner
+  const openTasks = projectTasks.filter(t => t.status !== TaskStatus.DONE).length;
+  const highPriorityTasks = projectTasks.filter(t => t.priority === TaskPriority.URGENT || t.priority === TaskPriority.HIGH).length;
+  
+  const dueSoonTasks = useMemo(() => {
+    const now = new Date();
+    const fortyEightHoursLater = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+    return projectTasks.filter(t => {
+      if (!t.due_date || t.status === TaskStatus.DONE) return false;
+      const dueDate = new Date(t.due_date);
+      return dueDate >= now && dueDate <= fortyEightHoursLater;
+    }).length;
+  }, [projectTasks]);
+
+  const taskStats = [
+    {
+      label: 'Overall Progress',
+      value: `${progress}%`,
+      icon: TrendingUp,
+      color: 'text-emerald-500',
+      bgColor: 'bg-emerald-500/10'
+    },
+    {
+      label: 'Open Tasks',
+      value: openTasks,
+      icon: Activity,
+      color: 'text-blue-500',
+      bgColor: 'bg-blue-500/10'
+    },
+    {
+      label: 'Due Soon',
+      value: dueSoonTasks,
+      icon: Clock,
+      color: 'text-amber-500',
+      bgColor: 'bg-amber-500/10'
+    },
+    {
+      label: 'High Priority',
+      value: highPriorityTasks,
+      icon: AlertCircle,
+      color: 'text-rose-500',
+      bgColor: 'bg-rose-500/10'
+    }
+  ];
   // --- Project Handlers ---
   const handleSaveProject = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -224,9 +271,26 @@ export default function TasksPage() {
       );
     }
   };
-  const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
-    updateTaskInState(taskId, {
-      status: newStatus
+  const handleStatusChange = (taskId: string, newStatus: TaskStatus, targetTaskId?: string, position?: 'top' | 'bottom') => {
+    setTasks((prev) => {
+      const updatedTasks = [...prev];
+      const draggedTaskIndex = updatedTasks.findIndex((t) => t.id === taskId);
+      if (draggedTaskIndex === -1) return prev;
+
+      const [draggedTask] = updatedTasks.splice(draggedTaskIndex, 1);
+      draggedTask.status = newStatus;
+      draggedTask.updated_at = new Date().toISOString();
+
+      if (targetTaskId) {
+        const targetTaskIndex = updatedTasks.findIndex((t) => t.id === targetTaskId);
+        const insertIndex = position === 'top' ? targetTaskIndex : targetTaskIndex + 1;
+        updatedTasks.splice(insertIndex, 0, draggedTask);
+      } else {
+        // Just push to end of the list if no target specified
+        updatedTasks.push(draggedTask);
+      }
+      
+      return updatedTasks;
     });
     setOpenStatusDropdownId(null);
   };
@@ -331,11 +395,37 @@ export default function TasksPage() {
   };
   return (
     <DashboardLayout title="Tasks" subtitle="Manage your projects and tasks">
-      <div className="flex flex-col lg:flex-row gap-6 h-[calc(100vh-10rem)]">
+      <div className="flex flex-col gap-4 py-4 px-4 overflow-hidden">
+        {/* Statistics Banner */}
+        {activeProject && (
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {taskStats.map((stat, i) => (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.1 }}
+                className="bg-card border border-border rounded-xl p-3.5 shadow-sm hover:shadow-md transition-all group"
+              >
+                <div className="flex items-center gap-4">
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 duration-300 ${stat.bgColor} ${stat.color}`}>
+                    <stat.icon className="w-6 h-6" />
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-2xl font-bold text-foreground leading-tight tracking-tight">{stat.value}</span>
+                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/80 mt-1">{stat.label}</span>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-col lg:flex-row gap-4 md:gap-5 min-h-[650px] relative">
         {/* Left Sidebar - Projects List */}
-        <div className="w-full lg:w-64 shrink-0 flex flex-col gap-4">
+        <div className="w-full lg:w-64 shrink-0 flex flex-col gap-4 bg-card border border-border rounded-2xl p-4 shadow-xl group/sidebar">
           <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-foreground">Projects</h3>
+            <h3 className="font-bold text-foreground tracking-tight py-1">Projects</h3>
             <Button
               variant="ghost"
               size="sm"
@@ -349,7 +439,7 @@ export default function TasksPage() {
             </Button>
           </div>
 
-          <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto pb-2 lg:pb-0 hide-scrollbar">
+          <div className="flex lg:flex-col gap-2 overflow-x-auto lg:overflow-y-auto pb-2 lg:pb-0 hide-scrollbar flex-1">
             {projects.map((project) => {
               const isActive = activeProjectId === project.id;
               const pTasks = tasks.filter((t) => t.project_id === project.id);
@@ -357,41 +447,40 @@ export default function TasksPage() {
                 <button
                   key={project.id}
                   onClick={() => setActiveProjectId(project.id)}
-                  className={`flex items-center justify-between p-3 rounded-lg transition-colors text-left min-w-[200px] lg:min-w-0 shrink-0 ${isActive ? 'bg-primary/10 border border-primary/20' : 'bg-card border border-border hover:bg-muted/50'}`}>
+                  className={`flex items-center justify-between p-3 rounded-xl transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-background/40 hover:border-primary/20 border-transparent shadow-none'}`}>
                   
                   <div className="flex items-center gap-3 truncate">
                     <div
-                      className="w-3 h-3 rounded-full shrink-0"
+                      className="w-4 h-4 rounded-full shrink-0 shadow-inner"
                       style={{
                         backgroundColor: project.color
                       }} />
                     
                     <span
-                      className={`font-medium truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
-                      
+                      className={`font-semibold text-sm truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
                       {project.name}
                     </span>
                   </div>
-                  <span className="text-xs text-muted-foreground bg-background px-1.5 py-0.5 rounded border border-border">
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isActive ? 'bg-primary/20 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'}`}>
                     {pTasks.length}
                   </span>
                 </button>);
 
             })}
-            {projects.length === 0 &&
-            <div className="text-sm text-muted-foreground text-center py-4 border border-dashed border-border rounded-lg">
+            {projects.length === 0 && (
+              <div className="text-sm text-muted-foreground text-center py-4 border border-dashed border-border rounded-lg">
                 No projects yet
               </div>
-            }
+            )}
           </div>
         </div>
 
         {/* Main Content Area */}
-        <div className="flex-1 flex flex-col min-w-0 bg-card border border-border rounded-xl shadow-sm overflow-hidden">
+        <div className="flex-1 flex flex-col min-w-0 bg-card border border-border rounded-2xl shadow-xl overflow-hidden transition-all duration-500">
           {activeProject ?
-          <>
+          <div className="flex flex-col h-full">
               {/* Project Header */}
-              <div className="p-5 border-b border-border bg-muted/10">
+              <div className="p-4 md:p-5 border-b border-border bg-muted/30">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                   <div className="flex items-start gap-3">
                     <div
@@ -490,15 +579,15 @@ export default function TasksPage() {
 
               <div className="h-full overflow-auto border border-border rounded-lg">
                     <table className="w-full text-sm text-left">
-                      <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border sticky top-0 z-10">
+                      <thead className="text-[11px] text-muted-foreground/70 uppercase tracking-widest bg-muted/20 border-b border-border sticky top-0 z-10">
                         <tr>
-                          <th className="px-5 py-3 font-medium">Task</th>
-                          <th className="px-5 py-3 font-medium w-32">Type</th>
-                          <th className="px-5 py-3 font-medium w-32">
+                          <th className="px-6 py-4 font-semibold">Task</th>
+                          <th className="px-6 py-4 font-semibold w-32">Type</th>
+                          <th className="px-6 py-4 font-semibold w-32">
                             Priority
                           </th>
-                          <th className="px-5 py-3 font-medium w-40">Status</th>
-                          <th className="px-5 py-3 font-medium hidden sm:table-cell">
+                          <th className="px-6 py-4 font-semibold w-40">Status</th>
+                          <th className="px-6 py-4 font-semibold hidden sm:table-cell">
                             Due Date
                           </th>
                         </tr>
@@ -510,10 +599,10 @@ export default function TasksPage() {
                       return (
                         <tr
                           key={task.id}
-                          className="hover:bg-muted/20 transition-colors cursor-pointer group"
+                          className="hover:bg-primary/[0.03] transition-colors cursor-pointer group border-b border-border/40 last:border-0"
                           onClick={() => handleTaskClick(task)}>
                           
-                              <td className="px-5 py-3 font-medium text-foreground">
+                              <td className="px-6 py-4 font-medium text-foreground">
                                 <div className="flex items-center gap-2">
                                   {task.title}
                                   {task.comments &&
@@ -624,7 +713,7 @@ export default function TasksPage() {
                   </div>
               }
               </div>
-            </> :
+            </div> :
 
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
               <Folder className="w-12 h-12 text-muted-foreground/30 mb-4" />
@@ -1011,6 +1100,7 @@ export default function TasksPage() {
           }
         </AnimatePresence>
       </div>
+    </div>
 
       {/* Project Modal */}
       <Modal

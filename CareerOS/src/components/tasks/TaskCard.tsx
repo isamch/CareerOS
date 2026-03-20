@@ -12,6 +12,7 @@ import {
   MinusCircle } from
 'lucide-react';
 import { ProgressBar } from '../ui/ProgressBar';
+import { motion } from 'framer-motion';
 interface TaskCardProps {
   task: Task;
 }
@@ -44,54 +45,49 @@ export function TaskCard({ task }: TaskCardProps) {
         return null;
     }
   };
-  const getPriorityBorder = (priority: TaskPriority) => {
-    switch (priority) {
-      case TaskPriority.URGENT:
-        return 'border-l-destructive';
-      case TaskPriority.HIGH:
-        return 'border-l-warning';
-      case TaskPriority.MEDIUM:
-        return 'border-l-primary';
-      case TaskPriority.LOW:
-        return 'border-l-muted-foreground';
-      default:
-        return 'border-l-transparent';
-    }
-  };
+
   const isOverdue =
   task.due_date &&
   new Date(task.due_date) < new Date() &&
   task.status !== 'DONE';
+
   const commentCount = task.comments?.length || 0;
+
   return (
-    <div
-      className={`bg-card border border-border border-l-4 rounded-lg p-3 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing group ${getPriorityBorder(task.priority)}`}>
+    <motion.div
+      layout
+      layoutId={task.id}
+      className={`bg-card border border-border rounded-lg p-3.5 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing group`}>
       
       <div className="flex justify-between items-start mb-2">
-        <span
-          className={`text-[10px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border ${getTypeColor(task.type)}`}>
-          
-          {task.type}
-        </span>
-        <div title={`Priority: ${task.priority}`}>
+        <div className="flex items-center gap-2">
+          <span
+            className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${getTypeColor(task.type)}`}>
+            {task.type}
+          </span>
+          <div className={`w-1.5 h-1.5 rounded-full ${task.priority === 'URGENT' ? 'bg-destructive animate-pulse' : 
+            task.priority === 'HIGH' ? 'bg-warning' : 
+            task.priority === 'MEDIUM' ? 'bg-primary' : 'bg-muted-foreground'}`} />
+        </div>
+        <div title={`Priority: ${task.priority}`} className="opacity-60 group-hover:opacity-100 transition-opacity">
           {getPriorityIcon(task.priority)}
         </div>
       </div>
 
-      <h4 className="font-medium text-foreground text-sm leading-snug mb-2 group-hover:text-primary transition-colors">
+      <h4 className="font-medium text-foreground text-[13px] leading-tight mb-2 group-hover:text-primary transition-colors">
         {task.title}
       </h4>
 
       {task.description &&
-      <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex gap-1">
-          <AlignLeft className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+      <p className="text-[11px] text-muted-foreground line-clamp-2 mb-2.5 flex gap-1">
+          <AlignLeft className="w-3 h-3 shrink-0 mt-0.5" />
           {task.description}
         </p>
       }
 
       {task.progress > 0 && task.progress < 100 &&
-      <div className="mb-3">
-          <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
+      <div className="mb-2.5">
+          <div className="flex justify-between text-[9px] text-muted-foreground mb-1">
             <span>Progress</span>
             <span>{task.progress}%</span>
           </div>
@@ -99,7 +95,7 @@ export function TaskCard({ task }: TaskCardProps) {
         </div>
       }
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground mt-3 pt-2 border-t border-border/50">
+      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-3 pt-2 border-t border-border/40">
         <div className="flex items-center gap-3">
           {task.due_date ?
           <div
@@ -123,6 +119,6 @@ export function TaskCard({ task }: TaskCardProps) {
           </div>
         }
       </div>
-    </div>);
+    </motion.div>);
 
 }
