@@ -114,109 +114,87 @@ export default function CVsPage() {
     <DashboardLayout
       title="CV Management"
       subtitle="Organize and track your resume versions">
-      
+
+      <div className="max-w-6xl mx-auto px-4 space-y-4">
+
       {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mb-2.5">
-        <Card padding="sm" className="flex items-center gap-2">
-          <div className="p-1.5 bg-primary/10 rounded-full text-primary">
-            <FileText className="w-3.5 h-3.5" />
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card padding="md" className="flex items-center gap-4">
+          <div className="p-3 bg-primary/10 rounded-xl text-primary">
+            <FileText className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground leading-none mb-1">
-              Total Documents
-            </p>
-            <h3 className="text-base font-bold text-foreground leading-none">
-              {cvs.length} CVs
-            </h3>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Total Documents</p>
+            <h3 className="text-xl font-bold text-foreground">{cvs.length} CVs</h3>
           </div>
         </Card>
-        <Card padding="sm" className="flex items-center gap-2">
-          <div className="p-1.5 bg-success/10 rounded-full text-success">
-            <CheckCircle2 className="w-3.5 h-3.5" />
+        <Card padding="md" className="flex items-center gap-4">
+          <div className="p-3 bg-success/10 rounded-xl text-success">
+            <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground leading-none mb-1">
-              Most Used
-            </p>
-            <h3 className="text-[11px] font-bold text-foreground truncate w-32 leading-none">
-              {mostUsedCv?.name || 'None'}
-            </h3>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Most Used</p>
+            <h3 className="text-sm font-bold text-foreground truncate max-w-[160px]">{mostUsedCv?.name || 'None'}</h3>
           </div>
         </Card>
-        <Card padding="sm" className="flex items-center gap-2">
-          <div className="p-1.5 bg-accent/10 rounded-full text-accent">
-            <Upload className="w-3.5 h-3.5" />
+        <Card padding="md" className="flex items-center gap-4">
+          <div className="p-3 bg-accent/10 rounded-xl text-accent">
+            <Upload className="w-5 h-5" />
           </div>
           <div>
-            <p className="text-[10px] font-medium text-muted-foreground leading-none mb-1">
-              Last Upload
-            </p>
-            <h3 className="text-[11px] font-bold text-foreground leading-none">
-              {cvs.length > 0 ? formatDate(cvs[0].created_at) : 'Never'}
-            </h3>
+            <p className="text-xs font-medium text-muted-foreground mb-1">Last Upload</p>
+            <h3 className="text-sm font-bold text-foreground">{cvs.length > 0 ? formatDate(cvs[0].created_at) : 'Never'}</h3>
           </div>
         </Card>
       </div>
 
-  <div className="flex flex-col lg:flex-row gap-2.5">
-        {/* Main Content: Upload + Table */}
-        <div className="flex-1 space-y-2.5">
+      <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex-1 space-y-4">
           
-          <div className="flex flex-col md:flex-row gap-2.5">
-            {/* Compact Upload Area */}
-            <Card 
-              padding="sm" 
+          <div className="flex flex-col md:flex-row gap-4">
+            <Card
+              padding="md"
               className={`flex-1 transition-all duration-200 ${isDragging ? 'bg-primary/10 border-primary scale-[1.01]' : 'bg-muted/30 border-dashed'} border-2`}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
             >
-              <form
-                onSubmit={handleUpload}
-                className="flex flex-col sm:flex-row items-center gap-2">
-                
-                <div className="flex items-center gap-1.5 flex-1 w-full">
-                  <div className="p-1 bg-background rounded-md shadow-sm border border-border">
-                    <Upload className="w-3.5 h-3.5 text-muted-foreground" />
+              <form onSubmit={handleUpload} className="flex flex-col sm:flex-row items-center gap-3">
+                <div className="flex items-center gap-3 flex-1 w-full">
+                  <div className="p-2 bg-background rounded-lg shadow-sm border border-border">
+                    <Upload className="w-4 h-4 text-muted-foreground" />
                   </div>
-                  <div className="flex-1">
-                    <Input
-                      placeholder="Enter CV name..."
-                      value={uploadName}
-                      onChange={(e) => setUploadName(e.target.value)}
-                      className="bg-background h-7 border-none shadow-none focus-visible:ring-0 text-[11px]"
-                      required />
-                    
-                  </div>
+                  <Input
+                    placeholder="Enter CV name..."
+                    value={uploadName}
+                    onChange={(e) => setUploadName(e.target.value)}
+                    className="bg-background border-none shadow-none focus-visible:ring-0"
+                    required
+                  />
                 </div>
                 <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <Button
-                    type="submit"
-                    loading={isUploading}
-                    size="sm"
-                    className="w-full sm:w-auto">
+                  <Button type="submit" loading={isUploading} className="w-full sm:w-auto">
                     Upload
                   </Button>
-                  <div className="w-px h-6 bg-border hidden sm:block mx-1" />
+                  <div className="w-px h-6 bg-border hidden sm:block" />
                   <Link href="/cvs/new">
-                    <Button variant="ghost" size="sm" className="w-full sm:w-auto gap-1.5 text-[11px]">
-                       <Plus className="w-3.5 h-3.5" /> Full Creator
+                    <Button variant="ghost" className="w-full sm:w-auto">
+                      <Plus className="w-4 h-4" /> Full Creator
                     </Button>
                   </Link>
                 </div>
               </form>
             </Card>
 
-            {/* Search Area */}
-            <Card padding="sm" className="md:w-56 flex items-center gap-1.5">
-              <div className="p-1 bg-primary/5 rounded-md text-primary">
-                <Eye className="w-3 h-3" />
+            <Card padding="md" className="md:w-72 flex items-center gap-3">
+              <div className="p-2 bg-primary/5 rounded-lg text-primary">
+                <Eye className="w-4 h-4" />
               </div>
-              <Input 
-                placeholder="Search..." 
+              <Input
+                placeholder="Search CVs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="h-7 border-none shadow-none focus-visible:ring-0 text-[11px]" 
+                className="border-none shadow-none focus-visible:ring-0"
               />
             </Card>
           </div>
@@ -225,15 +203,13 @@ export default function CVsPage() {
           <Card padding="none" className="overflow-hidden border-border/50 shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left">
-                <thead className="text-[9px] text-muted-foreground uppercase bg-muted/30 border-b border-border">
+                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
                   <tr>
-                    <th className="px-3 py-2 font-bold">Document</th>
-                    <th className="px-3 py-2 font-bold">Created Date</th>
-                    <th className="px-3 py-2 font-bold">Usage</th>
-                    <th className="px-3 py-2 font-bold w-20">Size</th>
-                    <th className="px-3 py-2 font-bold text-right w-24">
-                      Actions
-                    </th>
+                    <th className="px-5 py-3 font-bold">Document</th>
+                    <th className="px-5 py-3 font-bold">Created Date</th>
+                    <th className="px-5 py-3 font-bold">Usage</th>
+                    <th className="px-5 py-3 font-bold w-24">Size</th>
+                    <th className="px-5 py-3 font-bold text-right w-32">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -247,13 +223,12 @@ export default function CVsPage() {
                         onClick={() => setPreviewCv(cv)}
                         className={`transition-colors cursor-pointer group ${isSelected ? 'bg-primary/[0.03]' : 'hover:bg-muted/20'}`}>
                         
-                        <td className="px-3 py-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <div className="p-1 bg-background rounded-md border border-border shadow-sm group-hover:border-primary/30 transition-colors">
-                              <File
-                                className={`w-3 h-3 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                        <td className="px-5 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="p-2 bg-background rounded-lg border border-border shadow-sm group-hover:border-primary/30 transition-colors">
+                              <File className={`w-4 h-4 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                             </div>
-                            <div className="flex flex-col flex-1">
+                            <div className="flex flex-col">
                               {editingCvId === cv.id ? (
                                 <Input
                                   value={editName}
@@ -261,68 +236,59 @@ export default function CVsPage() {
                                   onBlur={() => handleRename(cv.id, editName)}
                                   onKeyDown={(e) => e.key === 'Enter' && handleRename(cv.id, editName)}
                                   autoFocus
-                                  className="h-6 text-[11px] py-0 px-1.5"
+                                  className="h-8 text-sm px-2"
                                 />
                               ) : (
-                                <span 
-                                  className="font-medium text-foreground hover:text-primary transition-colors cursor-text"
-                                  onDoubleClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingCvId(cv.id);
-                                    setEditName(cv.name);
-                                  }}
+                                <span
+                                  className="text-sm font-medium text-foreground hover:text-primary transition-colors cursor-text"
+                                  onDoubleClick={(e) => { e.stopPropagation(); setEditingCvId(cv.id); setEditName(cv.name); }}
                                   title="Double click to rename"
                                 >
                                   {cv.name}
                                 </span>
                               )}
                               {isDefault && (
-                                <span className="text-[9px] text-primary font-bold uppercase tracking-wider flex items-center gap-0.5 mt-0.5">
-                                  <CheckCircle2 className="w-2 h-2" /> Default
+                                <span className="text-xs text-primary font-semibold flex items-center gap-1 mt-0.5">
+                                  <CheckCircle2 className="w-3 h-3" /> Default
                                 </span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-3 py-1.5 text-muted-foreground">
+                        <td className="px-5 py-3 text-sm text-muted-foreground">
                           {formatDate(cv.created_at)}
                         </td>
-                        <td className="px-3 py-1.5">
-                          <Badge variant={usage > 0 ? 'primary' : 'default'} size="sm" className="h-4 px-1 text-[9px]">
+                        <td className="px-5 py-3">
+                          <Badge variant={usage > 0 ? 'primary' : 'default'}>
                             {usage} jobs
                           </Badge>
                         </td>
-                        <td className="px-3 py-1.5 text-muted-foreground">
+                        <td className="px-5 py-3 text-sm text-muted-foreground">
                           {Math.floor(Math.random() * 500 + 100)} KB
                         </td>
-                        <td className="px-3 py-1.5 text-right">
-                          <div className="flex justify-end gap-2">
+                        <td className="px-5 py-3 text-right">
+                          <div className="flex justify-end gap-1">
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="px-2"
                               onClick={(e) => { e.stopPropagation(); setSelectedCvForModal(cv); }}
                               title="Quick Info">
-                              
-                              <Maximize2 className="w-4 h-4 text-muted-foreground" />
+                              <Maximize2 className="w-4 h-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="px-2"
                               onClick={(e) => { e.stopPropagation(); handleDownload(cv); }}
                               title="Download">
-                              
-                              <Download className="w-4 h-4 text-muted-foreground" />
+                              <Download className="w-4 h-4" />
                             </Button>
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="px-2 hover:text-destructive hover:bg-destructive/10"
+                              className="hover:text-destructive hover:bg-destructive/10"
                               onClick={(e) => handleDelete(cv.id, e)}
                               title="Delete">
-                              
-                              <Trash2 className="w-4 h-4 text-muted-foreground" />
+                              <Trash2 className="w-4 h-4" />
                             </Button>
                           </div>
                         </td>
@@ -553,6 +519,7 @@ export default function CVsPage() {
           </div>
         )}
       </AnimatePresence>
+      </div>
     </DashboardLayout>);
 
 }

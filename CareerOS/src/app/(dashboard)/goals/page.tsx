@@ -164,8 +164,10 @@ export default function GoalsPage() {
       title="Goals"
       subtitle="Define and track your career objectives">
 
+      <div className="max-w-6xl mx-auto px-4 space-y-4">
+
       {/* Summary Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card
           padding="sm"
           className="flex items-center gap-2.5 bg-primary/5 border-primary/20">
@@ -296,7 +298,7 @@ export default function GoalsPage() {
 
                 {/* Main Row */}
                 <div
-                  className="p-2.5 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 cursor-pointer hover:bg-muted/30 transition-colors"
+                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 cursor-pointer hover:bg-muted/30 transition-colors"
                   onClick={() => setExpandedGoalId(isExpanded ? null : goal.id)}>
 
                   <CircularProgress
@@ -383,8 +385,8 @@ export default function GoalsPage() {
                       }}
                       className="border-t border-border bg-muted/10">
 
-                      <div className="p-5 flex flex-col md:flex-row gap-8">
-                        <div className="flex-1 space-y-6">
+                      <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div className="md:col-span-2 space-y-4">
                           <div>
                             <h4 className="text-sm font-medium text-foreground mb-2">
                               Update Progress
@@ -427,72 +429,66 @@ export default function GoalsPage() {
                               </div>
                             </div>
                           </div>
-
-                          <div className="flex gap-3">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              icon={<Edit2 className="w-4 h-4" />}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setEditingGoal(goal);
-                                setIsModalOpen(true);
-                              }}>
-
-                              Edit Goal Details
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:bg-destructive/10"
-                              icon={<Trash2 className="w-4 h-4" />}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setGoals(goals.filter((g) => g.id !== goal.id));
-                              }}>
-
-                              Delete Goal
-                            </Button>
-                          </div>
                         </div>
 
-                        <div className="w-full md:w-64 border-l border-border pl-0 md:pl-6">
-                          <h4 className="text-sm font-medium text-foreground mb-3">
-                            Activity Log
-                          </h4>
-                          <div className="space-y-3 text-sm">
-                            <div className="flex gap-2">
-                              <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
-                              <div>
-                                <p className="text-foreground">Goal created</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {formatDate(goal.created_at)}
-                                </p>
+                        <div className="md:col-span-1 space-y-4">
+                          <div className="border-t md:border-t-0 md:border-l border-border pt-4 md:pt-0 md:pl-6">
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="text-sm font-medium text-foreground">Activity Log</h4>
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditingGoal(goal);
+                                    setIsModalOpen(true);
+                                  }}>
+                                  <Edit2 className="w-3.5 h-3.5" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setGoals(goals.filter((g) => g.id !== goal.id));
+                                  }}>
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </Button>
                               </div>
                             </div>
-                            {goal.updated_at !== goal.created_at &&
+                            <div className="space-y-3 text-sm">
                               <div className="flex gap-2">
-                                <div className="w-2 h-2 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
+                                <div className="w-2 h-2 rounded-full bg-primary mt-1.5 shrink-0" />
                                 <div>
-                                  <p className="text-foreground">
-                                    Last updated
-                                  </p>
+                                  <p className="text-foreground">Goal created</p>
                                   <p className="text-xs text-muted-foreground">
-                                    {formatDate(goal.updated_at)}
+                                    {formatDate(goal.created_at)}
                                   </p>
                                 </div>
                               </div>
-                            }
-                            {isCompleted &&
-                              <div className="flex gap-2">
-                                <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
-                                <div>
-                                  <p className="text-success font-medium">
-                                    Goal achieved!
-                                  </p>
+                              {goal.updated_at !== goal.created_at &&
+                                <div className="flex gap-2">
+                                  <div className="w-2 h-2 rounded-full bg-muted-foreground mt-1.5 shrink-0" />
+                                  <div>
+                                    <p className="text-foreground">Last updated</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {formatDate(goal.updated_at)}
+                                    </p>
+                                  </div>
                                 </div>
-                              </div>
-                            }
+                              }
+                              {isCompleted &&
+                                <div className="flex gap-2">
+                                  <div className="w-2 h-2 rounded-full bg-success mt-1.5 shrink-0" />
+                                  <div>
+                                    <p className="text-success font-medium">Goal achieved!</p>
+                                  </div>
+                                </div>
+                              }
+                            </div>
                           </div>
                         </div>
                       </div>
@@ -623,6 +619,7 @@ export default function GoalsPage() {
           </div>
         </form>
       </Modal>
+      </div>
     </DashboardLayout>);
 
 }

@@ -93,7 +93,8 @@ export default function ProfilePage() {
       title="Profile Settings"
       subtitle="Manage your account preferences">
       
-      <div className="flex flex-col md:flex-row gap-4 max-w-4xl mx-auto">
+      <div className="max-w-4xl mx-auto px-4">
+      <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar Navigation */}
         <div className="w-full md:w-56 shrink-0 space-y-3">
           <div className="flex flex-col items-center text-center p-3.5 bg-card border border-border rounded-xl shadow-sm">
@@ -147,88 +148,59 @@ export default function ProfilePage() {
                 duration: 0.2
               }}>
               
-              <Card padding="sm" className="relative overflow-hidden">
+              <Card padding="none" className="relative overflow-hidden">
                 {/* Success Toast Overlay */}
                 <AnimatePresence>
                   {showSuccess &&
                   <motion.div
-                    initial={{
-                      opacity: 0,
-                      y: -50
-                    }}
-                    animate={{
-                      opacity: 1,
-                      y: 0
-                    }}
-                    exit={{
-                      opacity: 0
-                    }}
-                    className="absolute top-0 left-0 right-0 bg-success text-white px-4 py-2 text-sm font-medium flex items-center justify-center gap-2 z-10">
-                    
-                      <CheckCircle2 className="w-4 h-4" /> Settings saved
-                      successfully
-                    </motion.div>
+                    initial={{ opacity: 0, y: -50 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="absolute top-0 left-0 right-0 bg-success text-white px-4 py-2.5 text-sm font-medium flex items-center justify-center gap-2 z-10">
+                    <CheckCircle2 className="w-4 h-4" /> Settings saved successfully
+                  </motion.div>
                   }
                 </AnimatePresence>
 
                 {activeTab === 'general' &&
-                <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">
-                        Personal Information
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-medium">
-                        Update your basic profile details.
-                      </p>
+                  <div className="p-6 space-y-6">
+                    <div className="pb-4 border-b border-border">
+                      <h3 className="text-base font-bold text-foreground">Personal Information</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Update your basic profile details.</p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <Input label="Full Name" defaultValue={user.name} className="h-8.5" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <Input label="Full Name" defaultValue={user.name} />
+                      <Input label="Email Address" defaultValue={user.email} disabled />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <Input
-                      label="Email Address"
-                      defaultValue={user.email}
-                      disabled className="h-8.5" />
-                    
+                        label="Career Field"
+                        defaultValue={user.career_field}
+                        placeholder="e.g. Frontend Developer"
+                      />
+                      <Select
+                        label="Timezone"
+                        defaultValue={user.timezone}
+                        options={[
+                          { value: 'America/New_York', label: 'Eastern Time (ET)' },
+                          { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+                          { value: 'Europe/London', label: 'London (GMT)' },
+                          { value: 'Africa/Casablanca', label: 'Casablanca (WET)' },
+                        ]}
+                      />
                     </div>
-
-                    <Input
-                    label="Career Field"
-                    defaultValue={user.career_field}
-                    placeholder="e.g. Frontend Developer" className="h-8.5" />
-                  
 
                     <Textarea
-                    label="Bio"
-                    defaultValue={user.bio}
-                    rows={3}
-                    placeholder="Write a short bio..." />
-                  
+                      label="Bio"
+                      defaultValue={user.bio}
+                      rows={4}
+                      placeholder="Write a short bio..."
+                    />
 
-                    <Select
-                    label="Timezone"
-                    defaultValue={user.timezone}
-                    options={[
-                    {
-                      value: 'America/New_York',
-                      label: 'Eastern Time (ET)'
-                    },
-                    {
-                      value: 'America/Los_Angeles',
-                      label: 'Pacific Time (PT)'
-                    },
-                    {
-                      value: 'Europe/London',
-                      label: 'London (GMT)'
-                    },
-                    {
-                      value: 'Africa/Casablanca',
-                      label: 'Casablanca (WET)'
-                    }]
-                    } />
-                  
-
-                    <div className="pt-4 border-t border-border flex justify-end">
-                      <Button onClick={handleSave} loading={isSaving} size="sm">
+                    <div className="pt-4 border-t border-border">
+                      <Button onClick={handleSave} loading={isSaving}>
                         Save Changes
                       </Button>
                     </div>
@@ -236,41 +208,21 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'notifications' &&
-                <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">
-                        Notification Preferences
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-medium">
-                        Control how and when you receive alerts.
-                      </p>
+                  <div className="p-6 space-y-6">
+                    <div className="pb-4 border-b border-border">
+                      <h3 className="text-base font-bold text-foreground">Notification Preferences</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Control how and when you receive alerts.</p>
                     </div>
 
-                    <div className="divide-y divide-border border-y border-border">
-                      <Toggle
-                      label="Interview Reminders"
-                      description="Get an email 24 hours before an interview."
-                      defaultChecked={true} />
-                    
-                      <Toggle
-                      label="Application Updates"
-                      description="Notify me when an application status changes."
-                      defaultChecked={true} />
-                    
-                      <Toggle
-                      label="Weekly Digest"
-                      description="Receive a weekly summary of your job search progress."
-                      defaultChecked={false} />
-                    
-                      <Toggle
-                      label="Goal Alerts"
-                      description="Get notified when you reach a goal milestone."
-                      defaultChecked={true} />
-                    
+                    <div className="divide-y divide-border">
+                      <Toggle label="Interview Reminders" description="Get an email 24 hours before an interview." defaultChecked={true} />
+                      <Toggle label="Application Updates" description="Notify me when an application status changes." defaultChecked={true} />
+                      <Toggle label="Weekly Digest" description="Receive a weekly summary of your job search progress." defaultChecked={false} />
+                      <Toggle label="Goal Alerts" description="Get notified when you reach a goal milestone." defaultChecked={true} />
                     </div>
 
-                    <div className="pt-3 flex justify-end">
-                      <Button onClick={handleSave} loading={isSaving} size="sm">
+                    <div className="pt-4 border-t border-border">
+                      <Button onClick={handleSave} loading={isSaving}>
                         Save Preferences
                       </Button>
                     </div>
@@ -278,66 +230,43 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'security' &&
-                <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">
-                        Change Password
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-medium">
-                        Ensure your account is using a long, random password to
-                        stay secure.
-                      </p>
+                  <div className="p-6 space-y-6">
+                    <div className="pb-4 border-b border-border">
+                      <h3 className="text-base font-bold text-foreground">Change Password</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Ensure your account is using a strong password to stay secure.</p>
                     </div>
 
-                    <div className="space-y-4 max-w-md">
+                    <div className="space-y-5 max-w-md">
                       <Input label="Current Password" type="password" />
                       <Input label="New Password" type="password" />
                       <Input label="Confirm New Password" type="password" />
-                      <Button
-                      onClick={handleSave}
-                      loading={isSaving}
-                      className="mt-2">
-                      
+                      <Button onClick={handleSave} loading={isSaving}>
                         Update Password
                       </Button>
                     </div>
 
-                    <div className="pt-4 border-t border-border">
-                      <h3 className="text-base font-bold text-foreground mb-3">
-                        Active Sessions
-                      </h3>
+                    <div className="pt-6 border-t border-border space-y-4">
+                      <h3 className="text-base font-bold text-foreground">Active Sessions</h3>
                       <div className="space-y-3">
-                        <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+                        <div className="flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-border">
                           <div className="flex items-center gap-3">
                             <Globe className="w-5 h-5 text-primary" />
                             <div>
-                              <p className="text-sm font-medium text-foreground">
-                                Chrome on macOS
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Casablanca, Morocco
-                              </p>
+                              <p className="text-sm font-medium text-foreground">Chrome on macOS</p>
+                              <p className="text-xs text-muted-foreground">Casablanca, Morocco</p>
                             </div>
                           </div>
                           <Badge variant="success">Current Session</Badge>
                         </div>
-                        <div className="flex items-center justify-between p-3 bg-background rounded-lg border border-border">
+                        <div className="flex items-center justify-between p-4 bg-background rounded-xl border border-border">
                           <div className="flex items-center gap-3">
                             <Globe className="w-5 h-5 text-muted-foreground" />
                             <div>
-                              <p className="text-sm font-medium text-foreground">
-                                Safari on iPhone
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                Last active 2 hours ago
-                              </p>
+                              <p className="text-sm font-medium text-foreground">Safari on iPhone</p>
+                              <p className="text-xs text-muted-foreground">Last active 2 hours ago</p>
                             </div>
                           </div>
-                          <Button
-                          variant="ghost"
-                          size="sm"
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10">
-                          
+                          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10">
                             Revoke
                           </Button>
                         </div>
@@ -347,45 +276,32 @@ export default function ProfilePage() {
                 }
 
                 {activeTab === 'appearance' &&
-                <div className="space-y-4">
-                    <div>
-                      <h3 className="text-base font-bold text-foreground">
-                        Appearance
-                      </h3>
-                      <p className="text-[11px] text-muted-foreground font-medium">
-                        Customize how CareerOS looks on your device.
-                      </p>
+                  <div className="p-6 space-y-6">
+                    <div className="pb-4 border-b border-border">
+                      <h3 className="text-base font-bold text-foreground">Appearance</h3>
+                      <p className="text-xs text-muted-foreground mt-1">Customize how CareerOS looks on your device.</p>
                     </div>
 
-                    <div>
-                      <label className="text-sm font-medium text-foreground block mb-3">
-                        Theme Preference
-                      </label>
+                    <div className="space-y-3">
+                      <label className="text-sm font-medium text-foreground block">Theme Preference</label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div
-                        onClick={() => theme !== 'light' && toggleTheme()}
-                        className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'light' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
-                        
+                          onClick={() => theme !== 'light' && toggleTheme()}
+                          className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'light' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
                           <div className="w-full h-20 bg-[#f8fafc] rounded-md border border-[#e2e8f0] flex flex-col gap-2 p-2">
                             <div className="w-full h-3 bg-[#e2e8f0] rounded-sm" />
                             <div className="w-2/3 h-3 bg-[#6c63ff] rounded-sm opacity-20" />
                           </div>
-                          <span className="text-sm font-medium text-foreground">
-                            Light
-                          </span>
+                          <span className="text-sm font-medium text-foreground">Light</span>
                         </div>
-
                         <div
-                        onClick={() => theme !== 'dark' && toggleTheme()}
-                        className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'dark' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
-                        
+                          onClick={() => theme !== 'dark' && toggleTheme()}
+                          className={`cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-3 transition-all ${theme === 'dark' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}`}>
                           <div className="w-full h-20 bg-[#0f172a] rounded-md border border-[#334155] flex flex-col gap-2 p-2">
                             <div className="w-full h-3 bg-[#334155] rounded-sm" />
                             <div className="w-2/3 h-3 bg-[#818cf8] rounded-sm opacity-20" />
                           </div>
-                          <span className="text-sm font-medium text-foreground">
-                            Dark
-                          </span>
+                          <span className="text-sm font-medium text-foreground">Dark</span>
                         </div>
                       </div>
                     </div>
@@ -395,6 +311,7 @@ export default function ProfilePage() {
             </motion.div>
           </AnimatePresence>
         </div>
+      </div>
       </div>
     </DashboardLayout>);
 
