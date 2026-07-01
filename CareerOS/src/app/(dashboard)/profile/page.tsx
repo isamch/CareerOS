@@ -93,7 +93,6 @@ export default function ProfilePage() {
       title="Profile Settings"
       subtitle="Manage your account preferences">
       
-      <div className="max-w-4xl mx-auto px-4">
       <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar Navigation */}
         <div className="w-full md:w-56 shrink-0 space-y-3">
@@ -311,7 +310,6 @@ export default function ProfilePage() {
             </motion.div>
           </AnimatePresence>
         </div>
-      </div>
       </div>
     </DashboardLayout>);
 

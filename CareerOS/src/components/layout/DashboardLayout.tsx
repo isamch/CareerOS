@@ -31,13 +31,13 @@ export function DashboardLayout({
 
       }
 
-      <div className="flex-1 flex flex-col lg:pl-48 min-w-0">
+      <div className="flex-1 flex flex-col lg:pl-56 min-w-0">
         <Header
           title={title}
           subtitle={subtitle}
           onMenuClick={() => setIsMobileOpen(true)} />
         
-        <main className="flex-1 overflow-y-auto p-2.5 lg:p-3.5">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
           <div className="max-w-none mx-auto animate-fadeIn">{children}</div>
         </main>
       </div>

@@ -10,21 +10,21 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className="w-full">
         {label &&
-          <label className="block text-xs font-medium text-foreground mb-1">
+          <label className="block text-sm font-medium text-foreground mb-1.5">
             {label}
           </label>
         }
         <textarea
           className={cn(
-            'flex min-h-[60px] w-full rounded-lg border border-input bg-muted/5 px-2 py-1.5 text-[11px] text-foreground shadow-sm transition-all placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 hover:bg-muted/10 disabled:cursor-not-allowed disabled:opacity-50 resize-y',
+            'flex min-h-[100px] w-full rounded-lg border border-input bg-muted/5 px-3 py-2.5 text-sm text-foreground shadow-sm transition-all placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 hover:bg-muted/10 disabled:cursor-not-allowed disabled:opacity-50 resize-y',
             error && 'border-destructive focus-visible:ring-destructive/20 focus-visible:border-destructive',
             className
           )}
           rows={rows}
           ref={ref}
           {...props} />
-        
-        {error && <p className="mt-1 text-[11px] text-destructive font-medium">{error}</p>}
+
+        {error && <p className="mt-1.5 text-xs text-destructive font-medium">{error}</p>}
       </div>);
 
   }

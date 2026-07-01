@@ -342,71 +342,63 @@ export default function ApplicationsPage() {
       subtitle="Track and manage your job applications">
 
       {/* Status Progress Overview */}
-      <div className="bg-card border border-border rounded-xl p-2.5 mb-2.5 shadow-sm">
-        <h3 className="text-[11px] font-semibold text-foreground mb-1.5 font-mono uppercase tracking-tight">
+      <div className="bg-card border border-border rounded-xl p-5 mb-5 shadow-sm">
+        <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">
           Pipeline Overview
         </h3>
-        <div className="flex h-2 w-full rounded-full overflow-hidden bg-muted mb-2">
-          {pipelineStats.map(
-            (stat) =>
-              stat.count > 0 &&
-              <div
-                key={stat.status}
-                className={stat.color}
-                style={{
-                  width: `${stat.percentage}%`
-                }}
-                title={`${STATUS_CONFIG[stat.status].label}: ${stat.count}`} />
-
-
+        <div className="flex h-3 w-full rounded-full overflow-hidden bg-muted mb-4">
+          {pipelineStats.map((stat) =>
+            stat.count > 0 &&
+            <div
+              key={stat.status}
+              className={stat.color}
+              style={{ width: `${stat.percentage}%` }}
+              title={`${STATUS_CONFIG[stat.status].label}: ${stat.count}`}
+            />
           )}
         </div>
-        <div className="flex flex-wrap gap-3 text-[10px]">
+        <div className="flex flex-wrap gap-5">
           {pipelineStats.map((stat) =>
-            <div key={stat.status} className="flex items-center gap-1.5">
-              <span className={`w-2 h-2 rounded-full ${stat.color}`} />
-              <span className="text-muted-foreground">
-                {STATUS_CONFIG[stat.status].label}
-              </span>
-              <span className="font-medium text-foreground">{stat.count}</span>
+            <div key={stat.status} className="flex items-center gap-2">
+              <span className={`w-2.5 h-2.5 rounded-full ${stat.color}`} />
+              <span className="text-sm text-muted-foreground">{STATUS_CONFIG[stat.status].label}</span>
+              <span className="text-sm font-semibold text-foreground">{stat.count}</span>
             </div>
           )}
         </div>
       </div>
 
       {/* Top Bar */}
-      <div className="flex flex-col gap-2.5 mb-2.5">
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-sm font-bold text-foreground">
-              All Applications
-            </h2>
-            <span className="bg-muted text-muted-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+      <div className="flex flex-col gap-4 mb-5">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <div className="flex items-center gap-2">
+            <h2 className="text-base font-bold text-foreground">All Applications</h2>
+            <span className="bg-muted text-muted-foreground text-xs font-semibold px-2.5 py-0.5 rounded-full">
               {applications.length}
             </span>
           </div>
           <div className="flex items-center gap-3 w-full sm:w-auto">
-            <div className="relative w-full sm:w-56">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+            <div className="relative w-full sm:w-64">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <input
                 type="text"
                 placeholder="Search position or company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-7.5 pl-8 pr-3 rounded-md border border-input bg-background text-[11px] focus:outline-none focus:ring-1 focus:ring-primary transition-all" />
-
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+              />
             </div>
 
-            <div className="flex items-center bg-background border border-input rounded-md h-7.5 p-1 shadow-sm shrink-0">
+            <div className="flex items-center bg-background border border-input rounded-lg h-9 p-1 shadow-sm shrink-0">
               <button
                 onClick={() => setViewMode('table')}
-                className={`w-6 h-6 rounded flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <List className="w-3.5 h-3.5" />
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+                <List className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setViewMode('grid')}
-                className={`w-6 h-6 rounded flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
-                <LayoutGrid className="w-3.5 h-3.5" />
+                className={`w-7 h-7 rounded-md flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+                <LayoutGrid className="w-4 h-4" />
               </button>
             </div>
 
@@ -414,16 +406,14 @@ export default function ApplicationsPage() {
               <Button
                 variant="outline"
                 onClick={handleAdd}
-                size="sm"
-                icon={<Zap className="w-3.5 h-3.5" />}
-                className="shrink-0 border-primary/40 text-primary hover:bg-primary/20">
+                icon={<Zap className="w-4 h-4" />}
+                className="shrink-0 border-primary/40 text-primary hover:bg-primary/10">
                 Quick Add
               </Button>
               <Button
                 onClick={() => router.push('/applications/new')}
-                icon={<Plus className="w-3.5 h-3.5" />}
-                size="sm"
-                className="shrink-0 font-medium">
+                icon={<Plus className="w-4 h-4" />}
+                className="shrink-0">
                 New Application
               </Button>
             </div>
@@ -433,25 +423,19 @@ export default function ApplicationsPage() {
         {/* Horizontal Tabs */}
         <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
           {tabs.map((tab) => {
-            const count =
-              tab.id === 'ALL' ?
-                applications.length :
-                applications.filter((a) => a.status === tab.id).length;
+            const count = tab.id === 'ALL' ? applications.length : applications.filter((a) => a.status === tab.id).length;
             const isActive = activeTab === tab.id;
             return (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-medium border-b-2 whitespace-nowrap transition-colors ${isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
-
+                className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${isActive ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
                 {tab.label}
-                <span
-                  className={`text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
-
+                <span className={`text-xs px-2 py-0.5 rounded-full ${isActive ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
                   {count}
                 </span>
-              </button>);
-
+              </button>
+            );
           })}
         </div>
       </div>
@@ -461,19 +445,15 @@ export default function ApplicationsPage() {
         viewMode === 'table' ? (
           <div className="bg-card border border-border rounded-xl shadow-sm">
             <div className="w-full">
-              <table className="w-full text-xs text-left">
-                <thead className="text-[10px] text-muted-foreground uppercase bg-muted/30 border-b border-border">
+              <table className="w-full text-sm text-left">
+                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
                   <tr>
-                    <th className="px-2 py-1.5 font-bold">Company & Position</th>
-                    <th className="px-2 py-1.5 font-bold w-32">Status</th>
-                    <th className="px-2 py-1.5 font-bold hidden md:table-cell">
-                      Source
-                    </th>
-                    <th className="px-2 py-1.5 font-bold hidden lg:table-cell">
-                      Salary
-                    </th>
-                    <th className="px-2 py-1.5 font-bold">Applied</th>
-                    <th className="px-2 py-1.5 font-bold text-right w-16"></th>
+                    <th className="px-5 py-3 font-bold">Company & Position</th>
+                    <th className="px-5 py-3 font-bold w-40">Status</th>
+                    <th className="px-5 py-3 font-bold hidden md:table-cell">Source</th>
+                    <th className="px-5 py-3 font-bold hidden lg:table-cell">Salary</th>
+                    <th className="px-5 py-3 font-bold">Applied</th>
+                    <th className="px-5 py-3 font-bold text-right w-20"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -492,34 +472,25 @@ export default function ApplicationsPage() {
                         }}
                         className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-50' : 'relative z-0'}`}>
 
-                        <td className="px-2 py-1.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[9px] shrink-0">
-                              {app.company?.name === 'Unknown Company' ?
-                                '?' :
-                                app.company ?
-                                  getInitials(app.company.name) :
-
-                                  <Building2 className="w-3.5 h-3.5" />
-                              }
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                              {app.company?.name === 'Unknown Company' ? '?' : app.company ? getInitials(app.company.name) : <Building2 className="w-4 h-4" />}
                             </div>
                             <div className="min-w-0">
                               <div
                                 className="font-semibold text-foreground truncate cursor-pointer hover:text-primary transition-colors"
-                                onClick={() =>
-                                  router.push(`/applications/${app.id}`)
-                                }>
-
+                                onClick={() => router.push(`/applications/${app.id}`)}>
                                 {app.position}
                               </div>
-                              <div className="text-muted-foreground text-[11px] truncate">
+                              <div className="text-sm text-muted-foreground truncate mt-0.5">
                                 {app.company?.name || 'Unknown'}
                               </div>
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-3 py-2 relative dropdown-container">
+                        <td className="px-5 py-4 relative dropdown-container">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -589,45 +560,39 @@ export default function ApplicationsPage() {
                           </AnimatePresence>
                         </td>
 
-                        <td className="px-3 py-2 hidden md:table-cell text-muted-foreground">
+                        <td className="px-5 py-4 hidden md:table-cell text-sm text-muted-foreground">
                           {app.source ?
                             <div className="flex items-center gap-1.5 truncate">
-                              <ExternalLink className="w-3 h-3" />
+                              <ExternalLink className="w-3.5 h-3.5" />
                               {app.source}
-                            </div> :
-
-                            '-'
+                            </div> : '-'
                           }
                         </td>
 
-                        <td className="px-3 py-2 hidden lg:table-cell text-muted-foreground truncate">
+                        <td className="px-5 py-4 hidden lg:table-cell text-sm text-muted-foreground truncate">
                           {app.salary_range || '-'}
                         </td>
 
-                        <td className="px-3 py-2 text-muted-foreground whitespace-nowrap text-[11px]">
+                        <td className="px-5 py-4 text-sm text-muted-foreground whitespace-nowrap">
                           {formatRelativeDate(app.applied_at)}
                         </td>
 
-                        <td className="px-3 py-2 text-right relative dropdown-container">
-                          <div className="flex items-center justify-end gap-0.5">
+                        <td className="px-5 py-4 text-right relative dropdown-container">
+                          <div className="flex items-center justify-end gap-1">
                             <button
                               onClick={() => router.push(`/applications/${app.id}`)}
-                              className="p-1 px-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-primary transition-colors focus:outline-none"
+                              className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
                               title="View Details">
-
-                              <Eye className="w-3.5 h-3.5" />
+                              <Eye className="w-4 h-4" />
                             </button>
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setOpenActionDropdownId(
-                                  openActionDropdownId === app.id ? null : app.id
-                                );
+                                setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
                                 setOpenStatusDropdownId(null);
                               }}
-                              className="p-1 px-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
-
-                              <MoreVertical className="w-3.5 h-3.5" />
+                              className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                              <MoreVertical className="w-4 h-4" />
                             </button>
                           </div>
 
