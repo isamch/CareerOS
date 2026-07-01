@@ -115,7 +115,7 @@ export default function CVsPage() {
       title="CV Management"
       subtitle="Organize and track your resume versions">
 
-      <div className="max-w-6xl mx-auto px-4 space-y-4">
+      <div className="space-y-4">
 
       {/* Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -150,53 +150,23 @@ export default function CVsPage() {
 
       <div className="flex flex-col lg:flex-row gap-4">
         <div className="flex-1 space-y-4">
-          
-          <div className="flex flex-col md:flex-row gap-4">
-            <Card
-              padding="md"
-              className={`flex-1 transition-all duration-200 ${isDragging ? 'bg-primary/10 border-primary scale-[1.01]' : 'bg-muted/30 border-dashed'} border-2`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-            >
-              <form onSubmit={handleUpload} className="flex flex-col sm:flex-row items-center gap-3">
-                <div className="flex items-center gap-3 flex-1 w-full">
-                  <div className="p-2 bg-background rounded-lg shadow-sm border border-border">
-                    <Upload className="w-4 h-4 text-muted-foreground" />
-                  </div>
-                  <Input
-                    placeholder="Enter CV name..."
-                    value={uploadName}
-                    onChange={(e) => setUploadName(e.target.value)}
-                    className="bg-background border-none shadow-none focus-visible:ring-0"
-                    required
-                  />
-                </div>
-                <div className="flex items-center gap-2 w-full sm:w-auto">
-                  <Button type="submit" loading={isUploading} className="w-full sm:w-auto">
-                    Upload
-                  </Button>
-                  <div className="w-px h-6 bg-border hidden sm:block" />
-                  <Link href="/cvs/new">
-                    <Button variant="ghost" className="w-full sm:w-auto">
-                      <Plus className="w-4 h-4" /> Full Creator
-                    </Button>
-                  </Link>
-                </div>
-              </form>
-            </Card>
 
-            <Card padding="md" className="md:w-72 flex items-center gap-3">
-              <div className="p-2 bg-primary/5 rounded-lg text-primary">
-                <Eye className="w-4 h-4" />
-              </div>
-              <Input
+          {/* Search + Full Creator */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input
                 placeholder="Search CVs..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="border-none shadow-none focus-visible:ring-0"
+                className="w-full h-10 pl-10 pr-4 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
               />
-            </Card>
+            </div>
+            <Link href="/cvs/new">
+              <Button>
+                <Plus className="w-4 h-4" /> Full Creator
+              </Button>
+            </Link>
           </div>
 
           {/* CV Table */}
