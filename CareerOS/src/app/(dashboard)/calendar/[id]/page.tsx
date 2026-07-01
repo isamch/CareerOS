@@ -191,48 +191,45 @@ export default function EventDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className={`bg-card border border-border rounded-lg p-2.5 sm:p-3 shadow-sm overflow-hidden border-l-4 ${tc.border}`}>
+        <div className={`bg-card border border-border rounded-xl p-5 shadow-sm overflow-hidden border-l-4 ${tc.border}`}>
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div className="flex items-center gap-2.5 flex-1">
-              <div className={`w-9 h-9 rounded-lg ${tc.bg} ${tc.color} flex items-center justify-center shrink-0 shadow-inner border border-current/20`}>
+            <div className="flex items-center gap-4 flex-1">
+              <div className={`w-12 h-12 rounded-xl ${tc.bg} ${tc.color} flex items-center justify-center shrink-0 shadow-inner border border-current/20`}>
                 {tc.icon}
               </div>
               <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                  <Badge variant="outline" className={`${tc.color} border-current text-[10px] uppercase tracking-wider h-4 px-1.5`}>
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <Badge variant="outline" className={`${tc.color} border-current text-xs uppercase tracking-wide`}>
                     {tc.label}
                   </Badge>
                   {event.priority && (
-                    <Badge
-                      variant={event.priority === EventPriority.HIGH ? 'destructive' : event.priority === EventPriority.MEDIUM ? 'warning' : 'success'}
-                      size="sm"
-                    >
+                    <Badge variant={event.priority === EventPriority.HIGH ? 'destructive' : event.priority === EventPriority.MEDIUM ? 'warning' : 'success'}>
                       {event.priority}
                     </Badge>
                   )}
-                  {isToday && <Badge variant="primary" size="sm" className="text-[9px] px-1.5 h-3.5">Today</Badge>}
-                  {isPast && !isToday && <Badge variant="outline" size="sm" className="text-muted-foreground text-[9px] px-1.5 h-3.5">Past</Badge>}
+                  {isToday && <Badge variant="primary">Today</Badge>}
+                  {isPast && !isToday && <Badge variant="outline" className="text-muted-foreground">Past</Badge>}
                 </div>
-                <h1 className="text-base md:text-lg font-extrabold text-foreground mb-0.5 leading-tight">
+                <h1 className="text-xl font-extrabold text-foreground mb-1 leading-tight">
                   <InlineEdit
                     value={event.title}
                     onSave={val => updateEvent({ title: val })}
                     placeholder="Event Title"
                   />
                 </h1>
-                <div className="flex items-center gap-2.5 text-muted-foreground text-[9px] sm:text-[10px] font-medium flex-wrap mt-0.5">
-                  <span className="flex items-center gap-1">
-                    <Calendar className="w-3.5 h-3.5" />
+                <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap mt-1">
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4" />
                     {eventDate.toLocaleDateString('default', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
                   </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
+                  <span className="flex items-center gap-1.5">
+                    <Clock className="w-4 h-4" />
                     {eventDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     {endDate && <> → {endDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</>}
                   </span>
                   {event.organizer && (
-                    <span className="flex items-center gap-1.5 text-[9px]">
-                      <User className="w-3.5 h-3.5 text-primary" />
+                    <span className="flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-primary" />
                       {event.organizer}
                     </span>
                   )}
@@ -241,9 +238,8 @@ export default function EventDetailPage() {
             </div>
             <Button
               variant="ghost"
-              size="sm"
-              icon={<Trash2 className="w-3.5 h-3.5" />}
-              className="text-destructive hover:bg-destructive/10 shrink-0 h-7"
+              icon={<Trash2 className="w-4 h-4" />}
+              className="text-destructive hover:bg-destructive/10 shrink-0"
               onClick={() => setDeleteModalOpen(true)}
             >
               Delete
@@ -257,13 +253,13 @@ export default function EventDetailPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-bold border-b-2 whitespace-nowrap transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
               }`}
             >
-              <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+              <tab.icon className="w-4 h-4" /> {tab.label}
             </button>
           ))}
         </div>
@@ -281,19 +277,18 @@ export default function EventDetailPage() {
 
               {/* ── OVERVIEW TAB ─────────────────────────────────── */}
               {activeTab === 'overview' && (
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-2.5">
-                  {/* Core Information */}
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
                   <div className="xl:col-span-2">
-                    <Card padding="sm">
-                      <div className="flex items-center justify-between border-b border-border pb-2 mb-3">
-                        <h3 className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
-                          <FileText className="w-3.5 h-3.5 text-muted-foreground" /> Core Information
+                    <Card padding="none">
+                      <div className="p-5 border-b border-border flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+                          <FileText className="w-4 h-4 text-muted-foreground" /> Core Information
                         </h3>
-                        <p className="text-[9px] text-muted-foreground font-medium uppercase tracking-tighter">Click to edit</p>
+                        <p className="text-xs text-muted-foreground">Click any field to edit</p>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4">
-                        <div className="flex flex-col">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight mb-0.5">Event Type</p>
+                      <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <div className="flex flex-col gap-1">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Event Type</p>
                           <InlineEdit
                             type="select"
                             value={event.type}
@@ -308,8 +303,8 @@ export default function EventDetailPage() {
                           />
                         </div>
 
-                        <div className="flex flex-col">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight mb-0.5">Priority</p>
+                        <div className="flex flex-col gap-1">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Priority</p>
                           <InlineEdit
                             type="select"
                             value={event.priority || ''}
@@ -320,36 +315,35 @@ export default function EventDetailPage() {
                               { value: EventPriority.HIGH,   label: 'High' },
                             ]}
                             placeholder="Set priority"
-                            prefixIcon={<Zap className="w-3.5 h-3.5 text-primary" />}
+                            prefixIcon={<Zap className="w-4 h-4 text-primary" />}
                           />
                         </div>
 
-                        <div className="flex flex-col">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight mb-0.5">Organizer</p>
+                        <div className="flex flex-col gap-1">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Organizer</p>
                           <InlineEdit
                             value={event.organizer || ''}
                             onSave={val => updateEvent({ organizer: val })}
                             placeholder="Who is organizing this?"
-                            prefixIcon={<User className="w-3.5 h-3.5 text-primary" />}
+                            prefixIcon={<User className="w-4 h-4 text-primary" />}
                           />
                         </div>
 
-                        <div className="flex flex-col">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight mb-0.5">Duration (min)</p>
+                        <div className="flex flex-col gap-1">
+                          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Duration (min)</p>
                           <InlineEdit
                             type="number"
                             value={event.duration_minutes?.toString() || ''}
                             onSave={val => updateEvent({ duration_minutes: parseInt(val) || undefined })}
                             placeholder="e.g. 60"
-                            prefixIcon={<Timer className="w-3.5 h-3.5 text-primary" />}
+                            prefixIcon={<Timer className="w-4 h-4 text-primary" />}
                           />
                         </div>
                       </div>
 
-                      {/* Description */}
-                      <div className="pt-3 border-t border-border mt-3">
-                        <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-tight mb-1">Description</p>
-                        <div className="bg-muted/10 p-2 rounded-lg">
+                      <div className="px-5 pb-5 border-t border-border pt-4">
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Description</p>
+                        <div className="bg-muted/10 p-3 rounded-xl">
                           <InlineEdit
                             type="textarea"
                             value={event.description || ''}
@@ -361,40 +355,39 @@ export default function EventDetailPage() {
                     </Card>
                   </div>
 
-                  {/* Sidebar */}
-                  <div className="space-y-2.5">
-                    {/* Meeting Link */}
+                  <div className="space-y-4">
                     {event.meeting_url && (
-                      <Card padding="sm">
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <Video className="w-3.5 h-3.5 text-muted-foreground" />
-                          <h3 className="text-[11px] font-bold text-foreground">Join Meeting</h3>
+                      <Card padding="none">
+                        <div className="p-4 border-b border-border flex items-center gap-2">
+                          <Video className="w-4 h-4 text-muted-foreground" />
+                          <h3 className="text-sm font-bold text-foreground">Join Meeting</h3>
                         </div>
-                        <a href={event.meeting_url} target="_blank" rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-xs text-primary hover:underline font-medium mb-3 truncate max-w-full">
-                          <span className="truncate">{event.meeting_url}</span>
-                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                        </a>
-                        <Button variant="primary" size="sm" className="w-full text-[11px] h-7.5" icon={<Video className="w-3.5 h-3.5" />}
-                          onClick={() => window.open(event.meeting_url, '_blank')}>
-                          Join Meeting
-                        </Button>
+                        <div className="p-4 space-y-3">
+                          <a href={event.meeting_url} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 text-sm text-primary hover:underline font-medium truncate max-w-full">
+                            <span className="truncate">{event.meeting_url}</span>
+                            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                          </a>
+                          <Button variant="primary" className="w-full" icon={<Video className="w-4 h-4" />}
+                            onClick={() => window.open(event.meeting_url, '_blank')}>
+                            Join Meeting
+                          </Button>
+                        </div>
                       </Card>
                     )}
 
-                    {/* Linked Application */}
                     {linkedApp && (
-                      <Card padding="sm">
-                        <div className="flex items-center gap-1.5 mb-2">
-                          <Link2 className="w-3.5 h-3.5 text-muted-foreground" />
-                          <h3 className="text-[11px] font-bold text-foreground">Linked Application</h3>
+                      <Card padding="none">
+                        <div className="p-4 border-b border-border flex items-center gap-2">
+                          <Link2 className="w-4 h-4 text-muted-foreground" />
+                          <h3 className="text-sm font-bold text-foreground">Linked Application</h3>
                         </div>
-                        <div className="space-y-1.5">
-                          <p className="font-bold text-foreground text-[11px]">{linkedApp.company?.name}</p>
-                          <p className="text-[10px] text-muted-foreground">{linkedApp.position}</p>
-                          <Badge variant="outline" className="text-[9px] w-fit h-3.5 px-1 uppercase tracking-tighter">{linkedApp.status}</Badge>
-                          <Button variant="outline" size="sm" className="w-full mt-1"
-                            icon={<ExternalLink className="w-3.5 h-3.5" />}
+                        <div className="p-4 space-y-2">
+                          <p className="font-bold text-foreground text-sm">{linkedApp.company?.name}</p>
+                          <p className="text-sm text-muted-foreground">{linkedApp.position}</p>
+                          <Badge variant="outline" className="uppercase">{linkedApp.status}</Badge>
+                          <Button variant="outline" className="w-full mt-2"
+                            icon={<ExternalLink className="w-4 h-4" />}
                             onClick={() => router.push(`/applications/${linkedApp.id}`)}>
                             View Application
                           </Button>
@@ -402,44 +395,46 @@ export default function EventDetailPage() {
                       </Card>
                     )}
 
-                    {/* Quick Info */}
-                    <Card padding="sm">
-                      <h3 className="text-[11px] font-bold text-foreground mb-2">Quick Info</h3>
-                      <div className="space-y-1.5 text-[10px]">
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Status</span>
-                          <span className={`font-medium ${isToday ? 'text-destructive' : isPast ? 'text-muted-foreground' : 'text-success'}`}>
+                    <Card padding="none">
+                      <div className="p-4 border-b border-border">
+                        <h3 className="text-sm font-bold text-foreground">Quick Info</h3>
+                      </div>
+                      <div className="p-4 space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-muted-foreground">Status</span>
+                          <span className={`text-sm font-semibold ${isToday ? 'text-destructive' : isPast ? 'text-muted-foreground' : 'text-success'}`}>
                             {isToday ? 'Today' : isPast ? 'Past' : 'Upcoming'}
                           </span>
                         </div>
                         {event.duration_minutes && (
-                          <div className="flex justify-between">
-                            <span className="text-muted-foreground">Duration</span>
-                            <span className="font-medium text-foreground">
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-muted-foreground">Duration</span>
+                            <span className="text-sm font-semibold text-foreground">
                               {event.duration_minutes >= 60
                                 ? `${Math.floor(event.duration_minutes / 60)}h${event.duration_minutes % 60 > 0 ? ` ${event.duration_minutes % 60}m` : ''}`
                                 : `${event.duration_minutes}m`}
                             </span>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-muted-foreground">Created</span>
-                          <span className="font-medium text-foreground">{new Date(event.created_at).toLocaleDateString()}</span>
+                        <div className="flex justify-between items-center">
+                          <span className="text-sm text-muted-foreground">Created</span>
+                          <span className="text-sm font-semibold text-foreground">{new Date(event.created_at).toLocaleDateString()}</span>
                         </div>
                       </div>
                     </Card>
 
-                    {/* Controls */}
-                    <Card padding="sm" className="border-dashed">
-                      <h3 className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Workspace Controls</h3>
-                      <Button
-                        variant="outline"
-                        className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent text-[10px] h-7 px-2"
-                        icon={<Trash2 className="w-3.5 h-3.5" />}
-                        onClick={() => setDeleteModalOpen(true)}
-                      >
-                        Delete Event
-                      </Button>
+                    <Card padding="none" className="border-dashed">
+                      <div className="p-4">
+                        <h3 className="text-xs font-bold text-muted-foreground uppercase mb-3">Workspace Controls</h3>
+                        <Button
+                          variant="outline"
+                          className="w-full justify-start text-destructive hover:bg-destructive/10"
+                          icon={<Trash2 className="w-4 h-4" />}
+                          onClick={() => setDeleteModalOpen(true)}
+                        >
+                          Delete Event
+                        </Button>
+                      </div>
                     </Card>
                   </div>
                 </div>

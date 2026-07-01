@@ -13,7 +13,7 @@ interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 export function Badge({
   className,
   variant = 'default',
-  size = 'sm',
+  size = 'md',
   children,
   ...props
 }: BadgeProps) {
@@ -28,15 +28,13 @@ export function Badge({
     outline: 'text-foreground border border-border'
   };
   const sizes = {
-    sm: 'px-1.5 py-0 text-[8.5px] h-3.5',
-    md: 'px-2 py-0.5 text-[10px] h-4.5'
+    sm: 'px-2 py-0.5 text-xs',
+    md: 'px-2.5 py-0.5 text-xs'
   };
   return (
     <div
       className={cn(baseStyles, variants[variant], sizes[size], className)}
       {...props}>
-      
       {children}
     </div>);
-
 }

@@ -188,54 +188,51 @@ export default function CalendarPage() {
         className={`bg-card border rounded-lg overflow-hidden shadow-sm border-l-2 ${cfg.border} cursor-pointer group transition-all hover:shadow-md hover:-translate-y-0.5`}
         onClick={() => router.push(`/calendar/${event.id}`)}
       >
-        <div className="p-2">
+        <div className="p-3 relative">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-start gap-2 min-w-0">
-              <div className={`p-1.5 rounded-md ${cfg.color} bg-current/10 shrink-0 mt-0.5`} style={{ background: 'transparent' }}>
+            <div className="flex items-start gap-3 min-w-0">
+              <div className={`p-2 rounded-lg ${cfg.color} shrink-0 mt-0.5`} style={{ background: 'transparent' }}>
                 <div className={cfg.color}>{cfg.icon}</div>
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
-                  <span className="text-[10px] font-semibold text-muted-foreground">
+                <div className="flex items-center gap-2 flex-wrap mb-1">
+                  <span className="text-xs font-semibold text-muted-foreground">
                     {new Date(event.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
-                  <Badge variant="outline" className="text-[9px] uppercase tracking-wider py-0 px-1 h-3.5">
+                  <Badge variant="outline" className="text-xs uppercase tracking-wide">
                     {cfg.label}
                   </Badge>
-                  {event.priority === EventPriority.HIGH && <Badge variant="destructive" size="sm" className="text-[9px] px-1 h-3.5">High</Badge>}
-                  {isPast && <Badge variant="outline" size="sm" className="text-muted-foreground text-[9px] px-1 h-3.5">Past</Badge>}
+                  {event.priority === EventPriority.HIGH && <Badge variant="destructive" size="sm">High</Badge>}
+                  {isPast && <Badge variant="outline" size="sm" className="text-muted-foreground">Past</Badge>}
                 </div>
-                <h4 className={`font-bold text-xs text-foreground group-hover:text-primary transition-colors ${compact ? 'truncate' : ''}`}>
+                <h4 className={`font-bold text-sm text-foreground group-hover:text-primary transition-colors ${compact ? 'truncate' : ''}`}>
                   {event.title}
                 </h4>
                 {!compact && event.description && (
-                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{event.description}</p>
+                  <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{event.description}</p>
                 )}
                 {!compact && (event.location || event.meeting_url) && (
                   <div className="flex items-center gap-1 mt-1.5">
-                    {event.location && <span className="text-xs text-muted-foreground">📍 {event.location}</span>}
+                    {event.location && <span className="text-sm text-muted-foreground">📍 {event.location}</span>}
                   </div>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center gap-0.5 shrink-0">
+            <div className="flex flex-col items-center gap-1 shrink-0">
               <Button
                 variant="ghost"
-                size="sm"
-                className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 text-muted-foreground hover:text-foreground inline-flex items-center justify-center shadow-none border-none"
+                className="w-12 h-12 p-0"
                 onClick={(e) => { e.stopPropagation(); router.push(`/calendar/${event.id}`); }}
               >
-                <ArrowUpRight className="w-3.5 h-3.5" />
+                <ArrowUpRight className="w-6 h-6" />
               </Button>
-
               <Button
                 variant="ghost"
-                size="sm"
-                className="opacity-0 group-hover:opacity-100 transition-opacity h-7 w-7 p-0 text-destructive hover:bg-destructive/10 inline-flex items-center justify-center shadow-none border-none"
+                className="w-12 h-12 p-0 text-destructive hover:bg-destructive/10"
                 onClick={(e) => { e.stopPropagation(); setEventToDelete(event); setDeleteModalOpen(true); }}
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-6 h-6" />
               </Button>
             </div>
 
@@ -248,50 +245,50 @@ export default function CalendarPage() {
   return (
     <DashboardLayout title="Calendar" subtitle="Plan and manage your schedule">
       {/* Top Controls */}
-      <div className="flex flex-col sm:flex-row gap-2 mb-2.5">
+      <div className="flex flex-col sm:flex-row gap-3 mb-5">
         {/* Filters */}
-        <div className="flex overflow-x-auto gap-1.5 pb-1 hide-scrollbar flex-1">
+        <div className="flex overflow-x-auto gap-2 pb-1 hide-scrollbar flex-1 items-center">
           {([
-            { key: 'ALL', label: 'All', variant: 'primary' as const },
-            { key: EventType.INTERVIEW, label: 'Interviews', variant: 'primary' as const },
-            { key: EventType.DEADLINE, label: 'Deadlines', variant: 'destructive' as const },
-            { key: EventType.REMINDER, label: 'Reminders', variant: 'warning' as const },
-            { key: EventType.TASK, label: 'Tasks', variant: 'success' as const },
-          ] as const).map(({ key, label, variant }) => (
-            <Badge
+            { key: 'ALL', label: 'All', activeClass: 'bg-primary text-white border-primary' },
+            { key: EventType.INTERVIEW, label: 'Interviews', activeClass: 'bg-primary/10 text-primary border-primary/30' },
+            { key: EventType.DEADLINE, label: 'Deadlines', activeClass: 'bg-destructive/10 text-destructive border-destructive/30' },
+            { key: EventType.REMINDER, label: 'Reminders', activeClass: 'bg-warning/10 text-warning-foreground border-warning/30' },
+            { key: EventType.TASK, label: 'Tasks', activeClass: 'bg-success/10 text-success border-success/30' },
+          ] as const).map(({ key, label, activeClass }) => (
+            <button
               key={key}
-              variant={activeFilters.has(key as EventType | 'ALL') ? variant : 'outline'}
-              className="cursor-pointer whitespace-nowrap px-2 py-0.5 text-[10px]"
               onClick={() => toggleFilter(key as EventType | 'ALL')}
+              className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+                activeFilters.has(key as EventType | 'ALL')
+                  ? activeClass
+                  : 'bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground'
+              }`}
             >
               {label}
-            </Badge>
+            </button>
           ))}
         </div>
 
         {/* View Toggle + Add Buttons */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* View Toggle */}
-          <div className="flex items-center bg-muted/60 rounded-md p-0.5 border border-border">
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center bg-muted/60 rounded-lg p-1 border border-border">
             <button
               onClick={() => setViewMode('calendar')}
-              className={`p-1 rounded-md transition-colors ${viewMode === 'calendar' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`p-2 rounded-md transition-colors ${viewMode === 'calendar' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
+              <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode('list')}
-              className={`p-1 rounded-md transition-colors ${viewMode === 'list' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'}`}
+              className={`p-2 rounded-md transition-colors ${viewMode === 'list' ? 'bg-background shadow text-primary' : 'text-muted-foreground hover:text-foreground'}`}
             >
-              <List className="w-3.5 h-3.5" />
+              <List className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Quick Add */}
           <Button
             variant="outline"
-            size="sm"
-            icon={<Zap className="w-3.5 h-3.5" />}
+            icon={<Zap className="w-4 h-4" />}
             onClick={() => {
               const d = new Date(selectedDate);
               d.setHours(10, 0, 0, 0);
@@ -303,10 +300,8 @@ export default function CalendarPage() {
             Quick Add
           </Button>
 
-          {/* Full Form */}
           <Button
-            size="sm"
-            icon={<Plus className="w-3.5 h-3.5" />}
+            icon={<Plus className="w-4 h-4" />}
             onClick={() => router.push('/calendar/new')}
           >
             Add Event
@@ -357,17 +352,17 @@ export default function CalendarPage() {
                       <div
                         key={i}
                         onClick={() => setSelectedDate(dayObj.date)}
-                        className={`min-h-[55px] sm:min-h-[70px] bg-card p-1 sm:p-1 transition-colors cursor-pointer hover:bg-muted/30 flex flex-col gap-0.5
+                        className={`min-h-[70px] sm:min-h-[90px] bg-card p-1.5 transition-colors cursor-pointer hover:bg-muted/30 flex flex-col gap-1
                           ${!dayObj.isCurrentMonth ? 'opacity-40 bg-muted/10' : ''}
                           ${isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5 z-10 relative' : ''}
                         `}
                       >
                         <div className="flex items-start justify-between">
-                          <span className={`text-[10px] font-bold w-5 h-5 flex items-center justify-center rounded-full shrink-0 ${dayIsToday ? 'bg-primary text-white' : 'text-foreground'}`}>
+                          <span className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full shrink-0 ${dayIsToday ? 'bg-primary text-white' : 'text-foreground'}`}>
                             {dayObj.date.getDate()}
                           </span>
                           {dayEvents.length > 0 && (
-                            <span className="text-[10px] text-muted-foreground font-medium sm:hidden">{dayEvents.length}</span>
+                            <span className="text-xs text-muted-foreground font-medium sm:hidden">{dayEvents.length}</span>
                           )}
                         </div>
                         <div className="flex sm:flex-col flex-wrap gap-1 w-full">
@@ -377,7 +372,7 @@ export default function CalendarPage() {
                               <div
                                 key={event.id}
                                 onClick={(e) => { e.stopPropagation(); router.push(`/calendar/${event.id}`); }}
-                                className={`hidden sm:flex items-center gap-1 px-1 py-0.5 rounded text-[9px] font-bold truncate w-full hover:opacity-80 transition-opacity ${cfg.bg} bg-opacity-15 cursor-pointer`}
+                                className={`hidden sm:flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium truncate w-full hover:opacity-80 transition-opacity ${cfg.bg} bg-opacity-15 cursor-pointer`}
                                 title={event.title}
                               >
                                 <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dotBg}`} />
