@@ -22,6 +22,7 @@ module.exports = {
         ring: 'var(--ring)',
         success: 'var(--success)',
         warning: 'var(--warning)',
+        'warning-foreground': 'var(--warning-foreground)',
         destructive: 'var(--destructive)',
       },
       fontFamily: {

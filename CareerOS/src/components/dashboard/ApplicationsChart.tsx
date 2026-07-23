@@ -49,10 +49,13 @@ export function ApplicationsChart() {
           </h3>
           <p className="text-sm text-muted-foreground">Last 30 days</p>
         </div>
-        <select className="text-sm bg-muted/50 border-none rounded-md px-3 py-1.5 text-foreground focus:ring-1 focus:ring-primary outline-none">
-          <option>Last 30 days</option>
-          <option>Last 3 months</option>
-          <option>This year</option>
+        <select
+          className="text-sm rounded-md px-3 py-1.5 text-foreground focus:ring-1 focus:ring-primary outline-none"
+          style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', color: isDark ? '#f8fafc' : '#0f172a', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0' }}
+        >
+          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 30 days</option>
+          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 3 months</option>
+          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>This year</option>
         </select>
       </div>
 

@@ -23,6 +23,7 @@
   --ring: #6c63ff;
   --success: #10b981;
   --warning: #f59e0b;
+  --warning-foreground: #92400e;
   --destructive: #e94560;
 }
 .dark {
@@ -40,6 +41,7 @@
   --ring: #818cf8;
   --success: #10b981;
   --warning: #f59e0b;
+  --warning-foreground: #fbbf24;
   --destructive: #f43f5e;
 }
 body {
