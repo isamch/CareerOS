@@ -43,9 +43,9 @@ export function DeleteConfirmModal({
             opacity: 0
           }}
           onClick={handleClose}
-          className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm" />
+          className="fixed inset-0 z-[300] bg-background/80 backdrop-blur-sm" />
         
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+          <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 pointer-events-none">
             <motion.div
             initial={{
               opacity: 0,

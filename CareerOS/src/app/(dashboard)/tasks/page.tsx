@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { TaskBoard } from '@/components/tasks/TaskBoard';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
+import { useTheme } from '@/contexts/ThemeContext';
 import {
   Task,
   TaskStatus,
@@ -84,9 +85,30 @@ export default function TasksPage() {
   const [newFieldKey, setNewFieldKey] = useState('');
   const [newFieldValue, setNewFieldValue] = useState('');
   const [isAddingField, setIsAddingField] = useState(false);
+
+  // Theme & Calendar state
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
+  
+  // Quick-edit panel calendar
+  const [panelDateDropdownOpen, setPanelDateDropdownOpen] = useState(false);
+  const [panelCalendarDate, setPanelCalendarDate] = useState(new Date());
+  const panelDateRef = useRef<HTMLDivElement>(null);
+
+  // New task modal calendar
+  const [modalDateDropdownOpen, setModalDateDropdownOpen] = useState(false);
+  const [modalCalendarDate, setModalCalendarDate] = useState(new Date());
+  const [modalDueDate, setModalDueDate] = useState('');
+  const modalDateRef = useRef<HTMLDivElement>(null);
+
   // Close dropdowns on outside click
   useEffect(() => {
-    const handleClickOutside = () => setOpenStatusDropdownId(null);
+    const handleClickOutside = () => {
+      setOpenStatusDropdownId(null);
+      setPanelDateDropdownOpen(false);
+      setModalDateDropdownOpen(false);
+    };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
@@ -876,15 +898,106 @@ export default function TasksPage() {
                       <div className="w-24 text-sm text-muted-foreground flex items-center gap-2 shrink-0">
                         <Calendar className="w-4 h-4" /> Due Date
                       </div>
-                      <input
-                      type="date"
-                      value={selectedTask.due_date?.split('T')[0] || ''}
-                      onChange={(e) =>
-                      updateTaskInState(selectedTask.id, {
-                        due_date: e.target.value || undefined
-                      })
-                      }
-                      className="flex-1 bg-background border border-border rounded-md px-2 py-1 text-sm text-foreground focus:outline-none focus:border-primary" />
+                      <div className="flex-1 relative" ref={panelDateRef} onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => { setPanelDateDropdownOpen(!panelDateDropdownOpen); setModalDateDropdownOpen(false); }}
+                          className="w-full h-9 px-2 rounded-md border border-border text-sm text-left flex items-center justify-between focus:outline-none focus:border-primary"
+                          style={selectStyle}
+                        >
+                          <span className={!selectedTask.due_date ? 'text-muted-foreground' : ''}>
+                            {selectedTask.due_date ? new Date(selectedTask.due_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No due date'}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${panelDateDropdownOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        {panelDateDropdownOpen && (
+                          <div
+                            className="absolute z-[200] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
+                            style={dropdownStyle}
+                          >
+                            <div className="flex items-center justify-between mb-3">
+                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                                <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                              </button>
+                              <span className="text-sm font-semibold text-foreground">
+                                {panelCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                              </span>
+                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                                <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                              </button>
+                            </div>
+                            <div className="grid grid-cols-7 gap-0.5 mb-1">
+                              {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                              ))}
+                            </div>
+                            <div className="grid grid-cols-7 gap-0.5">
+                              {(() => {
+                                const year = panelCalendarDate.getFullYear();
+                                const month = panelCalendarDate.getMonth();
+                                const firstDay = new Date(year, month, 1).getDay();
+                                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                                const daysInPrevMonth = new Date(year, month, 0).getDate();
+                                const today = new Date();
+                                const currentVal = selectedTask.due_date?.split('T')[0] || '';
+                                const cells: React.ReactNode[] = [];
+                                for (let i = 0; i < firstDay; i++) {
+                                  const day = daysInPrevMonth - firstDay + i + 1;
+                                  cells.push(
+                                    <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month - 1, day))}>
+                                      {day}
+                                    </button>
+                                  );
+                                }
+                                for (let day = 1; day <= daysInMonth; day++) {
+                                  const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                  const isSelected = currentVal === dateStr;
+                                  const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                                  cells.push(
+                                    <button
+                                      key={`current-${day}`}
+                                      type="button"
+                                      onClick={() => { updateTaskInState(selectedTask.id, { due_date: dateStr }); setPanelDateDropdownOpen(false); }}
+                                      className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                                        isSelected ? 'bg-primary text-white' :
+                                        isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                                        'text-foreground hover:bg-muted/50'
+                                      }`}
+                                    >
+                                      {day}
+                                    </button>
+                                  );
+                                }
+                                const remaining = 42 - cells.length;
+                                for (let i = 1; i <= remaining; i++) {
+                                  cells.push(
+                                    <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month + 1, i))}>
+                                      {i}
+                                    </button>
+                                  );
+                                }
+                                return cells;
+                              })()}
+                            </div>
+                            <div className="mt-2 pt-2 border-t border-border flex justify-between">
+                              <button type="button" onClick={() => { updateTaskInState(selectedTask.id, { due_date: undefined }); setPanelDateDropdownOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const today = new Date();
+                                  const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                                  updateTaskInState(selectedTask.id, { due_date: dateStr });
+                                  setPanelCalendarDate(today);
+                                  setPanelDateDropdownOpen(false);
+                                }}
+                                className="text-xs text-primary font-medium hover:underline"
+                              >
+                                Today
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     
                     </div>
 
@@ -1211,7 +1324,112 @@ export default function TasksPage() {
               }))}
               defaultValue={defaultStatus} />
             
-            <Input label="Due Date" name="due_date" type="date" />
+            <div className="space-y-1.5" ref={modalDateRef} onClick={(e) => e.stopPropagation()}>
+              <label className="text-sm font-medium text-foreground">Due Date</label>
+              <input type="hidden" name="due_date" value={modalDueDate} />
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => { setModalDateDropdownOpen(!modalDateDropdownOpen); setPanelDateDropdownOpen(false); }}
+                  className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                  style={selectStyle}
+                >
+                  <div className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                    <span className={!modalDueDate ? 'text-muted-foreground' : ''}>
+                      {modalDueDate ? new Date(modalDueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Select due date'}
+                    </span>
+                  </div>
+                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${modalDateDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                {modalDateDropdownOpen && (
+                  <div
+                    className="absolute z-[100] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
+                    style={dropdownStyle}
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                        <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                      </button>
+                      <span className="text-sm font-semibold text-foreground">
+                        {modalCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                      </span>
+                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                        <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-7 gap-0.5 mb-1">
+                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                        <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-7 gap-0.5">
+                      {(() => {
+                        const year = modalCalendarDate.getFullYear();
+                        const month = modalCalendarDate.getMonth();
+                        const firstDay = new Date(year, month, 1).getDay();
+                        const daysInMonth = new Date(year, month + 1, 0).getDate();
+                        const daysInPrevMonth = new Date(year, month, 0).getDate();
+                        const today = new Date();
+                        const cells: React.ReactNode[] = [];
+                        for (let i = 0; i < firstDay; i++) {
+                          const day = daysInPrevMonth - firstDay + i + 1;
+                          cells.push(
+                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month - 1, day))}>
+                              {day}
+                            </button>
+                          );
+                        }
+                        for (let day = 1; day <= daysInMonth; day++) {
+                          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                          const isSelected = modalDueDate === dateStr;
+                          const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                          cells.push(
+                            <button
+                              key={`current-${day}`}
+                              type="button"
+                              onClick={() => { setModalDueDate(dateStr); setModalDateDropdownOpen(false); }}
+                              className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                                isSelected ? 'bg-primary text-white' :
+                                isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                                'text-foreground hover:bg-muted/50'
+                              }`}
+                            >
+                              {day}
+                            </button>
+                          );
+                        }
+                        const remaining = 42 - cells.length;
+                        for (let i = 1; i <= remaining; i++) {
+                          cells.push(
+                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month + 1, i))}>
+                              {i}
+                            </button>
+                          );
+                        }
+                        return cells;
+                      })()}
+                    </div>
+                    <div className="mt-2 pt-2 border-t border-border flex justify-between">
+                      <button type="button" onClick={() => { setModalDueDate(''); setModalDateDropdownOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const today = new Date();
+                          const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                          setModalDueDate(dateStr);
+                          setModalCalendarDate(today);
+                          setModalDateDropdownOpen(false);
+                        }}
+                        className="text-xs text-primary font-medium hover:underline"
+                      >
+                        Today
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
           <Textarea label="Description" name="description" rows={3} />
           <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">

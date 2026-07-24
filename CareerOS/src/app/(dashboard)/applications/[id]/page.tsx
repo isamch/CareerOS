@@ -31,6 +31,7 @@ import {
   Trash2, ChevronDown, Users, Activity,
   Globe, Mail, Linkedin, MapPin, Target, Phone, Briefcase, Link as LinkIcon
 } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 type TabType = 'overview' | 'company' | 'interviews' | 'activity';
 
@@ -49,20 +50,40 @@ interface InlineEditProps {
   options?: {label: string, value: string}[];
   placeholder?: string;
   prefixIcon?: React.ReactNode;
+  isDark?: boolean;
 }
-function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon }: InlineEditProps) {
+function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon, isDark = false }: InlineEditProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState(value);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState(() => {
+    if (value) { const d = new Date(value + 'T00:00:00'); return isNaN(d.getTime()) ? new Date() : d; }
+    return new Date();
+  });
   const inputRef = useRef<any>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isEditing && inputRef.current) {
+    if (isEditing && inputRef.current && type !== 'select') {
       inputRef.current.focus();
     }
+  }, [isEditing, type]);
+
+  useEffect(() => {
+    if (!isEditing) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsEditing(false);
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isEditing]);
 
   const handleSave = () => {
     setIsEditing(false);
+    setIsDropdownOpen(false);
     if (tempValue !== value) {
       onSave(tempValue);
     }
@@ -73,23 +94,56 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
     if (e.key === 'Escape') {
       setTempValue(value);
       setIsEditing(false);
+      setIsDropdownOpen(false);
     }
   };
+
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
 
   if (isEditing) {
     if (type === 'select' && options) {
       return (
-        <select
-          ref={inputRef}
-          value={tempValue}
-          onChange={e => setTempValue(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all"
-        >
-          <option value="" className="bg-card text-foreground">{placeholder || 'Select...'}</option>
-          {options.map(opt => <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>)}
-        </select>
+        <div ref={dropdownRef} className="relative w-full">
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="w-full h-8 px-2 text-sm border border-primary/50 rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all text-left flex items-center justify-between"
+            style={selectStyle}
+          >
+            <span className={!tempValue ? 'text-muted-foreground' : ''}>
+              {tempValue ? options.find(o => o.value === tempValue)?.label : (placeholder || 'Select...')}
+            </span>
+            <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {isDropdownOpen && (
+            <div
+              className="absolute z-[100] w-full mt-1 rounded-lg border border-border py-1 max-h-48 overflow-y-auto"
+              style={dropdownStyle}
+            >
+              <button
+                type="button"
+                onClick={() => { setTempValue(''); setIsDropdownOpen(false); setIsEditing(false); }}
+                className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+              >
+                {placeholder || 'Select...'}
+              </button>
+              {options.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => { setTempValue(opt.value); setIsDropdownOpen(false); if (tempValue !== opt.value) onSave(opt.value); setIsEditing(false); }}
+                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                >
+                  {opt.label}
+                  {tempValue === opt.value && <span className="text-xs text-primary">✓</span>}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       );
     }
     if (type === 'textarea') {
@@ -103,6 +157,114 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
           className="min-h-[120px] text-sm bg-background border-primary/50 focus:border-primary w-full text-foreground"
           placeholder={placeholder}
         />
+      );
+    }
+    if (type === 'date') {
+      return (
+        <div ref={dropdownRef} className="relative w-full">
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="w-full h-8 px-2 text-sm border border-primary/50 rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all text-left flex items-center justify-between"
+            style={selectStyle}
+          >
+            <div className="flex items-center gap-2">
+              <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className={!tempValue ? 'text-muted-foreground' : ''}>
+                {tempValue ? new Date(tempValue + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : (placeholder || 'Pick a date')}
+              </span>
+            </div>
+            <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {isDropdownOpen && (
+            <div
+              className="absolute z-[100] w-[264px] mt-1 rounded-lg border border-border shadow-xl p-2.5"
+              style={dropdownStyle}
+            >
+              <div className="flex items-center justify-between mb-2">
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                  <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                </button>
+                <span className="text-xs font-semibold text-foreground">
+                  {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                </span>
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                  <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                </button>
+              </div>
+              <div className="grid grid-cols-7 gap-0.5 mb-1">
+                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                  <div key={d} className="text-[9px] font-semibold text-muted-foreground text-center py-0.5">{d}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-0.5">
+                {(() => {
+                  const year = calendarDate.getFullYear();
+                  const month = calendarDate.getMonth();
+                  const firstDay = new Date(year, month, 1).getDay();
+                  const daysInMonth = new Date(year, month + 1, 0).getDate();
+                  const daysInPrevMonth = new Date(year, month, 0).getDate();
+                  const today = new Date();
+                  const cells: React.ReactNode[] = [];
+                  for (let i = 0; i < firstDay; i++) {
+                    const day = daysInPrevMonth - firstDay + i + 1;
+                    cells.push(
+                      <button key={`prev-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month - 1, day))}>
+                        {day}
+                      </button>
+                    );
+                  }
+                  for (let day = 1; day <= daysInMonth; day++) {
+                    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const isSelected = tempValue === dateStr;
+                    const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                    cells.push(
+                      <button
+                        key={`current-${day}`}
+                        type="button"
+                        onClick={() => { setTempValue(dateStr); setIsDropdownOpen(false); setIsEditing(false); if (tempValue !== dateStr) onSave(dateStr); }}
+                        className={`w-7 h-7 text-[10px] rounded transition-colors flex items-center justify-center font-medium ${
+                          isSelected ? 'bg-primary text-white' :
+                          isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                          'text-foreground hover:bg-muted/50'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  }
+                  const remaining = 42 - cells.length;
+                  for (let i = 1; i <= remaining; i++) {
+                    cells.push(
+                      <button key={`next-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month + 1, i))}>
+                        {i}
+                      </button>
+                    );
+                  }
+                  return cells;
+                })()}
+              </div>
+              <div className="mt-1.5 pt-1.5 border-t border-border flex justify-between">
+                <button type="button" onClick={() => { setTempValue(''); setIsDropdownOpen(false); setIsEditing(false); if (tempValue !== '') onSave(''); }} className="text-[10px] text-muted-foreground hover:text-foreground">Clear</button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const today = new Date();
+                    const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                    setTempValue(dateStr);
+                    setCalendarDate(today);
+                    setIsDropdownOpen(false);
+                    setIsEditing(false);
+                    if (tempValue !== dateStr) onSave(dateStr);
+                  }}
+                  className="text-[10px] text-primary font-medium hover:underline"
+                >
+                  Today
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       );
     }
     return (
@@ -143,6 +305,9 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
 export default function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
   
   const [app, setApp] = useState<Application | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -173,6 +338,17 @@ export default function ApplicationDetailPage() {
   const [isAddingStage, setIsAddingStage] = useState(false);
   const [newStage, setNewStage] = useState<Partial<AppEvent>>({ type: EventType.INTERVIEW });
 
+  // Custom Dropdown States
+  const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
+  const companyDropdownRef = useRef<HTMLDivElement>(null);
+  const [isContactMethodDropdownOpen, setIsContactMethodDropdownOpen] = useState<string | null>(null);
+  const contactMethodDropdownRef = useRef<HTMLDivElement>(null);
+  const [isStageTypeDropdownOpen, setIsStageTypeDropdownOpen] = useState(false);
+  const stageTypeDropdownRef = useRef<HTMLDivElement>(null);
+  const [isStageDateDropdownOpen, setIsStageDateDropdownOpen] = useState(false);
+  const stageDateDropdownRef = useRef<HTMLDivElement>(null);
+  const [stageCalendarDate, setStageCalendarDate] = useState(new Date());
+
   useEffect(() => {
     const foundApp = mockApplications.find((a) => a.id === id);
     if (foundApp) {
@@ -183,6 +359,26 @@ export default function ApplicationDetailPage() {
     const events = mockEvents.filter(e => e.application_id === id).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     setAppEvents(events);
   }, [id]);
+
+  // Click outside handlers for custom dropdowns
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyDropdownRef.current && !companyDropdownRef.current.contains(e.target as Node)) {
+        setIsCompanyDropdownOpen(false);
+      }
+      if (contactMethodDropdownRef.current && !contactMethodDropdownRef.current.contains(e.target as Node)) {
+        setIsContactMethodDropdownOpen(null);
+      }
+      if (stageTypeDropdownRef.current && !stageTypeDropdownRef.current.contains(e.target as Node)) {
+        setIsStageTypeDropdownOpen(false);
+      }
+      if (stageDateDropdownRef.current && !stageDateDropdownRef.current.contains(e.target as Node)) {
+        setIsStageDateDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   if (!app) {
     return (
@@ -345,7 +541,7 @@ export default function ApplicationDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm relative overflow-visible z-[100]">
+        <div className="bg-card border border-border rounded-xl px-4 sm:px-6 pt-4 sm:pt-6 pb-12 shadow-sm relative overflow-visible z-[50]">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-30">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 shadow-inner border border-primary/20">
@@ -423,7 +619,7 @@ export default function ApplicationDetailPage() {
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-[400px]">
+        <div className="min-h-[400px] relative z-[90]">
           <AnimatePresence mode="wait">
             <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
               
@@ -431,32 +627,32 @@ export default function ApplicationDetailPage() {
               {activeTab === 'overview' && (
                 <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
                   <div className="xl:col-span-2 space-y-4">
-                    <Card padding="md">
+                    <Card padding="none" className="p-5">
                       <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><FileText className="w-4 h-4 text-muted-foreground" /> Core Information</h3>
+                        <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-muted-foreground" /> Core Information</h3>
                       </div>
 
-                      <div className="space-y-4">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6">
                           <div className="flex flex-col">
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Applied Date</p>
-                            <div className="mt-1"><InlineEdit type="date" value={app.applied_at.split('T')[0]} onSave={(val) => handleUpdateApp({ applied_at: new Date(val).toISOString() })} prefixIcon={<Calendar className="w-3.5 h-3.5 text-primary" />} /></div>
+                            <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Applied Date</p>
+                            <InlineEdit type="date" value={app.applied_at.split('T')[0]} onSave={(val) => handleUpdateApp({ applied_at: new Date(val).toISOString() })} prefixIcon={<Calendar className="w-3.5 h-3.5 text-primary" />} isDark={isDark} />
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Work Model</p>
-                            <div className="mt-1"><InlineEdit type="select" options={[{label:'Remote', value:'Remote'},{label:'Hybrid', value:'Hybrid'},{label:'On-site', value:'On-site'}]} value={app.work_model || ''} placeholder="Set work model" onSave={(val) => handleUpdateApp({ work_model: val })} prefixIcon={<Briefcase className="w-3.5 h-3.5 text-primary" />} /></div>
+                            <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Work Model</p>
+                            <InlineEdit type="select" options={[{label:'Remote', value:'Remote'},{label:'Hybrid', value:'Hybrid'},{label:'On-site', value:'On-site'}]} value={app.work_model || ''} placeholder="Set work model" onSave={(val) => handleUpdateApp({ work_model: val })} prefixIcon={<Briefcase className="w-3.5 h-3.5 text-primary" />} isDark={isDark} />
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Salary Range</p>
-                            <div className="mt-1"><InlineEdit value={app.salary_range || ''} placeholder="e.g. $100k - $120k" onSave={(val) => handleUpdateApp({ salary_range: val })} prefixIcon={<DollarSign className="w-3.5 h-3.5 text-primary" />} /></div>
+                            <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Salary Range</p>
+                            <InlineEdit value={app.salary_range || ''} placeholder="e.g. $100k - $120k" onSave={(val) => handleUpdateApp({ salary_range: val })} prefixIcon={<DollarSign className="w-3.5 h-3.5 text-primary" />} />
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase mb-0.5">Source Link</p>
-                            <div className="mt-1"><InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-3.5 h-3.5 text-primary" />} /></div>
+                            <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Source Link</p>
+                            <InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-3.5 h-3.5 text-primary" />} />
                           </div>
                         </div>
                         <div className="pt-3 border-t border-border">
-                          <p className="text-[10px] font-bold text-muted-foreground uppercase mb-1.5">Job Description</p>
+                          <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1.5">Job Description</p>
                           <div className="bg-muted/10 p-3 rounded-lg text-foreground/90">
                             <InlineEdit type="textarea" value={app.job_description || ''} placeholder="Paste the full job description here..." onSave={(val) => handleUpdateApp({ job_description: val })} />
                           </div>
@@ -465,16 +661,16 @@ export default function ApplicationDetailPage() {
                     </Card>
                   </div>
                   
-                  <div className="space-y-6">
-                    <Card padding="sm" className="bg-primary/5 border-primary/20">
+                  <div className="space-y-3">
+                    <Card padding="none" className="bg-primary/5 border-primary/20 p-4">
                       <div className="flex items-center gap-3">
-                        <Clock className="w-5 h-5 text-primary opacity-80" />
-                        <div><p className="text-[10px] font-bold text-primary uppercase">Last Updated</p><p className="text-xs font-medium">{formatRelativeDate(app.updated_at)}</p></div>
+                        <Clock className="w-4 h-4 text-primary opacity-80" />
+                        <div><p className="text-[11px] font-bold text-primary uppercase leading-tight">Last Updated</p><p className="text-xs font-medium text-foreground/80 leading-tight mt-1">{formatRelativeDate(app.updated_at)}</p></div>
                       </div>
                     </Card>
-                    <Card padding="md" className="space-y-2 border-dashed">
-                      <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
-                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
+                    <Card padding="none" className="border-dashed p-4">
+                      <h3 className="text-[11px] font-bold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
+                      <Button variant="outline" size="sm" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
                     </Card>
                   </div>
                 </div>
@@ -484,8 +680,8 @@ export default function ApplicationDetailPage() {
               {activeTab === 'company' && (
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                   <div className="space-y-4">
-                    <Card padding="md">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 mb-3 gap-4">
+                    <Card padding="none" className="p-5">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 mb-4 gap-4">
                         <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Link</h3>
                         <div className="flex gap-2">
                           {app.company && (
@@ -504,11 +700,53 @@ export default function ApplicationDetailPage() {
                             {!isFastAddingCompany ? (
                               <>
                                 <h4 className="text-sm font-semibold mb-2">Select Existing Company</h4>
-                                <div className="flex gap-2">
-                                  <select className="flex-1 h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={selectedCompanyId} onChange={(e)=>setSelectedCompanyId(e.target.value)}>
-                                    <option value="" className="bg-card text-foreground">Choose a company...</option>
-                                    {mockCompanies.map(c => <option key={c.id} value={c.id} className="bg-card text-foreground">{c.name}</option>)}
-                                  </select>
+                                <div className="flex gap-2 items-center">
+                                  <div className="flex-1 relative" ref={companyDropdownRef}>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsCompanyDropdownOpen(!isCompanyDropdownOpen);
+                                        setIsContactMethodDropdownOpen(null);
+                                        setIsStageTypeDropdownOpen(false);
+                                      }}
+                                      className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary"
+                                      style={selectStyle}
+                                    >
+                                      <span className={!selectedCompanyId ? 'text-muted-foreground' : ''}>
+                                        {selectedCompanyId ? mockCompanies.find(c => c.id === selectedCompanyId)?.name || 'Choose a company...' : 'Choose a company...'}
+                                      </span>
+                                      <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCompanyDropdownOpen ? 'rotate-180' : ''}`} />
+                                    </button>
+                                    {isCompanyDropdownOpen && (
+                                      <div
+                                        className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl max-h-60 overflow-y-auto py-1"
+                                        style={dropdownStyle}
+                                      >
+                                        <button
+                                          type="button"
+                                          onClick={() => { setSelectedCompanyId(''); setIsCompanyDropdownOpen(false); }}
+                                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                                        >
+                                          Choose a company...
+                                        </button>
+                                        {mockCompanies.map(c => (
+                                          <button
+                                            key={c.id}
+                                            type="button"
+                                            onClick={() => { setSelectedCompanyId(c.id); setIsCompanyDropdownOpen(false); }}
+                                            className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                            style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                          >
+                                            <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
+                                              {c.name.charAt(0)}
+                                            </div>
+                                            {c.name}
+                                            {selectedCompanyId === c.id && <span className="ml-auto text-xs text-primary">✓</span>}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
                                   <Button onClick={handleLinkCompany}>Link</Button>
                                 </div>
                                 <div className="mt-4 text-xs text-muted-foreground flex items-center gap-3">
@@ -555,8 +793,8 @@ export default function ApplicationDetailPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <Card padding="md">
-                      <div className="flex items-center justify-between border-b border-border pb-3 mb-3">
+                    <Card padding="none" className="p-5">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
                         <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> People reached out to</h3>
                         <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
                       </div>
@@ -574,20 +812,47 @@ export default function ApplicationDetailPage() {
                             <div className="space-y-3 pt-2">
                                <p className="text-xs font-medium text-muted-foreground">Contact Methods</p>
                                {newContactMethods.map((m) => (
-                                  <div key={m.id} className="flex gap-2 items-center">
-                                     <select className="w-[140px] h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={m.type} onChange={(e)=>updateContactMethod(m.id, {type: e.target.value})}>
-                                       <option value="LinkedIn" className="bg-card text-foreground">LinkedIn</option>
-                                       <option value="Email" className="bg-card text-foreground">Email</option>
-                                       <option value="WhatsApp" className="bg-card text-foreground">WhatsApp</option>
-                                       <option value="Phone" className="bg-card text-foreground">Phone</option>
-                                       <option value="Other" className="bg-card text-foreground">Other</option>
-                                     </select>
-                                     <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
-                                     {newContactMethods.length > 1 && (
-                                       <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
-                                     )}
-                                  </div>
-                               ))}
+                                   <div key={m.id} className="flex gap-2 items-center">
+                                      <div className="relative w-[140px]" ref={contactMethodDropdownRef}>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setIsContactMethodDropdownOpen(isContactMethodDropdownOpen === m.id ? null : m.id);
+                                            setIsCompanyDropdownOpen(false);
+                                            setIsStageTypeDropdownOpen(false);
+                                          }}
+                                          className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary"
+                                          style={selectStyle}
+                                        >
+                                          <span>{m.type}</span>
+                                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isContactMethodDropdownOpen === m.id ? 'rotate-180' : ''}`} />
+                                        </button>
+                                        {isContactMethodDropdownOpen === m.id && (
+                                          <div
+                                            className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1"
+                                            style={dropdownStyle}
+                                          >
+                                            {['LinkedIn', 'Email', 'WhatsApp', 'Phone', 'Other'].map(type => (
+                                              <button
+                                                key={type}
+                                                type="button"
+                                                onClick={() => { updateContactMethod(m.id, { type }); setIsContactMethodDropdownOpen(null); }}
+                                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                                                style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                              >
+                                                {type}
+                                                {m.type === type && <span className="text-xs text-primary">✓</span>}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                      <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
+                                      {newContactMethods.length > 1 && (
+                                        <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
+                                      )}
+                                   </div>
+                                ))}
                                <button onClick={addContactMethodField} className="text-xs text-primary font-medium hover:underline flex items-center gap-1"><Plus className="w-3 h-3"/> Add another method</button>
                             </div>
                             <div className="pt-4 border-t border-border flex justify-end gap-2">
@@ -641,7 +906,7 @@ export default function ApplicationDetailPage() {
               {/* INTERVIEWS & LOGS TAB */}
               {activeTab === 'interviews' && (
                 <div className="space-y-6">
-                     <Card padding="lg">
+                     <Card padding="none" className="p-6">
                       <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Pipeline Logs & Stages</h3>
                         <Button size="sm" icon={<Plus className="w-4 h-4"/>} onClick={() => setIsAddingStage(!isAddingStage)}>{isAddingStage ? 'Cancel' : 'Log Stage'}</Button>
@@ -651,13 +916,161 @@ export default function ApplicationDetailPage() {
                          <div className="mb-8 p-5 bg-card border border-border rounded-xl shadow-md space-y-4">
                            <h4 className="font-semibold text-sm">Record new stage</h4>
                            <div className="grid grid-cols-2 gap-4">
-                             <Input type="date" value={newStage.date||''} onChange={(e)=>setNewStage({...newStage, date: e.target.value})} className="bg-background" />
-                             <select className="flex-1 h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={newStage.type} onChange={(e)=>setNewStage({...newStage, type: e.target.value as any})}>
-                               <option value={EventType.INTERVIEW} className="bg-card text-foreground">Interview</option>
-                               <option value={EventType.TASK} className="bg-card text-foreground">Assessment / Task</option>
-                               <option value={EventType.DEADLINE} className="bg-card text-foreground">Deadline</option>
-                             </select>
-                           </div>
+                              <div className="relative" ref={stageDateDropdownRef}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsStageDateDropdownOpen(!isStageDateDropdownOpen);
+                                    setIsStageTypeDropdownOpen(false);
+                                    setIsCompanyDropdownOpen(false);
+                                    setIsContactMethodDropdownOpen(null);
+                                  }}
+                                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary"
+                                  style={selectStyle}
+                                >
+                                  <div className="flex items-center gap-2">
+                                    <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                                    <span>{newStage.date ? new Date(newStage.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Select date'}</span>
+                                  </div>
+                                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isStageDateDropdownOpen ? 'rotate-180' : ''}`} />
+                                </button>
+                                {isStageDateDropdownOpen && (
+                                  <div
+                                    className="absolute z-[100] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
+                                    style={dropdownStyle}
+                                  >
+                                    {/* Month Navigation */}
+                                    <div className="flex items-center justify-between mb-3">
+                                      <button
+                                        type="button"
+                                        onClick={() => setStageCalendarDate(new Date(stageCalendarDate.getFullYear(), stageCalendarDate.getMonth() - 1, 1))}
+                                        className="p-1 rounded hover:bg-muted transition-colors"
+                                      >
+                                        <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                                      </button>
+                                      <span className="text-sm font-semibold text-foreground">
+                                        {stageCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setStageCalendarDate(new Date(stageCalendarDate.getFullYear(), stageCalendarDate.getMonth() + 1, 1))}
+                                        className="p-1 rounded hover:bg-muted transition-colors"
+                                      >
+                                        <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                                      </button>
+                                    </div>
+                                    {/* Day Headers */}
+                                    <div className="grid grid-cols-7 gap-0.5 mb-1">
+                                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                        <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                                      ))}
+                                    </div>
+                                    {/* Calendar Grid */}
+                                    <div className="grid grid-cols-7 gap-0.5">
+                                      {(() => {
+                                        const year = stageCalendarDate.getFullYear();
+                                        const month = stageCalendarDate.getMonth();
+                                        const firstDay = new Date(year, month, 1).getDay();
+                                        const daysInMonth = new Date(year, month + 1, 0).getDate();
+                                        const daysInPrevMonth = new Date(year, month, 0).getDate();
+                                        const today = new Date();
+                                        const cells: React.ReactNode[] = [];
+                                        for (let i = 0; i < firstDay; i++) {
+                                          const day = daysInPrevMonth - firstDay + i + 1;
+                                          cells.push(
+                                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setStageCalendarDate(d); }}>
+                                              {day}
+                                            </button>
+                                          );
+                                        }
+                                        for (let day = 1; day <= daysInMonth; day++) {
+                                          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                          const isSelected = newStage.date === dateStr;
+                                          const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                                          cells.push(
+                                            <button
+                                              key={`current-${day}`}
+                                              type="button"
+                                              onClick={() => { setNewStage({...newStage, date: dateStr}); setIsStageDateDropdownOpen(false); }}
+                                              className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                                                isSelected ? 'bg-primary text-white' :
+                                                isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                                                'text-foreground hover:bg-muted/50'
+                                              }`}
+                                            >
+                                              {day}
+                                            </button>
+                                          );
+                                        }
+                                        const remaining = 42 - cells.length;
+                                        for (let i = 1; i <= remaining; i++) {
+                                          cells.push(
+                                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setStageCalendarDate(d); }}>
+                                              {i}
+                                            </button>
+                                          );
+                                        }
+                                        return cells;
+                                      })()}
+                                    </div>
+                                    {/* Today Button */}
+                                    <div className="mt-2 pt-2 border-t border-border flex justify-center">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const today = new Date();
+                                          const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                                          setNewStage({...newStage, date: dateStr});
+                                          setStageCalendarDate(today);
+                                          setIsStageDateDropdownOpen(false);
+                                        }}
+                                        className="text-xs text-primary font-medium hover:underline"
+                                      >
+                                        Today
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              <div className="relative flex-1" ref={stageTypeDropdownRef}>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsStageTypeDropdownOpen(!isStageTypeDropdownOpen);
+                                    setIsCompanyDropdownOpen(false);
+                                    setIsContactMethodDropdownOpen(null);
+                                  }}
+                                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary"
+                                  style={selectStyle}
+                                >
+                                  <span>{newStage.type === EventType.INTERVIEW ? 'Interview' : newStage.type === EventType.TASK ? 'Assessment / Task' : newStage.type === EventType.DEADLINE ? 'Deadline' : 'Select type...'}</span>
+                                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isStageTypeDropdownOpen ? 'rotate-180' : ''}`} />
+                                </button>
+                                {isStageTypeDropdownOpen && (
+                                  <div
+                                    className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1"
+                                    style={dropdownStyle}
+                                  >
+                                    {[
+                                      { value: EventType.INTERVIEW, label: 'Interview' },
+                                      { value: EventType.TASK, label: 'Assessment / Task' },
+                                      { value: EventType.DEADLINE, label: 'Deadline' }
+                                    ].map(opt => (
+                                      <button
+                                        key={opt.value}
+                                        type="button"
+                                        onClick={() => { setNewStage({...newStage, type: opt.value as any}); setIsStageTypeDropdownOpen(false); }}
+                                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                                        style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                      >
+                                        {opt.label}
+                                        {newStage.type === opt.value && <span className="text-xs text-primary">✓</span>}
+                                      </button>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
                            <Input placeholder="Title (e.g. HR Screening, System Design Round)" value={newStage.title||''} onChange={(e)=>setNewStage({...newStage, title: e.target.value})} className="bg-background" />
                            <Textarea className="min-h-[80px] bg-background text-foreground" placeholder="Notes, questions asked, performance..." value={newStage.description||''} onChange={(e)=>setNewStage({...newStage, description: e.target.value})} />
                            <div className="flex justify-end pt-2 border-t border-border mt-2">
@@ -700,7 +1113,7 @@ export default function ApplicationDetailPage() {
               {/* ACTIVITY TAB */}
               {activeTab === 'activity' && (
                 <div className="space-y-6">
-                  <Card padding="lg" className="border-border/50 shadow-sm">
+                  <Card padding="none" className="p-6 border-border/50 shadow-sm">
                     <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity</h3>
 
                     <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">

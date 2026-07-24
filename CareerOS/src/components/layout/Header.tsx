@@ -69,7 +69,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
     router.push('/login');
   };
   return (
-    <header className="sticky top-0 z-30 flex h-10 w-full items-center justify-between border-b border-border bg-background/80 px-2.5 backdrop-blur-md sm:px-3 lg:px-4">
+    <header className="sticky top-0 z-[200] flex h-10 w-full items-center justify-between border-b border-border bg-background/80 px-2.5 backdrop-blur-md sm:px-3 lg:px-4">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}

@@ -13,9 +13,9 @@ export function Card({
 }: CardProps) {
   const paddings = {
     none: '',
-    sm: 'p-1.5',
-    md: 'p-2.5',
-    lg: 'p-4'
+    sm: 'p-3',
+    md: 'p-4',
+    lg: 'p-5'
   };
   return (
     <div

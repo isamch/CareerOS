@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Target,
@@ -12,7 +12,8 @@ import {
   ChevronDown,
   ChevronUp,
   Minus,
-  Plus as PlusIcon
+  Plus as PlusIcon,
+  Calendar
 } from
   'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -26,6 +27,7 @@ import { Select } from '@/components/ui/Select';
 import { mockGoals } from '@/lib/mockData';
 import { Goal, GoalStatus } from '@/lib/types';
 import { formatDate, generateId } from '@/lib/utils';
+import { useTheme } from '@/contexts/ThemeContext';
 // Custom Circular Progress Component
 const CircularProgress = ({
   progress,
@@ -67,6 +69,24 @@ const CircularProgress = ({
 
 };
 export default function GoalsPage() {
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
+  const [isDeadlineDropdownOpen, setIsDeadlineDropdownOpen] = useState(false);
+  const [deadlineCalendarDate, setDeadlineCalendarDate] = useState(new Date());
+  const [deadlineDate, setDeadlineDate] = useState('');
+  const deadlineDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (deadlineDropdownRef.current && !deadlineDropdownRef.current.contains(e.target as Node)) {
+        setIsDeadlineDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const [goals, setGoals] = useState<Goal[]>(mockGoals);
   const [activeFilter, setActiveFilter] = useState<'ALL' | GoalStatus>('ALL');
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
@@ -241,6 +261,8 @@ export default function GoalsPage() {
         <Button
           onClick={() => {
             setEditingGoal(null);
+            setDeadlineDate('');
+            setDeadlineCalendarDate(new Date());
             setIsModalOpen(true);
           }}
           icon={<Plus className="w-3.5 h-3.5" />}
@@ -443,6 +465,7 @@ export default function GoalsPage() {
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setEditingGoal(goal);
+                                    setDeadlineDate(goal.deadline?.split('T')[0] || '');
                                     setIsModalOpen(true);
                                   }}>
                                   <Edit2 className="w-3.5 h-3.5" />
@@ -512,6 +535,8 @@ export default function GoalsPage() {
             <Button
               onClick={() => {
                 setEditingGoal(null);
+                setDeadlineDate('');
+                setDeadlineCalendarDate(new Date());
                 setIsModalOpen(true);
               }}>
 
@@ -578,11 +603,112 @@ export default function GoalsPage() {
             }
             defaultValue={editingGoal?.linked_to || ''} />
 
-          <Input
-            label="Deadline (Optional)"
-            name="deadline"
-            type="date"
-            defaultValue={editingGoal?.deadline?.split('T')[0]} />
+          <input type="hidden" name="deadline" value={deadlineDate} />
+          <div className="space-y-1.5" ref={deadlineDropdownRef}>
+            <label className="text-sm font-medium text-foreground">Deadline (Optional)</label>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsDeadlineDropdownOpen(!isDeadlineDropdownOpen)}
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                style={selectStyle}
+              >
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className={!deadlineDate ? 'text-muted-foreground' : ''}>
+                    {deadlineDate ? new Date(deadlineDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Set deadline'}
+                  </span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isDeadlineDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isDeadlineDropdownOpen && (
+                <div
+                  className="absolute z-[100] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
+                  style={dropdownStyle}
+                >
+                  <div className="flex items-center justify-between mb-3">
+                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                      <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                    </button>
+                    <span className="text-sm font-semibold text-foreground">
+                      {deadlineCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </span>
+                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                      <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-7 gap-0.5 mb-1">
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                      <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-0.5">
+                    {(() => {
+                      const year = deadlineCalendarDate.getFullYear();
+                      const month = deadlineCalendarDate.getMonth();
+                      const firstDay = new Date(year, month, 1).getDay();
+                      const daysInMonth = new Date(year, month + 1, 0).getDate();
+                      const daysInPrevMonth = new Date(year, month, 0).getDate();
+                      const today = new Date();
+                      const cells: React.ReactNode[] = [];
+                      for (let i = 0; i < firstDay; i++) {
+                        const day = daysInPrevMonth - firstDay + i + 1;
+                        cells.push(
+                          <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month - 1, day))}>
+                            {day}
+                          </button>
+                        );
+                      }
+                      for (let day = 1; day <= daysInMonth; day++) {
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        const isSelected = deadlineDate === dateStr;
+                        const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                        cells.push(
+                          <button
+                            key={`current-${day}`}
+                            type="button"
+                            onClick={() => { setDeadlineDate(dateStr); setIsDeadlineDropdownOpen(false); }}
+                            className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                              isSelected ? 'bg-primary text-white' :
+                              isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                              'text-foreground hover:bg-muted/50'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      }
+                      const remaining = 42 - cells.length;
+                      for (let i = 1; i <= remaining; i++) {
+                        cells.push(
+                          <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month + 1, i))}>
+                            {i}
+                          </button>
+                        );
+                      }
+                      return cells;
+                    })()}
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-border flex justify-between">
+                    <button type="button" onClick={() => { setDeadlineDate(''); setIsDeadlineDropdownOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const today = new Date();
+                        const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                        setDeadlineDate(dateStr);
+                        setDeadlineCalendarDate(today);
+                        setIsDeadlineDropdownOpen(false);
+                      }}
+                      className="text-xs text-primary font-medium hover:underline"
+                    >
+                      Today
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           {editingGoal &&
             <Select
