@@ -37,9 +37,12 @@ export default function NewApplicationPage() {
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isWorkModelDropdownOpen, setIsWorkModelDropdownOpen] = useState(false);
+  const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
+  const [dateCalendarDate, setDateCalendarDate] = useState(new Date());
   const companyDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
   const workModelDropdownRef = useRef<HTMLDivElement>(null);
+  const dateDropdownRef = useRef<HTMLDivElement>(null);
   
   // Base Form Data
   const [position, setPosition] = useState('');
@@ -67,6 +70,9 @@ export default function NewApplicationPage() {
       }
       if (workModelDropdownRef.current && !workModelDropdownRef.current.contains(e.target as Node)) {
         setIsWorkModelDropdownOpen(false);
+      }
+      if (dateDropdownRef.current && !dateDropdownRef.current.contains(e.target as Node)) {
+        setIsDateDropdownOpen(false);
       }
     };
     document.addEventListener('click', handleClickOutside);
@@ -458,15 +464,134 @@ export default function NewApplicationPage() {
                         />
                       </div>
 
-                      <div className="col-span-1 space-y-1.5 relative z-10">
+                      <div className="col-span-1 space-y-1.5 relative z-10" ref={dateDropdownRef}>
                         <label className="text-sm font-medium text-foreground">Date Applied</label>
-                        <Input
-                          type="date"
-                          icon={Calendar}
-                          value={appliedDate}
-                          onChange={e => setAppliedDate(e.target.value)}
-                          style={{ colorScheme: 'dark' }}
-                        />
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsDateDropdownOpen(!isDateDropdownOpen);
+                              setIsCompanyDropdownOpen(false);
+                              setIsStatusDropdownOpen(false);
+                              setIsWorkModelDropdownOpen(false);
+                            }}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <div className="flex items-center gap-2">
+                              <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                              <span>{appliedDate ? new Date(appliedDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Select date'}</span>
+                            </div>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isDateDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isDateDropdownOpen && (
+                            <div
+                              className="absolute z-[100] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
+                              style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                            >
+                              {/* Month Navigation */}
+                              <div className="flex items-center justify-between mb-3">
+                                <button
+                                  type="button"
+                                  onClick={() => setDateCalendarDate(new Date(dateCalendarDate.getFullYear(), dateCalendarDate.getMonth() - 1, 1))}
+                                  className="p-1 rounded hover:bg-muted transition-colors"
+                                >
+                                  <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                                </button>
+                                <span className="text-sm font-semibold text-foreground">
+                                  {dateCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => setDateCalendarDate(new Date(dateCalendarDate.getFullYear(), dateCalendarDate.getMonth() + 1, 1))}
+                                  className="p-1 rounded hover:bg-muted transition-colors"
+                                >
+                                  <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                                </button>
+                              </div>
+
+                              {/* Day Headers */}
+                              <div className="grid grid-cols-7 gap-0.5 mb-1">
+                                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                                  <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                                ))}
+                              </div>
+
+                              {/* Calendar Grid */}
+                              <div className="grid grid-cols-7 gap-0.5">
+                                {(() => {
+                                  const year = dateCalendarDate.getFullYear();
+                                  const month = dateCalendarDate.getMonth();
+                                  const firstDay = new Date(year, month, 1).getDay();
+                                  const daysInMonth = new Date(year, month + 1, 0).getDate();
+                                  const daysInPrevMonth = new Date(year, month, 0).getDate();
+                                  const today = new Date();
+                                  const cells: React.ReactNode[] = [];
+
+                                  // Previous month days
+                                  for (let i = 0; i < firstDay; i++) {
+                                    const day = daysInPrevMonth - firstDay + i + 1;
+                                    cells.push(
+                                      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setDateCalendarDate(d); }}>
+                                        {day}
+                                      </button>
+                                    );
+                                  }
+
+                                  // Current month days
+                                  for (let day = 1; day <= daysInMonth; day++) {
+                                    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                                    const isSelected = appliedDate === dateStr;
+                                    const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                                    cells.push(
+                                      <button
+                                        key={`current-${day}`}
+                                        type="button"
+                                        onClick={() => { setAppliedDate(dateStr); setIsDateDropdownOpen(false); }}
+                                        className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                                          isSelected ? 'bg-primary text-white' :
+                                          isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                                          'text-foreground hover:bg-muted/50'
+                                        }`}
+                                      >
+                                        {day}
+                                      </button>
+                                    );
+                                  }
+
+                                  // Next month days
+                                  const remaining = 42 - cells.length;
+                                  for (let i = 1; i <= remaining; i++) {
+                                    cells.push(
+                                      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setDateCalendarDate(d); }}>
+                                        {i}
+                                      </button>
+                                    );
+                                  }
+
+                                  return cells;
+                                })()}
+                              </div>
+
+                              {/* Today Button */}
+                              <div className="mt-2 pt-2 border-t border-border flex justify-center">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const today = new Date();
+                                    const tz = today.getTimezoneOffset() * 60000;
+                                    setAppliedDate(new Date(today.getTime() - tz).toISOString().split('T')[0]);
+                                    setIsDateDropdownOpen(false);
+                                  }}
+                                  className="text-xs text-primary hover:underline font-medium"
+                                >
+                                  Today
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </Card>
 
