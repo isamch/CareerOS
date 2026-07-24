@@ -1,19 +1,19 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
-import { Select } from '@/components/ui/Select';
-import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe, ChevronDown, FileText } from 'lucide-react';
 import { ApplicationStatus, Company } from '@/lib/types';
 import { mockCompanies, currentUser } from '@/lib/mockData';
 import { generateId, getInitials } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/Badge';
+import { useTheme } from '@/contexts/ThemeContext';
 
 const STATUS_CONFIG = {
   [ApplicationStatus.APPLIED]: { color: 'bg-blue-500', label: 'Applied' },
@@ -28,8 +28,18 @@ const WORK_MODELS = ['Remote', 'Hybrid', 'On-site'];
 
 export default function NewApplicationPage() {
   const router = useRouter();
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
   const [companies] = useState<Company[]>(mockCompanies);
   const [activeTab, setActiveTab] = useState<'core' | 'details' | 'context'>('core');
+  
+  // Dropdown states
+  const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+  const [isWorkModelDropdownOpen, setIsWorkModelDropdownOpen] = useState(false);
+  const companyDropdownRef = useRef<HTMLDivElement>(null);
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
+  const workModelDropdownRef = useRef<HTMLDivElement>(null);
   
   // Base Form Data
   const [position, setPosition] = useState('');
@@ -46,6 +56,22 @@ export default function NewApplicationPage() {
 
   // New Company Data
   const [newCompanyData, setNewCompanyData] = useState({ name: '', location: '', website: '' });
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (companyDropdownRef.current && !companyDropdownRef.current.contains(e.target as Node)) {
+        setIsCompanyDropdownOpen(false);
+      }
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+        setIsStatusDropdownOpen(false);
+      }
+      if (workModelDropdownRef.current && !workModelDropdownRef.current.contains(e.target as Node)) {
+        setIsWorkModelDropdownOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,7 +185,7 @@ export default function NewApplicationPage() {
                 {/* TAB 1: Core Information */}
                 {activeTab === 'core' && (
                   <div className="space-y-6">
-                    <Card padding="lg" className="border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible">
+                    <Card padding="lg" className={`border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible ${(isCompanyDropdownOpen || isStatusDropdownOpen) ? 'z-[90]' : ''}`}>
                       <div className="col-span-1 md:col-span-2 space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Position Title *</label>
                         <Input
@@ -171,32 +197,130 @@ export default function NewApplicationPage() {
                         />
                       </div>
 
-                      <div className="space-y-1.5 z-10">
+                      <div className="space-y-1.5 z-10" ref={companyDropdownRef}>
                         <label className="text-sm font-medium text-foreground">Company *</label>
-                        <Select
-                          icon={Building2}
-                          value={companyId}
-                          onChange={(e) => setCompanyId(e.target.value)}
-                          required
-                          options={[
-                            { value: '', label: 'Select Company', disabled: true },
-                            ...companies.map(c => ({ value: c.id, label: c.name })),
-                            { value: 'unknown', label: 'Unknown Company' },
-                            { value: 'new', label: '+ Fast Add New Company' }
-                          ]}
-                        />
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCompanyDropdownOpen(!isCompanyDropdownOpen);
+                              setIsStatusDropdownOpen(false);
+                              setIsWorkModelDropdownOpen(false);
+                            }}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <span className={!companyId ? 'text-muted-foreground' : ''}>
+                              {companyId === 'new'
+                                ? '+ Fast Add New Company'
+                                : companyId === 'unknown'
+                                ? 'Unknown Company'
+                                : companies.find(c => c.id === companyId)?.name || 'Select Company'}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCompanyDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isCompanyDropdownOpen && (
+                            <div
+                              className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1"
+                              style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                            >
+                              <div className="px-2 py-1.5">
+                                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Existing Companies</span>
+                              </div>
+                              {companies.map((c) => (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCompanyId(c.id);
+                                    setIsCompanyDropdownOpen(false);
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                >
+                                  <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
+                                    {c.name.charAt(0)}
+                                  </div>
+                                  {c.name}
+                                  {companyId === c.id && <span className="ml-auto text-xs text-primary">✓</span>}
+                                </button>
+                              ))}
+                              <div className="border-t border-border my-1" />
+                              <div className="px-2 py-1.5">
+                                <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Other Options</span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCompanyId('unknown');
+                                  setIsCompanyDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors"
+                                style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                              >
+                                Unknown Company
+                                {companyId === 'unknown' && <span className="ml-auto text-xs text-primary">✓</span>}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCompanyId('new');
+                                  setIsCompanyDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-primary font-medium"
+                              >
+                                + Fast Add New Company
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
 
-                      <div className="space-y-1.5 z-10">
+                      <div className="space-y-1.5 z-10" ref={statusDropdownRef}>
                         <label className="text-sm font-medium text-foreground">Current Status *</label>
-                        <Select
-                          value={status}
-                          onChange={(e) => setStatus(e.target.value as ApplicationStatus)}
-                          options={Object.entries(STATUS_CONFIG).map(([key, config]) => ({
-                            value: key,
-                            label: config.label
-                          }))}
-                        />
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsStatusDropdownOpen(!isStatusDropdownOpen);
+                              setIsCompanyDropdownOpen(false);
+                              setIsWorkModelDropdownOpen(false);
+                            }}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <div className="flex items-center gap-2">
+                              <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[status]?.color}`} />
+                              <span>{STATUS_CONFIG[status]?.label}</span>
+                            </div>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isStatusDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isStatusDropdownOpen && (
+                            <div
+                              className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1"
+                              style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                            >
+                              {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                                <button
+                                  key={key}
+                                  type="button"
+                                  onClick={() => {
+                                    setStatus(key as ApplicationStatus);
+                                    setIsStatusDropdownOpen(false);
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                >
+                                  <span className={`w-2 h-2 rounded-full shrink-0 ${config.color}`} />
+                                  {config.label}
+                                  {status === key && <span className="ml-auto text-xs text-primary">✓</span>}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {/* Dynamic Company Details if 'new' */}
@@ -247,7 +371,7 @@ export default function NewApplicationPage() {
                 {/* TAB 2: Application Details */}
                 {activeTab === 'details' && (
                   <div className="space-y-6">
-                    <Card padding="lg" className="border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible">
+                    <Card padding="lg" className={`border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible ${isWorkModelDropdownOpen ? 'z-[90]' : ''}`}>
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Source</label>
                         <Input
@@ -264,16 +388,64 @@ export default function NewApplicationPage() {
                         </datalist>
                       </div>
 
-                      <div className="space-y-1.5 z-10">
+                      <div className={`space-y-1.5 relative ${isWorkModelDropdownOpen ? 'z-[80]' : ''}`} ref={workModelDropdownRef}>
                         <label className="text-sm font-medium text-foreground">Work Model</label>
-                        <Select
-                          value={workModel}
-                          onChange={e => setWorkModel(e.target.value)}
-                          options={[
-                            { value: '', label: 'Not Specified' },
-                            ...WORK_MODELS.map(s => ({ value: s, label: s }))
-                          ]}
-                        />
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsWorkModelDropdownOpen(!isWorkModelDropdownOpen);
+                              setIsCompanyDropdownOpen(false);
+                              setIsStatusDropdownOpen(false);
+                            }}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <span className={!workModel ? 'text-muted-foreground' : ''}>
+                              {workModel || 'Not Specified'}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isWorkModelDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isWorkModelDropdownOpen && (
+                            <div
+                              className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-lg py-1"
+                              style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff' }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setWorkModel('');
+                                  setIsWorkModelDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                                style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+                              >
+                                Not Specified
+                                {!workModel && <span className="ml-auto text-xs text-primary">✓</span>}
+                              </button>
+                              <div className="border-t border-border my-1" />
+                              {WORK_MODELS.map((model) => (
+                                <button
+                                  key={model}
+                                  type="button"
+                                  onClick={() => {
+                                    setWorkModel(model);
+                                    setIsWorkModelDropdownOpen(false);
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                >
+                                  {model === 'Remote' && <Globe className="w-4 h-4 text-muted-foreground shrink-0" />}
+                                  {model === 'Hybrid' && <Building2 className="w-4 h-4 text-muted-foreground shrink-0" />}
+                                  {model === 'On-site' && <MapPin className="w-4 h-4 text-muted-foreground shrink-0" />}
+                                  {model}
+                                  {workModel === model && <span className="ml-auto text-xs text-primary">✓</span>}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       <div className="col-span-1 space-y-1.5 relative">

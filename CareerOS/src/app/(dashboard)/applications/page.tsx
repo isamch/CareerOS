@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -37,10 +37,12 @@ import {
   List,
   LayoutGrid,
   Clock,
-  Zap
+  Zap,
+  FileText
 } from
   'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useTheme } from '@/contexts/ThemeContext';
 const STATUS_CONFIG = {
   [ApplicationStatus.APPLIED]: {
     color: 'bg-blue-500',
@@ -74,6 +76,9 @@ const SOURCES = [
 
 export default function ApplicationsPage() {
   const router = useRouter();
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const optionStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' };
   const [applications, setApplications] =
     useState<Application[]>(mockApplications);
   const [companies, setCompanies] = useState<Company[]>(mockCompanies);
@@ -83,10 +88,16 @@ export default function ApplicationsPage() {
   // Dropdown states
   const [openStatusDropdownId, setOpenStatusDropdownId] = useState<
     string | null>(
-      null);
+    null);
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     string | null>(
-      null);
+    null);
+  const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
+  const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
+  const [isCvDropdownOpen, setIsCvDropdownOpen] = useState(false);
+  const companyDropdownRef = useRef<HTMLDivElement>(null);
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
+  const cvDropdownRef = useRef<HTMLDivElement>(null);
   // Delete Modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [appToDelete, setAppToDelete] = useState<string | null>(null);
@@ -125,6 +136,15 @@ export default function ApplicationsPage() {
         setOpenStatusDropdownId(null);
         setOpenActionDropdownId(null);
       }
+      if (companyDropdownRef.current && !companyDropdownRef.current.contains(e.target as Node)) {
+        setIsCompanyDropdownOpen(false);
+      }
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(e.target as Node)) {
+        setIsStatusDropdownOpen(false);
+      }
+      if (cvDropdownRef.current && !cvDropdownRef.current.contains(e.target as Node)) {
+        setIsCvDropdownOpen(false);
+      }
     };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
@@ -141,6 +161,9 @@ export default function ApplicationsPage() {
       location: '',
       website: ''
     });
+    setIsCompanyDropdownOpen(false);
+    setIsStatusDropdownOpen(false);
+    setIsCvDropdownOpen(false);
     setIsModalOpen(true);
   };
   const handleEdit = (app: Application) => {
@@ -160,6 +183,9 @@ export default function ApplicationsPage() {
       location: '',
       website: ''
     });
+    setIsCompanyDropdownOpen(false);
+    setIsStatusDropdownOpen(false);
+    setIsCvDropdownOpen(false);
     setIsModalOpen(true);
   };
   const confirmDelete = (id: string) => {
@@ -385,11 +411,12 @@ export default function ApplicationsPage() {
                 placeholder="Search position or company..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-9 pl-9 pr-3 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                className="w-full h-9 pl-9 pr-3 rounded-lg border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
+                style={selectStyle}
               />
             </div>
 
-            <div className="flex items-center bg-background border border-input rounded-lg h-9 p-1 shadow-sm shrink-0">
+            <div className="flex items-center rounded-lg h-9 p-1 shadow-sm shrink-0" style={{ backgroundColor: isDark ? '#0f172a' : '#ffffff', border: '1px solid ' + (isDark ? '#334155' : '#e2e8f0') }}>
               <button
                 onClick={() => setViewMode('table')}
                 className={`w-7 h-7 rounded-md flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
@@ -470,7 +497,7 @@ export default function ApplicationsPage() {
                         exit={{
                           opacity: 0
                         }}
-                        className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-50' : 'relative z-0'}`}>
+                        className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-[90]' : 'relative z-0'}`}>
 
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
@@ -528,7 +555,7 @@ export default function ApplicationsPage() {
                                 transition={{
                                   duration: 0.15
                                 }}
-                                className="absolute left-5 top-full mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-20 py-1"
+                                className="absolute left-5 top-full mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-[100] py-1"
                                 onClick={(e) => e.stopPropagation()}>
 
                                 {Object.entries(STATUS_CONFIG).map(
@@ -614,7 +641,7 @@ export default function ApplicationsPage() {
                                 transition={{
                                   duration: 0.1
                                 }}
-                                className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
+                                className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-[100] py-1"
                                 onClick={(e) => e.stopPropagation()}>
 
                                 <button
@@ -652,7 +679,7 @@ export default function ApplicationsPage() {
                   <motion.div
                     key={app.id}
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: index * 0.1 }}
-                    className={`relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'z-50' : 'z-0'}`}>
+                    className={`relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'z-[90]' : 'z-0'}`}>
 
                     {/* Center Node */}
                     <div className="flex items-center justify-center w-10 h-10 rounded-full border-[3px] border-background bg-primary/10 text-primary font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10 hover:bg-primary/20 hover:scale-105 transition-all text-[11px]">
@@ -689,7 +716,7 @@ export default function ApplicationsPage() {
                                 {openActionDropdownId === app.id &&
                                   <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.1 }}
-                                    className="absolute right-0 top-full mt-1 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
+                                    className="absolute right-0 top-full mt-1 w-36 bg-card border border-border rounded-md shadow-lg z-[100] py-1"
                                     onClick={(e) => e.stopPropagation()}>
                                     <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
                                       <Pencil className="w-3.5 h-3.5" /> Edit
@@ -731,7 +758,7 @@ export default function ApplicationsPage() {
                               {openStatusDropdownId === app.id &&
                                 <motion.div
                                   initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.15 }}
-                                  className="absolute left-0 top-full mt-2 w-full bg-card border border-border rounded-lg shadow-xl z-20 py-1"
+                                  className="absolute left-0 top-full mt-2 w-full bg-card border border-border rounded-lg shadow-xl z-[100] py-1"
                                   onClick={(e) => e.stopPropagation()}>
                                   {Object.entries(STATUS_CONFIG).map(([status, config]) =>
                                     <button
@@ -811,36 +838,86 @@ export default function ApplicationsPage() {
               required />
 
 
-            <div className="space-y-1.5">
+            <div className="space-y-1.5" ref={companyDropdownRef}>
               <label className="text-sm font-medium text-foreground">
                 Company
               </label>
-              <select
-                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                value={formData.company_id || ''}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    company_id: e.target.value
-                  })
-                }
-                required>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCompanyDropdownOpen(!isCompanyDropdownOpen);
+                    setIsStatusDropdownOpen(false);
+                    setIsCvDropdownOpen(false);
+                  }}
+                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  style={selectStyle}
+                >
+                  <span className={!formData.company_id ? 'text-muted-foreground' : ''}>
+                    {formData.company_id === 'new'
+                      ? '+ Add New Company'
+                      : formData.company_id === 'unknown'
+                      ? 'Unknown Company'
+                      : companies.find(c => c.id === formData.company_id)?.name || 'Select a company'}
+                  </span>
+                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCompanyDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-                <option value="" disabled>
-                  Select a company
-                </option>
-                <optgroup label="Existing Companies">
-                  {companies.map((c) =>
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  )}
-                </optgroup>
-                <optgroup label="Other Options">
-                  <option value="unknown">Unknown Company</option>
-                  <option value="new">+ Add New Company</option>
-                </optgroup>
-              </select>
+                {isCompanyDropdownOpen && (
+                  <div
+                    className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl max-h-60 overflow-y-auto"
+                    style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                  >
+                    <div className="px-2 py-1.5">
+                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Existing Companies</span>
+                    </div>
+                    {companies.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, company_id: c.id });
+                          setIsCompanyDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                        style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                      >
+                        <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
+                          {c.name.charAt(0)}
+                        </div>
+                        {c.name}
+                        {formData.company_id === c.id && <span className="ml-auto text-xs text-primary">✓</span>}
+                      </button>
+                    ))}
+                    <div className="border-t border-border my-1" />
+                    <div className="px-2 py-1.5">
+                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Other Options</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, company_id: 'unknown' });
+                        setIsCompanyDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors"
+                      style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                    >
+                      Unknown Company
+                      {formData.company_id === 'unknown' && <span className="ml-auto text-xs text-primary">✓</span>}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, company_id: 'new' });
+                        setIsCompanyDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-primary font-medium"
+                    >
+                      + Add New Company
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -903,26 +980,52 @@ export default function ApplicationsPage() {
           </AnimatePresence>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
+            <div className="space-y-1.5" ref={statusDropdownRef}>
               <label className="text-sm font-medium text-foreground">
                 Status
               </label>
-              <select
-                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-                value={formData.status}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    status: e.target.value as ApplicationStatus
-                  })
-                }>
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsStatusDropdownOpen(!isStatusDropdownOpen);
+                    setIsCompanyDropdownOpen(false);
+                    setIsCvDropdownOpen(false);
+                  }}
+                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  style={selectStyle}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[formData.status as ApplicationStatus]?.color || 'bg-muted'}`} />
+                    <span>{STATUS_CONFIG[formData.status as ApplicationStatus]?.label || 'Select status'}</span>
+                  </div>
+                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isStatusDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
 
-                {Object.entries(STATUS_CONFIG).map(([key, config]) =>
-                  <option key={key} value={key}>
-                    {config.label}
-                  </option>
+                {isStatusDropdownOpen && (
+                  <div
+                    className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1"
+                    style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                  >
+                    {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, status: key as ApplicationStatus });
+                          setIsStatusDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                        style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                      >
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${config.color}`} />
+                        {config.label}
+                        {formData.status === key && <span className="ml-auto text-xs text-primary">✓</span>}
+                      </button>
+                    ))}
+                  </div>
                 )}
-              </select>
+              </div>
             </div>
 
             <div className="space-y-1.5">
@@ -931,7 +1034,8 @@ export default function ApplicationsPage() {
               </label>
               <input
                 list="sources"
-                className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full h-10 px-3 rounded-md border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                style={selectStyle}
                 placeholder="e.g. LinkedIn"
                 value={formData.source || ''}
                 onChange={(e) =>
@@ -961,27 +1065,66 @@ export default function ApplicationsPage() {
 
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5" ref={cvDropdownRef}>
             <label className="text-sm font-medium text-foreground">
               CV Used (Optional)
             </label>
-            <select
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
-              value={formData.cv_id || ''}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  cv_id: e.target.value
-                })
-              }>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCvDropdownOpen(!isCvDropdownOpen);
+                  setIsCompanyDropdownOpen(false);
+                  setIsStatusDropdownOpen(false);
+                }}
+                className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                style={selectStyle}
+              >
+                <span className={!formData.cv_id ? 'text-muted-foreground' : ''}>
+                  {formData.cv_id
+                    ? mockCVs.find(cv => cv.id === formData.cv_id)?.name || 'Selected CV'
+                    : 'None selected'}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCvDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
 
-              <option value="">None selected</option>
-              {mockCVs.map((cv) =>
-                <option key={cv.id} value={cv.id}>
-                  {cv.name}
-                </option>
+              {isCvDropdownOpen && (
+                <div
+                  className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1 max-h-60 overflow-y-auto"
+                  style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData({ ...formData, cv_id: '' });
+                      setIsCvDropdownOpen(false);
+                    }}
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                    style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+                  >
+                    None selected
+                    {!formData.cv_id && <span className="ml-auto text-xs text-primary">✓</span>}
+                  </button>
+                  <div className="border-t border-border my-1" />
+                  {mockCVs.map((cv) => (
+                    <button
+                      key={cv.id}
+                      type="button"
+                      onClick={() => {
+                        setFormData({ ...formData, cv_id: cv.id });
+                        setIsCvDropdownOpen(false);
+                      }}
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                      style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                    >
+                      <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                      {cv.name}
+                      {formData.cv_id === cv.id && <span className="ml-auto text-xs text-primary">✓</span>}
+                    </button>
+                  ))}
+                </div>
               )}
-            </select>
+            </div>
           </div>
 
           <Textarea
@@ -1024,7 +1167,8 @@ export default function ApplicationsPage() {
                     onChange={(e) =>
                       updateCustomField(field.id, e.target.value, field.value)
                     }
-                    className="w-1/3 h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                    className="w-1/3 h-9 px-3 rounded-md border border-input text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                    style={selectStyle} />
 
                   <input
                     type="text"
@@ -1033,7 +1177,8 @@ export default function ApplicationsPage() {
                     onChange={(e) =>
                       updateCustomField(field.id, field.key, e.target.value)
                     }
-                    className="flex-1 h-9 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary" />
+                    className="flex-1 h-9 px-3 rounded-md border border-input text-sm focus:outline-none focus:ring-1 focus:ring-primary"
+                    style={selectStyle} />
 
                   <button
                     type="button"

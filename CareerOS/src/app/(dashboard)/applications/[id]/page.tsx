@@ -345,7 +345,7 @@ export default function ApplicationDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm relative overflow-visible z-20">
+        <div className="bg-card border border-border rounded-xl p-4 sm:p-6 shadow-sm relative overflow-visible z-[100]">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-30">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 shadow-inner border border-primary/20">
