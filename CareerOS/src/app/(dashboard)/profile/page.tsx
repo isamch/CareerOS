@@ -117,7 +117,7 @@ export default function ProfilePage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === tab.id ? 'bg-primary/20 text-primary border border-primary/20' : 'text-muted-foreground hover:bg-muted hover:text-foreground border border-transparent'}`}>
+              className={`flex items-center gap-2 px-3 py-1.5 rounded text-[11px] font-bold transition-colors whitespace-nowrap ${activeTab === tab.id ? 'bg-primary/20 text-primary border border-primary/20' : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground border border-transparent'}`}>
               
                 <tab.icon className="w-3.5 h-3.5" />
                 {tab.label}
@@ -265,7 +265,7 @@ export default function ProfilePage() {
                               <p className="text-xs text-muted-foreground">Last active 2 hours ago</p>
                             </div>
                           </div>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/10">
+                          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/15">
                             Revoke
                           </Button>
                         </div>

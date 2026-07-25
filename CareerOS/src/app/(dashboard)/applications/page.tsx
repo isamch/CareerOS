@@ -497,7 +497,7 @@ export default function ApplicationsPage() {
                         exit={{
                           opacity: 0
                         }}
-                        className={`hover:bg-muted/20 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-[90]' : 'relative z-0'}`}>
+                        className={`hover:bg-muted/50 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-[90]' : 'relative z-0'}`}>
 
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
@@ -526,7 +526,7 @@ export default function ApplicationsPage() {
                               );
                               setOpenActionDropdownId(null);
                             }}
-                            className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-muted transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50">
+                            className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-primary/10 transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50">
 
                             <span
                               className={`w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color}`} />
@@ -568,7 +568,7 @@ export default function ApplicationsPage() {
                                           status as ApplicationStatus
                                         )
                                       }
-                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted transition-colors">
+                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors">
 
                                       <span
                                         className={`w-2 h-2 rounded-full ${config.color}`} />
@@ -608,7 +608,7 @@ export default function ApplicationsPage() {
                           <div className="flex items-center justify-end gap-1">
                             <button
                               onClick={() => router.push(`/applications/${app.id}`)}
-                              className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-primary transition-colors"
+                              className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors"
                               title="View Details">
                               <Eye className="w-4 h-4" />
                             </button>
@@ -618,7 +618,7 @@ export default function ApplicationsPage() {
                                 setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
                                 setOpenStatusDropdownId(null);
                               }}
-                              className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+                              className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors">
                               <MoreVertical className="w-4 h-4" />
                             </button>
                           </div>
@@ -649,13 +649,13 @@ export default function ApplicationsPage() {
                                     handleEdit(app);
                                     setOpenActionDropdownId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
 
                                   <Pencil className="w-3.5 h-3.5" /> Edit
                                 </button>
                                 <button
                                   onClick={() => confirmDelete(app.id)}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+                                  className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
 
                                   <Trash2 className="w-3.5 h-3.5" /> Delete
                                 </button>
@@ -709,7 +709,7 @@ export default function ApplicationsPage() {
                                   setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
                                   setOpenStatusDropdownId(null);
                                 }}
-                                className="p-1 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
+                                className="p-1 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors focus:outline-none">
                                 <MoreVertical className="w-3.5 h-3.5" />
                               </button>
                               <AnimatePresence>
@@ -718,10 +718,10 @@ export default function ApplicationsPage() {
                                     initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.1 }}
                                     className="absolute right-0 top-full mt-1 w-36 bg-card border border-border rounded-md shadow-lg z-[100] py-1"
                                     onClick={(e) => e.stopPropagation()}>
-                                    <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                                    <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
                                       <Pencil className="w-3.5 h-3.5" /> Edit
                                     </button>
-                                    <button onClick={() => confirmDelete(app.id)} className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+                                    <button onClick={() => confirmDelete(app.id)} className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
                                       <Trash2 className="w-3.5 h-3.5" /> Delete
                                     </button>
                                   </motion.div>
@@ -747,7 +747,7 @@ export default function ApplicationsPage() {
                                 setOpenStatusDropdownId(openStatusDropdownId === app.id ? null : app.id);
                                 setOpenActionDropdownId(null);
                               }}
-                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border bg-background hover:bg-muted transition-all w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50 ${openStatusDropdownId === app.id ? 'border-primary/50 shadow-sm' : 'border-border'}`}>
+                              className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border bg-background hover:bg-primary/10 transition-all w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50 ${openStatusDropdownId === app.id ? 'border-primary/50 shadow-sm' : 'border-border'}`}>
                               <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color} ring-2 ring-background`} />
                               <span className="font-medium text-foreground text-xs flex-1 truncate">
                                 {STATUS_CONFIG[app.status].label}
@@ -764,7 +764,7 @@ export default function ApplicationsPage() {
                                     <button
                                       key={status}
                                       onClick={() => handleStatusChange(app.id, status as ApplicationStatus)}
-                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
                                       <span className={`w-2 h-2 rounded-full ${config.color}`} />
                                       <span className="font-medium">{config.label}</span>
                                       {app.status === status && <span className="ml-auto text-xs text-primary font-bold">✓</span>}
@@ -879,7 +879,7 @@ export default function ApplicationsPage() {
                           setFormData({ ...formData, company_id: c.id });
                           setIsCompanyDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                         style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                       >
                         <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
@@ -899,7 +899,7 @@ export default function ApplicationsPage() {
                         setFormData({ ...formData, company_id: 'unknown' });
                         setIsCompanyDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors"
                       style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                     >
                       Unknown Company
@@ -911,7 +911,7 @@ export default function ApplicationsPage() {
                         setFormData({ ...formData, company_id: 'new' });
                         setIsCompanyDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-primary font-medium"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-primary font-medium"
                     >
                       + Add New Company
                     </button>
@@ -1015,7 +1015,7 @@ export default function ApplicationsPage() {
                           setFormData({ ...formData, status: key as ApplicationStatus });
                           setIsStatusDropdownOpen(false);
                         }}
-                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                        className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                         style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                       >
                         <span className={`w-2 h-2 rounded-full shrink-0 ${config.color}`} />
@@ -1099,7 +1099,7 @@ export default function ApplicationsPage() {
                       setFormData({ ...formData, cv_id: '' });
                       setIsCvDropdownOpen(false);
                     }}
-                    className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                    className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-muted-foreground"
                     style={{ color: isDark ? '#94a3b8' : '#64748b' }}
                   >
                     None selected
@@ -1114,7 +1114,7 @@ export default function ApplicationsPage() {
                         setFormData({ ...formData, cv_id: cv.id });
                         setIsCvDropdownOpen(false);
                       }}
-                      className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                      className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                       style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                     >
                       <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -1183,7 +1183,7 @@ export default function ApplicationsPage() {
                   <button
                     type="button"
                     onClick={() => removeCustomField(field.id)}
-                    className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors">
+                    className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/15 rounded-md transition-colors">
 
                     <X className="w-4 h-4" />
                   </button>

@@ -163,13 +163,13 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
               style={dropdownStyle}
             >
               <div className="flex items-center justify-between mb-3">
-                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                   <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                 </button>
                 <span className="text-sm font-semibold text-foreground">
                   {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                 </span>
-                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                   <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                 </button>
               </div>
@@ -190,7 +190,7 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
                   for (let i = 0; i < firstDay; i++) {
                     const day = daysInPrevMonth - firstDay + i + 1;
                     cells.push(
-                      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month - 1, day))}>
+                      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month - 1, day))}>
                         {day}
                       </button>
                     );
@@ -207,7 +207,7 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
                         className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                           isSelected ? 'bg-primary text-white' :
                           isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                          'text-foreground hover:bg-muted/50'
+                          'text-foreground hover:bg-primary/10'
                         }`}
                       >
                         {day}
@@ -217,7 +217,7 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
                   const remaining = 42 - cells.length;
                   for (let i = 1; i <= remaining; i++) {
                     cells.push(
-                      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month + 1, i))}>
+                      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month + 1, i))}>
                         {i}
                       </button>
                     );

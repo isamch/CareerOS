@@ -23,8 +23,8 @@ export function Button({
     primary: 'bg-primary text-white hover:bg-primary/90 shadow-sm',
     secondary: 'bg-muted text-foreground hover:bg-muted/80',
     outline:
-    'border border-input bg-transparent hover:bg-muted text-foreground',
-    ghost: 'bg-transparent hover:bg-muted text-foreground',
+    'border border-input bg-transparent hover:bg-primary/10 text-foreground',
+    ghost: 'bg-transparent hover:bg-primary/10 text-foreground',
     destructive: 'bg-destructive text-white hover:bg-destructive/90 shadow-sm'
   };
   const sizes = {

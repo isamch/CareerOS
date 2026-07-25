@@ -207,28 +207,28 @@ export default function CompaniesPage() {
       subtitle="Manage your target companies and contacts">
 
       {/* Companies Analytics Banner */}
-      <div className="bg-card border border-border rounded-xl p-3 mb-4 shadow-sm">
-        <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+      <div className="bg-card border border-border rounded-xl p-5 mb-5 shadow-sm">
+        <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
           <Building2 className="w-4 h-4 text-primary" /> Companies Overview
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           {companyStats.map((stat, i) => (
-            <div key={i} className={`flex items-center gap-2.5 p-2 rounded-lg border ${stat.borderColor} bg-background/50 hover:bg-muted/50 transition-colors`}>
-              <div className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${stat.bgColor} ${stat.color}`}>
-                <stat.icon className="w-4 h-4" />
+            <div key={i} className={`flex items-center gap-3 p-3 rounded-xl border ${stat.borderColor} bg-background/50 hover:bg-muted/50 transition-colors`}>
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${stat.bgColor} ${stat.color}`}>
+                <stat.icon className="w-5 h-5" />
               </div>
               <div className="flex flex-col">
-                <span className="text-lg font-bold text-foreground leading-none mb-0.5">{stat.value}</span>
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">{stat.title}</span>
+                <span className="text-xl font-extrabold text-foreground leading-none mb-1">{stat.value}</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{stat.title}</span>
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold text-foreground">Directory</h2>
-          <span className="bg-muted text-muted-foreground text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+          <span className="bg-muted text-muted-foreground text-xs font-bold px-2 py-0.5 rounded-full">
             {companies.length}
           </span>
         </div>
@@ -241,20 +241,20 @@ export default function CompaniesPage() {
               placeholder="Search companies..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full h-9 pl-9 pr-4 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary transition-all" />
+              className="w-full h-10 pl-9 pr-4 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary transition-all" />
 
           </div>
 
-          <div className="flex items-center bg-background border border-input rounded-md h-9 p-1 shadow-sm shrink-0">
+          <div className="flex items-center bg-background border border-input rounded-md h-10 p-1 shadow-sm shrink-0">
             <button
               onClick={() => setViewMode('table')}
-              className={`w-7 h-7 rounded flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+              className={`w-8 h-8 rounded flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
 
               <List className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode('grid')}
-              className={`w-7 h-7 rounded flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
+              className={`w-8 h-8 rounded flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
 
               <LayoutGrid className="w-4 h-4" />
             </button>
@@ -276,20 +276,20 @@ export default function CompaniesPage() {
           <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="text-[10px] text-muted-foreground uppercase bg-muted/30 border-b border-border">
+                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
                   <tr>
-                    <th className="px-3 py-2 font-bold">Company</th>
-                    <th className="px-3 py-2 font-bold hidden lg:table-cell w-1/3">
+                    <th className="px-4 py-3 font-bold">Company</th>
+                    <th className="px-4 py-3 font-bold hidden lg:table-cell w-1/3">
                       Description
                     </th>
-                    <th className="px-3 py-2 font-bold hidden sm:table-cell">
+                    <th className="px-4 py-3 font-bold hidden sm:table-cell">
                       Location
                     </th>
-                    <th className="px-3 py-2 font-bold hidden md:table-cell">
+                    <th className="px-4 py-3 font-bold hidden md:table-cell">
                       Contact
                     </th>
-                    <th className="px-3 py-2 font-bold text-center">Apps</th>
-                    <th className="px-3 py-2 font-bold text-right w-12"></th>
+                    <th className="px-4 py-3 font-bold text-center">Apps</th>
+                    <th className="px-4 py-3 font-bold text-right w-12"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
@@ -306,21 +306,21 @@ export default function CompaniesPage() {
                         exit={{
                           opacity: 0
                         }}
-                        className="hover:bg-muted/20 transition-colors group cursor-pointer"
+                        className="hover:bg-muted/50 transition-colors group cursor-pointer"
                         onClick={() => router.push(`/companies/${company.id}`)}>
 
-                        <td className="px-3 py-1.5">
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-md bg-primary/10 text-primary flex items-center justify-center font-bold text-[10px] shrink-0">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
                               {getInitials(company.name)}
                             </div>
-                            <div className="font-bold text-foreground truncate text-[11px]">
+                            <div className="font-bold text-foreground truncate text-sm">
                               {company.name}
                             </div>
                           </div>
                         </td>
 
-                        <td className="px-3 py-1.5 hidden lg:table-cell text-muted-foreground text-[11px]">
+                        <td className="px-4 py-3 hidden lg:table-cell text-muted-foreground text-sm">
                           <div
                             className="truncate max-w-xs"
                             title={company.description}>
@@ -329,11 +329,11 @@ export default function CompaniesPage() {
                           </div>
                         </td>
 
-                        <td className="px-3 py-1.5 hidden sm:table-cell text-muted-foreground truncate text-[11px]">
+                        <td className="px-4 py-3 hidden sm:table-cell text-muted-foreground truncate text-sm">
                           {company.location || '-'}
                         </td>
 
-                        <td className="px-5 py-3 hidden md:table-cell">
+                        <td className="px-4 py-3 hidden md:table-cell">
                           <div
                             className="flex items-center gap-3"
                             onClick={(e) => e.stopPropagation()}>
@@ -371,13 +371,13 @@ export default function CompaniesPage() {
                           </div>
                         </td>
 
-                        <td className="px-5 py-3 text-center">
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-xs font-medium bg-muted text-foreground border border-border">
+                        <td className="px-4 py-3 text-center">
+                          <span className="inline-flex items-center justify-center px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-foreground border border-border">
                             {getApplicationCount(company.id)}
                           </span>
                         </td>
 
-                        <td className="px-5 py-3 text-right relative">
+                        <td className="px-4 py-3 text-right relative">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -387,7 +387,7 @@ export default function CompaniesPage() {
                                   company.id
                               );
                             }}
-                            className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none">
+                            className="p-1.5 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors focus:outline-none">
 
                             <MoreVertical className="w-4 h-4" />
                           </button>
@@ -410,7 +410,7 @@ export default function CompaniesPage() {
                                 transition={{
                                   duration: 0.1
                                 }}
-                                className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-20 py-1"
+                                className="absolute right-8 top-1/2 -translate-y-1/2 w-40 bg-card border border-border rounded-lg shadow-xl z-[150] py-1"
                                 onClick={(e) => e.stopPropagation()}>
 
                                 <button
@@ -418,27 +418,27 @@ export default function CompaniesPage() {
                                     router.push(`/companies/${company.id}`);
                                     setOpenActionDropdownId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                                  className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
 
-                                  <Eye className="w-3.5 h-3.5" /> View Details
+                                  <Eye className="w-4 h-4" /> View Details
                                 </button>
                                 <button
                                   onClick={() => {
                                     handleEdit(company);
                                     setOpenActionDropdownId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                                  className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
 
-                                  <Pencil className="w-3.5 h-3.5" /> Edit
+                                  <Pencil className="w-4 h-4" /> Edit
                                 </button>
                                 <button
                                   onClick={() => {
                                     handleDeleteRequest(company);
                                     setOpenActionDropdownId(null);
                                   }}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+                                  className="w-full text-left px-4 py-2.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2.5">
 
-                                  <Trash2 className="w-3.5 h-3.5" /> Delete
+                                  <Trash2 className="w-4 h-4" /> Delete
                                 </button>
                               </motion.div>
                             }
@@ -458,23 +458,23 @@ export default function CompaniesPage() {
                 <motion.div
                   key={company.id}
                   initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className="group relative bg-card border border-border rounded-xl p-3 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-primary/30 transition-all duration-300 flex flex-col h-full overflow-hidden">
+                  className="group relative bg-card border border-border rounded-xl p-4 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-primary/30 transition-all duration-300 flex flex-col h-full overflow-hidden">
 
                   {/* Soft decorative background glow */}
                   <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
 
                   <div className="flex justify-between items-start mb-3 relative z-10">
-                    <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary flex items-center justify-center text-base font-bold border border-primary/20 shadow-inner group-hover:scale-105 transition-transform duration-300">
+                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary flex items-center justify-center text-base font-bold border border-primary/20 shadow-inner group-hover:scale-105 transition-transform duration-300">
                       {getInitials(company.name)}
                     </div>
                     <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
                       <button onClick={(e) => { e.stopPropagation(); router.push(`/companies/${company.id}`); }} className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md transition-colors" title="View Details">
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" />
                       </button>
-                      <button onClick={(e) => { e.stopPropagation(); handleEdit(company); }} className="p-2 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-lg transition-colors" title="Edit">
+                      <button onClick={(e) => { e.stopPropagation(); handleEdit(company); }} className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted/80 rounded-md transition-colors" title="Edit">
                         <Pencil className="w-4 h-4" />
                       </button>
-                      <button onClick={(e) => { e.stopPropagation(); handleDeleteRequest(company); }} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors" title="Delete">
+                      <button onClick={(e) => { e.stopPropagation(); handleDeleteRequest(company); }} className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive/15 rounded-md transition-colors" title="Delete">
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
@@ -484,39 +484,39 @@ export default function CompaniesPage() {
                     <h3 className="font-bold text-foreground text-sm mb-1 truncate group-hover:text-primary transition-colors">
                       {company.name}
                     </h3>
-                    <p className="text-[11px] font-bold text-muted-foreground mb-2 flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
+                    <p className="text-xs font-semibold text-muted-foreground mb-2 flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5" />
                       {company.location || 'Location unspecified'}
                     </p>
                     {company.description ?
-                      <p className="text-[11px] text-foreground/70 leading-normal line-clamp-2 mb-2">
+                      <p className="text-xs text-foreground/70 leading-relaxed line-clamp-2 mb-3">
                         {company.description}
                       </p> :
-                      <p className="text-[11px] italic text-muted-foreground/50 line-clamp-2 mb-2">
+                      <p className="text-xs italic text-muted-foreground/50 line-clamp-2 mb-3">
                         No description provided.
                       </p>
                     }
                   </div>
 
-                  <div className="pt-2.5 border-t border-border/50 mt-2 flex items-center justify-between relative z-10">
-                    <div className="flex items-center gap-2">
+                  <div className="pt-3 border-t border-border/50 mt-2 flex items-center justify-between relative z-10">
+                    <div className="flex items-center gap-1">
                       {company.website ?
-                        <a href={company.website} target="_blank" rel="noopener noreferrer" className="p-1 -ml-1 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md transition-all flex items-center gap-1 text-[10px] font-medium" title="Website" onClick={(e) => e.stopPropagation()}>
-                          <Globe className="w-3.5 h-3.5" />
+                        <a href={company.website} target="_blank" rel="noopener noreferrer" className="p-1.5 -ml-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md transition-all flex items-center gap-1 text-xs font-medium" title="Website" onClick={(e) => e.stopPropagation()}>
+                          <Globe className="w-4 h-4" />
                         </a>
-                        : <span title="No Website" className="p-1 -ml-1 cursor-not-allowed"><Globe className="w-3.5 h-3.5 text-muted-foreground opacity-30" /></span>
+                        : <span title="No Website" className="p-1.5 -ml-1.5 cursor-not-allowed"><Globe className="w-4 h-4 text-muted-foreground opacity-30" /></span>
                       }
 
                       {company.linkedin ?
-                        <a href={company.linkedin} target="_blank" rel="noopener noreferrer" className="p-1 text-muted-foreground hover:text-[#0A66C2] hover:bg-[#0A66C2]/10 rounded-md transition-all flex items-center gap-1 text-[10px] font-medium" title="LinkedIn" onClick={(e) => e.stopPropagation()}>
-                          <Linkedin className="w-3.5 h-3.5" />
+                        <a href={company.linkedin} target="_blank" rel="noopener noreferrer" className="p-1.5 text-muted-foreground hover:text-[#0A66C2] hover:bg-[#0A66C2]/20 rounded-md transition-all flex items-center gap-1 text-xs font-medium" title="LinkedIn" onClick={(e) => e.stopPropagation()}>
+                          <Linkedin className="w-4 h-4" />
                         </a>
-                        : <span title="No LinkedIn" className="p-1 cursor-not-allowed"><Linkedin className="w-3.5 h-3.5 text-muted-foreground opacity-30" /></span>
+                        : <span title="No LinkedIn" className="p-1.5 cursor-not-allowed"><Linkedin className="w-4 h-4 text-muted-foreground opacity-30" /></span>
                       }
                     </div>
 
-                    <div className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-[9px] font-bold border border-primary/20 shadow-sm flex items-center gap-1 shrink-0">
-                      <Briefcase className="w-3 h-3" />
+                    <div className="bg-primary/10 text-primary px-2.5 py-1 rounded-full text-xs font-bold border border-primary/20 shadow-sm flex items-center gap-1.5 shrink-0">
+                      <Briefcase className="w-3.5 h-3.5" />
                       {getApplicationCount(company.id)} Apps
                     </div>
                   </div>
@@ -562,6 +562,7 @@ export default function CompaniesPage() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <Input
               label="Company Name *"
+              placeholder="e.g. Google"
               value={formData.name || ''}
               onChange={(e) =>
                 setFormData({
@@ -573,6 +574,7 @@ export default function CompaniesPage() {
 
             <Input
               label="Location"
+              placeholder="e.g. San Francisco, CA"
               value={formData.location || ''}
               onChange={(e) =>
                 setFormData({
@@ -584,6 +586,7 @@ export default function CompaniesPage() {
             <Input
               label="Website"
               type="url"
+              placeholder="https://example.com"
               value={formData.website || ''}
               onChange={(e) =>
                 setFormData({
@@ -595,6 +598,7 @@ export default function CompaniesPage() {
             <Input
               label="LinkedIn URL"
               type="url"
+              placeholder="https://linkedin.com/company/..."
               value={formData.linkedin || ''}
               onChange={(e) =>
                 setFormData({
@@ -606,6 +610,7 @@ export default function CompaniesPage() {
             <Input
               label="HR Email"
               type="email"
+              placeholder="hr@company.com"
               value={formData.hr_email || ''}
               onChange={(e) =>
                 setFormData({
@@ -618,6 +623,7 @@ export default function CompaniesPage() {
 
           <Textarea
             label="Description"
+            placeholder="Brief description about the company..."
             value={formData.description || ''}
             onChange={(e) =>
               setFormData({
@@ -629,6 +635,7 @@ export default function CompaniesPage() {
 
           <Textarea
             label="Private Notes"
+            placeholder="Any private notes about this company..."
             value={formData.notes || ''}
             onChange={(e) =>
               setFormData({
@@ -701,7 +708,7 @@ export default function CompaniesPage() {
                     <Button
                       type="button"
                       variant="ghost"
-                      className="px-2 text-destructive hover:bg-destructive/10 mt-1"
+                      className="px-2 text-destructive hover:bg-destructive/15 mt-1"
                       onClick={() => handleRemoveCustomField(field.id)}>
 
                       <Trash2 className="w-4 h-4" />

@@ -51,7 +51,7 @@ export function ApplicationCard({
           <div className="relative">
             <button
               onClick={() => setShowMenu(!showMenu)}
-              className="p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
+              className="p-1.5 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
               
               <MoreVertical className="w-4 h-4" />
             </button>
@@ -68,7 +68,7 @@ export function ApplicationCard({
                     onEdit(application);
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-foreground hover:bg-muted flex items-center gap-2">
+                  className="w-full text-left px-4 py-2 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
                   
                     <Pencil className="w-4 h-4" /> Edit
                   </button>
@@ -77,7 +77,7 @@ export function ApplicationCard({
                     onDelete(application.id);
                     setShowMenu(false);
                   }}
-                  className="w-full text-left px-4 py-2 text-sm text-destructive hover:bg-destructive/10 flex items-center gap-2">
+                  className="w-full text-left px-4 py-2 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
                   
                     <Trash2 className="w-4 h-4" /> Delete
                   </button>

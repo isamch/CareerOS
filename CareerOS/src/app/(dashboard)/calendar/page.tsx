@@ -229,7 +229,7 @@ export default function CalendarPage() {
               </Button>
               <Button
                 variant="ghost"
-                className="w-12 h-12 p-0 text-destructive hover:bg-destructive/10"
+                className="w-12 h-12 p-0 text-destructive hover:bg-destructive/15"
                 onClick={(e) => { e.stopPropagation(); setEventToDelete(event); setDeleteModalOpen(true); }}
               >
                 <Trash2 className="w-6 h-6" />
@@ -352,7 +352,7 @@ export default function CalendarPage() {
                       <div
                         key={i}
                         onClick={() => setSelectedDate(dayObj.date)}
-                        className={`min-h-[70px] sm:min-h-[90px] bg-card p-1.5 transition-colors cursor-pointer hover:bg-muted/30 flex flex-col gap-1
+                        className={`min-h-[70px] sm:min-h-[90px] bg-card p-1.5 transition-colors cursor-pointer hover:bg-muted/50 flex flex-col gap-1
                           ${!dayObj.isCurrentMonth ? 'opacity-40 bg-muted/10' : ''}
                           ${isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5 z-10 relative' : ''}
                         `}

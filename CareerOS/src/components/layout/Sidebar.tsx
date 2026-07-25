@@ -128,7 +128,7 @@ export function Sidebar({
                 'flex items-center justify-between px-3 py-2 rounded-lg text-sm font-medium transition-colors group',
                 isActive
                   ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground'
               )}>
               <div className="flex items-center gap-3">
                 <item.icon
@@ -161,7 +161,7 @@ export function Sidebar({
                 'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors group',
                 isActive
                   ? 'bg-primary/10 text-primary'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                  : 'text-muted-foreground hover:bg-primary/10 hover:text-foreground'
               )}>
               <item.icon
                 className={cn(
@@ -181,7 +181,7 @@ export function Sidebar({
           <span className="text-xs font-medium text-muted-foreground">Theme</span>
           <button
             onClick={toggleTheme}
-            className="p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+            className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors">
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
         </div>
@@ -203,7 +203,7 @@ export function Sidebar({
             </div>
             <button
               onClick={logout}
-              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+              className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-colors shrink-0"
               title="Logout">
               <LogOut className="w-4 h-4" />
             </button>

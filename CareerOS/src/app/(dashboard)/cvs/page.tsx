@@ -191,7 +191,7 @@ export default function CVsPage() {
                       <tr
                         key={cv.id}
                         onClick={() => setPreviewCv(cv)}
-                        className={`transition-colors cursor-pointer group ${isSelected ? 'bg-primary/[0.03]' : 'hover:bg-muted/20'}`}>
+                        className={`transition-colors cursor-pointer group ${isSelected ? 'bg-primary/[0.03]' : 'hover:bg-muted/50'}`}>
                         
                         <td className="px-5 py-3">
                           <div className="flex items-center gap-3">
@@ -255,7 +255,7 @@ export default function CVsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              className="hover:text-destructive hover:bg-destructive/10"
+                              className="hover:text-destructive hover:bg-destructive/15"
                               onClick={(e) => handleDelete(cv.id, e)}
                               title="Delete">
                               <Trash2 className="w-4 h-4" />
@@ -317,7 +317,7 @@ export default function CVsPage() {
                   </div>
                   <button
                     onClick={() => setPreviewCv(null)}
-                    className="p-1.5 text-muted-foreground hover:bg-muted rounded-lg transition-colors"
+                    className="p-1.5 text-muted-foreground hover:bg-primary/10 rounded-lg transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -350,7 +350,7 @@ export default function CVsPage() {
                           .map((app) => (
                             <div
                               key={app.id}
-                              className="group p-4 bg-muted/30 hover:bg-primary/[0.03] rounded-xl border border-border transition-all hover:border-primary/20"
+                              className="group p-4 bg-muted/30 hover:bg-primary/10 rounded-xl border border-border transition-all hover:border-primary/40"
                             >
                               <div className="flex justify-between items-start mb-1">
                                 <span className="font-bold text-foreground group-hover:text-primary transition-colors">
@@ -434,7 +434,7 @@ export default function CVsPage() {
                   </div>
                   <button 
                     onClick={() => setSelectedCvForModal(null)} 
-                    className="p-1 rounded-md hover:bg-muted transition-colors"
+                    className="p-1 rounded-md hover:bg-primary/10 transition-colors"
                   >
                     <X className="w-4 h-4" />
                   </button>

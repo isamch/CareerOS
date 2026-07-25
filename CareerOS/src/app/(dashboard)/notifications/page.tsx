@@ -239,7 +239,7 @@ export default function NotificationsPage() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:bg-destructive/10"
+                className="text-destructive hover:bg-destructive/15"
                 onClick={() => {
                   setDeleteTarget('ALL_READ');
                   setDeleteModalOpen(true);
@@ -397,7 +397,7 @@ export default function NotificationsPage() {
                               <Button
                               variant="ghost"
                               size="sm"
-                              className="text-destructive hover:bg-destructive/10"
+                              className="text-destructive hover:bg-destructive/15"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setDeleteTarget(notification.id);
@@ -477,7 +477,7 @@ export default function NotificationsPage() {
                 <Button
                 variant="ghost"
                 size="sm"
-                className="text-destructive hover:bg-destructive/10"
+                className="text-destructive hover:bg-destructive/15"
                 onClick={() => {
                   setDeleteTarget('SELECTED');
                   setDeleteModalOpen(true);
@@ -488,7 +488,7 @@ export default function NotificationsPage() {
                 </Button>
                 <button
                 onClick={() => setSelectedIds(new Set())}
-                className="ml-2 p-1 text-muted-foreground hover:bg-muted rounded-full">
+                className="ml-2 p-1 text-muted-foreground hover:bg-primary/10 rounded-full">
                 
                   <span className="sr-only">Close</span>
                   <svg

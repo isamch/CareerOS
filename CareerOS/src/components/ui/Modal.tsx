@@ -93,7 +93,7 @@ export function Modal({
                 </div>
                 <button
                 onClick={onClose}
-                className="p-2 rounded-md hover:bg-muted text-muted-foreground transition-colors">
+                className="p-2 rounded-md hover:bg-primary/10 text-muted-foreground transition-colors">
                 
                   <X className="w-4 h-4" />
                 </button>

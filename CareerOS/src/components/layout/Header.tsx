@@ -69,18 +69,18 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
     router.push('/login');
   };
   return (
-    <header className="sticky top-0 z-[200] flex h-10 w-full items-center justify-between border-b border-border bg-background/80 px-2.5 backdrop-blur-md sm:px-3 lg:px-4">
+    <header className="sticky top-0 z-[200] flex h-14 w-full items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-5 lg:px-6">
       <div className="flex items-center gap-3">
         <button
           onClick={onMenuClick}
-          className="lg:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:bg-muted">
+          className="lg:hidden p-2 -ml-2 rounded-md text-muted-foreground hover:bg-primary/10">
           
           <Menu className="w-5 h-5" />
         </button>
         <div>
-          <h1 className="text-sm font-bold text-foreground leading-tight">{title}</h1>
+          <h1 className="text-lg font-bold text-foreground leading-tight">{title}</h1>
           {subtitle &&
-          <p className="text-[10px] text-muted-foreground hidden sm:block leading-none">
+          <p className="text-xs text-muted-foreground hidden sm:block leading-none">
               {subtitle}
             </p>
           }
@@ -92,11 +92,11 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         <div className="relative" ref={searchRef}>
           <button
             onClick={() => setIsSearchOpen(true)}
-            className="flex items-center gap-1.5 h-7 w-7 sm:w-48 rounded-full sm:rounded-md border border-transparent sm:border-input bg-transparent sm:bg-muted/50 sm:px-2 text-[11px] text-muted-foreground hover:bg-muted transition-all focus:outline-none focus:ring-1 focus:ring-ring justify-center sm:justify-start font-medium">
+            className="flex items-center gap-2 h-9 w-9 sm:w-56 rounded-full sm:rounded-lg border border-transparent sm:border-input bg-transparent sm:bg-muted/50 sm:px-3 text-sm text-muted-foreground hover:bg-primary/10 transition-all focus:outline-none focus:ring-1 focus:ring-ring justify-center sm:justify-start font-medium">
             
-            <Search className="w-3.5 h-3.5 shrink-0" />
+            <Search className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline-block">Search...</span>
-            <span className="hidden sm:inline-block ml-auto text-[10px] border border-border rounded px-1 bg-background">
+            <span className="hidden sm:inline-block ml-auto text-[11px] border border-border rounded px-1.5 py-0.5 bg-background">
               ⌘K
             </span>
           </button>
@@ -136,9 +136,9 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                 transition={{
                   duration: 0.15
                 }}
-                className="absolute right-0 sm:right-auto sm:left-0 top-12 w-[calc(100vw-2rem)] sm:w-[400px] bg-card border border-border rounded-xl shadow-lg z-50 overflow-hidden">
+                className="absolute right-0 sm:right-auto sm:left-0 top-12 w-[calc(100vw-2rem)] sm:w-[420px] bg-card border border-border rounded-xl shadow-xl z-[300] overflow-hidden">
                 
-                  <div className="p-3 border-b border-border flex items-center gap-2">
+                  <div className="p-4 border-b border-border flex items-center gap-3">
                     <Search className="w-4 h-4 text-muted-foreground" />
                     <input
                     type="text"
@@ -167,7 +167,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                         router.push('/applications');
                         setIsSearchOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-muted rounded-md transition-colors">
+                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
                       
                           <Briefcase className="w-4 h-4 text-primary" />
                           <span>Frontend Developer at Google</span>
@@ -177,7 +177,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                         router.push('/companies');
                         setIsSearchOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-muted rounded-md transition-colors">
+                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
                       
                           <Building2 className="w-4 h-4 text-warning" />
                           <span>Vercel</span>
@@ -187,7 +187,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                         router.push('/tasks');
                         setIsSearchOpen(false);
                       }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-muted rounded-md transition-colors">
+                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
                       
                           <CheckSquare className="w-4 h-4 text-success" />
                           <span>Update LinkedIn Profile</span>
@@ -204,12 +204,12 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         {/* Notifications */}
         <button
           onClick={() => router.push('/notifications')}
-          className="relative p-1.5 rounded-full text-muted-foreground hover:bg-muted hover:text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-ring"
+          className="relative p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors focus:outline-none focus:ring-1 focus:ring-ring"
           aria-label="Notifications">
           
-          <Bell className="w-3.5 h-3.5" />
+          <Bell className="w-4.5 h-4.5" />
           {unreadCount > 0 &&
-          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-accent border border-background" />
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent border border-background" />
           }
         </button>
 
@@ -218,7 +218,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         <div className="relative" ref={profileRef}>
             <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-[11px] font-bold hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-9 h-9 rounded-full bg-primary/20 text-primary flex items-center justify-center text-sm font-bold hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-1 focus:ring-primary"
             aria-label="User menu">
             
               {getInitials(user.name)}
@@ -245,7 +245,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
               transition={{
                 duration: 0.15
               }}
-              className="absolute right-0 top-12 w-56 bg-card border border-border rounded-xl shadow-lg z-50 overflow-hidden py-1">
+              className="absolute right-0 top-12 w-56 bg-card border border-border rounded-xl shadow-xl z-[300] overflow-hidden py-1">
               
                   <div className="px-4 py-3 border-b border-border">
                     <p className="text-sm font-medium text-foreground truncate">
@@ -262,7 +262,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                     router.push('/profile');
                     setIsProfileOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
                   
                       <User className="w-4 h-4 text-muted-foreground" />
                       Profile Settings
@@ -273,7 +273,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                     router.push('/admin');
                     setIsProfileOpen(false);
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
                   
                         <Shield className="w-4 h-4 text-muted-foreground" />
                         Admin Panel
@@ -287,7 +287,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                     toggleTheme();
                     setIsProfileOpen(false);
                   }}
-                  className="w-full flex items-center justify-between px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                  className="w-full flex items-center justify-between px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
                   
                       <div className="flex items-center gap-2">
                         {isDark ?
@@ -303,7 +303,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                   <div className="py-1">
                     <button
                   onClick={handleLogout}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors">
+                  className="w-full flex items-center gap-2 px-4 py-2 text-sm text-destructive hover:bg-destructive/15 transition-colors">
                   
                       <LogOut className="w-4 h-4" />
                       Sign Out

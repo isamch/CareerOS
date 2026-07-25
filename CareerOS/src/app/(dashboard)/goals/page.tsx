@@ -320,7 +320,7 @@ export default function GoalsPage() {
 
                 {/* Main Row */}
                 <div
-                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 cursor-pointer hover:bg-muted/30 transition-colors"
+                  className="p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4 cursor-pointer hover:bg-muted/50 transition-colors"
                   onClick={() => setExpandedGoalId(isExpanded ? null : goal.id)}>
 
                   <CircularProgress
@@ -428,7 +428,7 @@ export default function GoalsPage() {
                                   disabled={
                                     goal.current_value <= 0 || isCompleted
                                   }
-                                  className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
+                                  className="p-1.5 hover:bg-primary/10 rounded text-muted-foreground disabled:opacity-50">
 
                                   <Minus className="w-4 h-4" />
                                 </button>
@@ -444,7 +444,7 @@ export default function GoalsPage() {
                                     goal.current_value >= goal.target_value ||
                                     isCompleted
                                   }
-                                  className="p-1.5 hover:bg-muted rounded text-muted-foreground disabled:opacity-50">
+                                  className="p-1.5 hover:bg-primary/10 rounded text-muted-foreground disabled:opacity-50">
 
                                   <PlusIcon className="w-4 h-4" />
                                 </button>
@@ -473,7 +473,7 @@ export default function GoalsPage() {
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  className="h-7 w-7 p-0 text-destructive hover:bg-destructive/10"
+                                  className="h-7 w-7 p-0 text-destructive hover:bg-destructive/15"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     setGoals(goals.filter((g) => g.id !== goal.id));
@@ -627,13 +627,13 @@ export default function GoalsPage() {
                   style={dropdownStyle}
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                       <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                     </button>
                     <span className="text-sm font-semibold text-foreground">
                       {deadlineCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </span>
-                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                    <button type="button" onClick={() => setDeadlineCalendarDate(new Date(deadlineCalendarDate.getFullYear(), deadlineCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                       <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                     </button>
                   </div>
@@ -654,7 +654,7 @@ export default function GoalsPage() {
                       for (let i = 0; i < firstDay; i++) {
                         const day = daysInPrevMonth - firstDay + i + 1;
                         cells.push(
-                          <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month - 1, day))}>
+                          <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month - 1, day))}>
                             {day}
                           </button>
                         );
@@ -671,7 +671,7 @@ export default function GoalsPage() {
                             className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                               isSelected ? 'bg-primary text-white' :
                               isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                              'text-foreground hover:bg-muted/50'
+                              'text-foreground hover:bg-primary/10'
                             }`}
                           >
                             {day}
@@ -681,7 +681,7 @@ export default function GoalsPage() {
                       const remaining = 42 - cells.length;
                       for (let i = 1; i <= remaining; i++) {
                         cells.push(
-                          <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month + 1, i))}>
+                          <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setDeadlineCalendarDate(new Date(year, month + 1, i))}>
                             {i}
                           </button>
                         );

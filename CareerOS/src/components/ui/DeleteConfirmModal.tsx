@@ -81,7 +81,7 @@ export function DeleteConfirmModal({
                       </h3>
                       <button
                       onClick={handleClose}
-                      className="p-1 rounded-md hover:bg-muted text-muted-foreground">
+                      className="p-1 rounded-md hover:bg-primary/10 text-muted-foreground">
                       
                         <X className="w-4 h-4" />
                       </button>

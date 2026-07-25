@@ -242,7 +242,7 @@ export default function NewApplicationPage() {
                                     setCompanyId(c.id);
                                     setIsCompanyDropdownOpen(false);
                                   }}
-                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                                   style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                 >
                                   <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
@@ -262,7 +262,7 @@ export default function NewApplicationPage() {
                                   setCompanyId('unknown');
                                   setIsCompanyDropdownOpen(false);
                                 }}
-                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors"
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors"
                                 style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                               >
                                 Unknown Company
@@ -274,7 +274,7 @@ export default function NewApplicationPage() {
                                   setCompanyId('new');
                                   setIsCompanyDropdownOpen(false);
                                 }}
-                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-primary font-medium"
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-primary font-medium"
                               >
                                 + Fast Add New Company
                               </button>
@@ -316,7 +316,7 @@ export default function NewApplicationPage() {
                                     setStatus(key as ApplicationStatus);
                                     setIsStatusDropdownOpen(false);
                                   }}
-                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                                   style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                 >
                                   <span className={`w-2 h-2 rounded-full shrink-0 ${config.color}`} />
@@ -424,7 +424,7 @@ export default function NewApplicationPage() {
                                   setWorkModel('');
                                   setIsWorkModelDropdownOpen(false);
                                 }}
-                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-muted-foreground"
                                 style={{ color: isDark ? '#94a3b8' : '#64748b' }}
                               >
                                 Not Specified
@@ -439,7 +439,7 @@ export default function NewApplicationPage() {
                                     setWorkModel(model);
                                     setIsWorkModelDropdownOpen(false);
                                   }}
-                                  className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                                   style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                 >
                                   {model === 'Remote' && <Globe className="w-4 h-4 text-muted-foreground shrink-0" />}
@@ -495,7 +495,7 @@ export default function NewApplicationPage() {
                                 <button
                                   type="button"
                                   onClick={() => setDateCalendarDate(new Date(dateCalendarDate.getFullYear(), dateCalendarDate.getMonth() - 1, 1))}
-                                  className="p-1 rounded hover:bg-muted transition-colors"
+                                  className="p-1 rounded hover:bg-primary/10 transition-colors"
                                 >
                                   <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                                 </button>
@@ -505,7 +505,7 @@ export default function NewApplicationPage() {
                                 <button
                                   type="button"
                                   onClick={() => setDateCalendarDate(new Date(dateCalendarDate.getFullYear(), dateCalendarDate.getMonth() + 1, 1))}
-                                  className="p-1 rounded hover:bg-muted transition-colors"
+                                  className="p-1 rounded hover:bg-primary/10 transition-colors"
                                 >
                                   <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                                 </button>
@@ -533,7 +533,7 @@ export default function NewApplicationPage() {
                                   for (let i = 0; i < firstDay; i++) {
                                     const day = daysInPrevMonth - firstDay + i + 1;
                                     cells.push(
-                                      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setDateCalendarDate(d); }}>
+                                      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setDateCalendarDate(d); }}>
                                         {day}
                                       </button>
                                     );
@@ -552,7 +552,7 @@ export default function NewApplicationPage() {
                                         className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                                           isSelected ? 'bg-primary text-white' :
                                           isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                                          'text-foreground hover:bg-muted/50'
+                                          'text-foreground hover:bg-primary/10'
                                         }`}
                                       >
                                         {day}
@@ -564,7 +564,7 @@ export default function NewApplicationPage() {
                                   const remaining = 42 - cells.length;
                                   for (let i = 1; i <= remaining; i++) {
                                     cells.push(
-                                      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setDateCalendarDate(d); }}>
+                                      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setDateCalendarDate(d); }}>
                                         {i}
                                       </button>
                                     );

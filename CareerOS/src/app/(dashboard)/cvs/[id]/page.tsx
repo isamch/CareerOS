@@ -187,7 +187,7 @@ export default function CvDetailPage() {
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase">File Handling</h3>
                       <div className="space-y-2">
                         <Button variant="outline" className="w-full justify-start h-10" icon={<ExternalLink className="w-4 h-4" />}>Open Original</Button>
-                        <Button variant="outline" className="w-full justify-start h-10 text-destructive hover:bg-destructive/10 border-transparent shadow-none" icon={<Trash2 className="w-4 h-4" />}>Destroy Version</Button>
+                        <Button variant="outline" className="w-full justify-start h-10 text-destructive hover:bg-destructive/15 border-transparent shadow-none" icon={<Trash2 className="w-4 h-4" />}>Destroy Version</Button>
                       </div>
                     </Card>
                   </div>

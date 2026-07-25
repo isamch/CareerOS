@@ -106,7 +106,7 @@ export default function AdminDashboard() {
               {mockUsers.map((user) =>
               <tr
                 key={user.id}
-                className="hover:bg-muted/30 transition-colors">
+                className="hover:bg-muted/50 transition-colors">
                 
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">

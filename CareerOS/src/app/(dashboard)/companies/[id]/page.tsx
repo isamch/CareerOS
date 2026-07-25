@@ -24,8 +24,9 @@ import { mockCompanies, mockApplications, currentUser } from '@/lib/mockData';
 import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
 import {
   ArrowLeft, Building2, ExternalLink, Users, Briefcase, 
-  MapPin, Target, Send, Activity, Clock, Trash2, Edit2, Plus, X, MessageSquare, Linkedin, Mail, Phone, Link as LinkIcon, Globe, Calendar
+  MapPin, Target, Send, Activity, Clock, Trash2, Edit2, Plus, X, MessageSquare, Linkedin, Mail, Phone, Link as LinkIcon, Globe, Calendar, ChevronDown
 } from 'lucide-react';
+import { useTheme } from '@/contexts/ThemeContext';
 
 type TabType = 'overview' | 'people' | 'applications' | 'activity';
 
@@ -45,17 +46,40 @@ interface InlineEditProps {
   options?: {label: string, value: string}[];
   placeholder?: string;
   prefixIcon?: React.ReactNode;
+  isDark?: boolean;
 }
-function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon }: InlineEditProps) {
+function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon, isDark }: InlineEditProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState(value);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<any>(null);
 
   useEffect(() => {
-    if (isEditing && inputRef.current) {
+    if (isEditing && type !== 'select' && inputRef.current) {
       inputRef.current.focus();
     }
-  }, [isEditing]);
+  }, [isEditing, type]);
+
+  useEffect(() => {
+    if (type !== 'select') return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+        setIsEditing(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [type]);
+
+  const selectStyle = isDark
+    ? { backgroundColor: '#1e293b', color: '#f8fafc', borderColor: '#334155' }
+    : { backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#e2e8f0' };
+
+  const dropdownStyle = isDark
+    ? { backgroundColor: '#1e293b', borderColor: '#334155', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)' }
+    : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' };
 
   const handleSave = () => {
     setIsEditing(false);
@@ -69,23 +93,44 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
     if (e.key === 'Escape') {
       setTempValue(value);
       setIsEditing(false);
+      setIsDropdownOpen(false);
     }
   };
 
   if (isEditing) {
     if (type === 'select' && options) {
       return (
-        <select
-          ref={inputRef}
-          value={tempValue}
-          onChange={e => setTempValue(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          className="w-full h-8 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.25rem_center] bg-no-repeat pr-6"
-        >
-          <option value="" className="bg-card text-foreground">{placeholder || 'Select...'}</option>
-          {options.map(opt => <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>)}
-        </select>
+        <div className="relative" ref={dropdownRef}>
+          <button
+            type="button"
+            onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+            className="w-full h-9 px-3 rounded-md border border-primary/50 text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+            style={selectStyle}
+          >
+            <div className="flex items-center gap-2">
+              {prefixIcon}
+              <span className={tempValue ? '' : 'text-muted-foreground'}>{tempValue ? options.find(o => o.value === tempValue)?.label : (placeholder || 'Select...')}</span>
+            </div>
+            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isDropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {isDropdownOpen && (
+            <div
+              className="absolute z-[100] w-full mt-1 rounded-lg border border-border py-1 max-h-48 overflow-y-auto"
+              style={dropdownStyle}
+            >
+              {options.map(opt => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => { setTempValue(opt.value); setIsDropdownOpen(false); setIsEditing(false); if (opt.value !== value) onSave(opt.value); }}
+                  className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${opt.value === tempValue ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
       );
     }
     if (type === 'textarea') {
@@ -121,7 +166,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
         setTempValue(value);
         setIsEditing(true);
       }}
-      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
+      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
       title="Click to edit"
     >
       {prefixIcon}
@@ -138,6 +183,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
 export default function CompanyDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const { isDark } = useTheme();
   
   const [company, setCompany] = useState<Company | null>(null);
   const [companyApps, setCompanyApps] = useState<Application[]>([]);
@@ -156,6 +202,7 @@ export default function CompanyDetailPage() {
   const [newContactMethods, setNewContactMethods] = useState<ContactMethod[]>([
     { id: generateId(), type: 'LinkedIn', value: '' }
   ]);
+  const [openContactTypeDropdownId, setOpenContactTypeDropdownId] = useState<string | null>(null);
 
   useEffect(() => {
     const foundCompany = mockCompanies.find((c) => c.id === id);
@@ -246,6 +293,14 @@ export default function CompanyDetailPage() {
   const removeContactMethod = (methodId: string) => {
     setNewContactMethods(newContactMethods.filter(m => m.id !== methodId));
   };
+
+  const contactSelectStyle = isDark
+    ? { backgroundColor: '#1e293b', color: '#f8fafc', borderColor: '#334155' }
+    : { backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#e2e8f0' };
+
+  const contactDropdownStyle = isDark
+    ? { backgroundColor: '#1e293b', borderColor: '#334155', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.5)' }
+    : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' };
 
   // Comments Handlers
   const handleAddComment = (e: React.FormEvent) => {
@@ -342,7 +397,7 @@ export default function CompanyDetailPage() {
                           </div>
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Company Size</p>
-                            <div className="mt-1"><InlineEdit type="select" options={[{label:'1-10', value:'1-10'}, {label:'11-50', value:'11-50'}, {label:'51-200', value:'51-200'}, {label:'201-500', value:'201-500'}, {label:'500+', value:'500+'}]} value={company.size || ''} placeholder="Select size" onSave={(val) => handleUpdateCompany({ size: val })} prefixIcon={<Users className="w-4 h-4 text-primary" />} /></div>
+                            <div className="mt-1"><InlineEdit type="select" options={[{label:'1-10', value:'1-10'}, {label:'11-50', value:'11-50'}, {label:'51-200', value:'51-200'}, {label:'201-500', value:'201-500'}, {label:'500+', value:'500+'}]} value={company.size || ''} placeholder="Select size" onSave={(val) => handleUpdateCompany({ size: val })} prefixIcon={<Users className="w-4 h-4 text-primary" />} isDark={isDark} /></div>
                           </div>
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">HQ Location</p>
@@ -385,7 +440,7 @@ export default function CompanyDetailPage() {
                     </Card>
                     <Card padding="md" className="space-y-2 border-dashed">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
-                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Delete Company</Button>
+                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/15 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Delete Company</Button>
                     </Card>
                   </div>
                 </div>
@@ -413,17 +468,31 @@ export default function CompanyDetailPage() {
                             <div className="space-y-3 pt-2">
                                <p className="text-xs font-medium text-muted-foreground">Contact Methods</p>
                                {newContactMethods.map((m) => (
-                                  <div key={m.id} className="flex gap-2 items-center">
-                                     <select className="w-[140px] h-10 rounded-md border border-input bg-transparent px-3 py-2 text-sm text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-primary appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2364748b%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E')] bg-[length:1em_1em] bg-[right_0.75rem_center] bg-no-repeat pr-10" value={m.type} onChange={(e)=>updateContactMethod(m.id, {type: e.target.value})}>
-                                       <option value="LinkedIn" className="bg-card text-foreground">LinkedIn</option>
-                                       <option value="Email" className="bg-card text-foreground">Email</option>
-                                       <option value="WhatsApp" className="bg-card text-foreground">WhatsApp</option>
-                                       <option value="Phone" className="bg-card text-foreground">Phone</option>
-                                       <option value="Other" className="bg-card text-foreground">Other</option>
-                                     </select>
+                                   <div key={m.id} className="flex gap-2 items-center">
+                                      <div className="relative w-[140px] shrink-0" onClick={(e) => e.stopPropagation()}>
+                                        <button
+                                          type="button"
+                                          onClick={() => setOpenContactTypeDropdownId(openContactTypeDropdownId === m.id ? null : m.id)}
+                                          className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-1 focus:ring-primary transition-all"
+                                          style={contactSelectStyle}
+                                        >
+                                          <span>{m.type}</span>
+                                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openContactTypeDropdownId === m.id ? 'rotate-180' : ''}`} />
+                                        </button>
+                                        {openContactTypeDropdownId === m.id && (
+                                          <div className="absolute z-[150] w-full mt-1 rounded-lg border border-border py-1" style={contactDropdownStyle}>
+                                            {['LinkedIn', 'Email', 'WhatsApp', 'Phone', 'Other'].map(t => (
+                                              <button key={t} type="button" onClick={() => { updateContactMethod(m.id, { type: t }); setOpenContactTypeDropdownId(null); }}
+                                                className={`w-full text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${t === m.type ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'}`}>
+                                                {t}
+                                              </button>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
                                      <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
                                      {newContactMethods.length > 1 && (
-                                       <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
+                                       <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/15 rounded-md transition-colors"><X className="w-4 h-4" /></button>
                                      )}
                                   </div>
                                ))}
@@ -489,7 +558,7 @@ export default function CompanyDetailPage() {
                           {companyApps.map(a => {
                              const step = PIPELINE_STEPS.find(s => s.id === a.status);
                              return (
-                               <div key={a.id} onClick={() => router.push(`/applications/${a.id}`)} className="flex items-center justify-between p-4 bg-muted/10 border border-border rounded-xl cursor-pointer hover:bg-muted/30 transition-colors">
+                               <div key={a.id} onClick={() => router.push(`/applications/${a.id}`)} className="flex items-center justify-between p-4 bg-muted/10 border border-border rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
                                  <div>
                                    <p className="font-semibold text-sm">{a.position}</p>
                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Calendar className="w-3 h-3"/> {formatDate(a.applied_at)}</p>

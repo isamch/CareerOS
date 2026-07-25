@@ -469,7 +469,7 @@ export default function TasksPage() {
                 <button
                   key={project.id}
                   onClick={() => setActiveProjectId(project.id)}
-                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-background/40 hover:border-primary/20 border-transparent shadow-none'}`}>
+                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-muted/50 hover:border-primary/40 border-transparent shadow-none'}`}>
                   
                   <div className="flex items-center gap-2 truncate">
                     <div
@@ -524,7 +524,7 @@ export default function TasksPage() {
                           setEditingProject(activeProject);
                           setIsProjectModalOpen(true);
                         }}
-                        className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors">
+                        className="p-1 rounded hover:bg-primary/10 text-muted-foreground transition-colors">
                         
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
@@ -536,7 +536,7 @@ export default function TasksPage() {
                           id: activeProject.id
                         })
                         }
-                        className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
+                        className="p-1 rounded hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition-colors">
                         
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -622,7 +622,7 @@ export default function TasksPage() {
                       return (
                         <tr
                           key={task.id}
-                          className="hover:bg-primary/[0.03] transition-colors cursor-pointer group border-b border-border/40 last:border-0"
+                          className="hover:bg-primary/10 transition-colors cursor-pointer group border-b border-border/40 last:border-0"
                           onClick={() => handleTaskClick(task)}>
                           
                               <td className="px-3 py-1.5 font-bold text-foreground text-[11px]">
@@ -661,7 +661,7 @@ export default function TasksPage() {
                                   task.id
                                 );
                               }}
-                              className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-muted transition-colors w-full text-[10px] font-bold justify-center">
+                              className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-primary/10 transition-colors w-full text-[10px] font-bold justify-center">
                               
                                   <span
                                 className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${STATUS_CONFIG[task.status].color}`}>
@@ -699,7 +699,7 @@ export default function TasksPage() {
                                       status as TaskStatus
                                     )
                                     }
-                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-muted transition-colors">
+                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors">
                                     
                                             <span
                                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${config.color}`}>
@@ -817,14 +817,14 @@ export default function TasksPage() {
                       id: selectedTask.id
                     })
                     }
-                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/15 transition-colors"
                     title="Delete Task">
                     
                       <Trash2 className="w-4 h-4" />
                     </button>
                     <button
                     onClick={() => setIsPanelOpen(false)}
-                    className="p-1.5 rounded-md text-muted-foreground hover:bg-muted transition-colors">
+                    className="p-1.5 rounded-md text-muted-foreground hover:bg-primary/10 transition-colors">
                     
                       <X className="w-5 h-5" />
                     </button>
@@ -916,13 +916,13 @@ export default function TasksPage() {
                             style={dropdownStyle}
                           >
                             <div className="flex items-center justify-between mb-3">
-                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                                 <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                               </button>
                               <span className="text-sm font-semibold text-foreground">
                                 {panelCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                               </span>
-                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                              <button type="button" onClick={() => setPanelCalendarDate(new Date(panelCalendarDate.getFullYear(), panelCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                                 <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                               </button>
                             </div>
@@ -944,7 +944,7 @@ export default function TasksPage() {
                                 for (let i = 0; i < firstDay; i++) {
                                   const day = daysInPrevMonth - firstDay + i + 1;
                                   cells.push(
-                                    <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month - 1, day))}>
+                                    <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month - 1, day))}>
                                       {day}
                                     </button>
                                   );
@@ -961,7 +961,7 @@ export default function TasksPage() {
                                       className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                                         isSelected ? 'bg-primary text-white' :
                                         isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                                        'text-foreground hover:bg-muted/50'
+                                        'text-foreground hover:bg-primary/10'
                                       }`}
                                     >
                                       {day}
@@ -971,7 +971,7 @@ export default function TasksPage() {
                                 const remaining = 42 - cells.length;
                                 for (let i = 1; i <= remaining; i++) {
                                   cells.push(
-                                    <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month + 1, i))}>
+                                    <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setPanelCalendarDate(new Date(year, month + 1, i))}>
                                       {i}
                                     </button>
                                   );
@@ -1112,7 +1112,7 @@ export default function TasksPage() {
                             </button>
                             <button
                           onClick={() => setIsAddingField(false)}
-                          className="p-1 bg-muted text-muted-foreground rounded hover:bg-muted-foreground/20">
+                          className="p-1 bg-muted text-muted-foreground rounded hover:bg-muted/50">
                           
                               <X className="w-3 h-3" />
                             </button>
@@ -1348,13 +1348,13 @@ export default function TasksPage() {
                     style={dropdownStyle}
                   >
                     <div className="flex items-center justify-between mb-3">
-                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                         <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                       </button>
                       <span className="text-sm font-semibold text-foreground">
                         {modalCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                       </span>
-                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                         <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                       </button>
                     </div>
@@ -1375,7 +1375,7 @@ export default function TasksPage() {
                         for (let i = 0; i < firstDay; i++) {
                           const day = daysInPrevMonth - firstDay + i + 1;
                           cells.push(
-                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month - 1, day))}>
+                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month - 1, day))}>
                               {day}
                             </button>
                           );
@@ -1392,7 +1392,7 @@ export default function TasksPage() {
                               className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                                 isSelected ? 'bg-primary text-white' :
                                 isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                                'text-foreground hover:bg-muted/50'
+                                'text-foreground hover:bg-primary/10'
                               }`}
                             >
                               {day}
@@ -1402,7 +1402,7 @@ export default function TasksPage() {
                         const remaining = 42 - cells.length;
                         for (let i = 1; i <= remaining; i++) {
                           cells.push(
-                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month + 1, i))}>
+                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month + 1, i))}>
                               {i}
                             </button>
                           );

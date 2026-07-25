@@ -124,7 +124,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
               <button
                 type="button"
                 onClick={() => { setTempValue(''); setIsDropdownOpen(false); setIsEditing(false); }}
-                className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                className="w-full text-left px-3 py-1.5 text-sm hover:bg-primary/10 transition-colors text-muted-foreground"
                 style={{ color: isDark ? '#94a3b8' : '#64748b' }}
               >
                 {placeholder || 'Select...'}
@@ -134,7 +134,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
                   key={opt.value}
                   type="button"
                   onClick={() => { setTempValue(opt.value); setIsDropdownOpen(false); if (tempValue !== opt.value) onSave(opt.value); setIsEditing(false); }}
-                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                  className="w-full text-left px-3 py-1.5 text-sm hover:bg-primary/10 transition-colors flex items-center justify-between"
                   style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                 >
                   {opt.label}
@@ -182,13 +182,13 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
               style={dropdownStyle}
             >
               <div className="flex items-center justify-between mb-2">
-                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                   <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                 </button>
                 <span className="text-xs font-semibold text-foreground">
                   {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                 </span>
-                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-muted transition-colors">
+                <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
                   <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                 </button>
               </div>
@@ -209,7 +209,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
                   for (let i = 0; i < firstDay; i++) {
                     const day = daysInPrevMonth - firstDay + i + 1;
                     cells.push(
-                      <button key={`prev-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month - 1, day))}>
+                      <button key={`prev-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month - 1, day))}>
                         {day}
                       </button>
                     );
@@ -226,17 +226,18 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
                         className={`w-7 h-7 text-[10px] rounded transition-colors flex items-center justify-center font-medium ${
                           isSelected ? 'bg-primary text-white' :
                           isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                          'text-foreground hover:bg-muted/50'
+                           'text-foreground hover:bg-primary/10'
                         }`}
                       >
                         {day}
                       </button>
                     );
+
                   }
                   const remaining = 42 - cells.length;
                   for (let i = 1; i <= remaining; i++) {
                     cells.push(
-                      <button key={`next-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month + 1, i))}>
+                      <button key={`next-${i}`} type="button" className="w-7 h-7 text-[10px] rounded text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(year, month + 1, i))}>
                         {i}
                       </button>
                     );
@@ -287,7 +288,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
         setTempValue(value);
         setIsEditing(true);
       }}
-      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
+      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
       title="Click to edit"
     >
       {prefixIcon}
@@ -573,7 +574,7 @@ export default function ApplicationDetailPage() {
                   {openStatusDropdown && (
                     <motion.div initial={{ opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 5 }} className="absolute right-0 top-full mt-2 w-48 bg-card border border-border rounded-lg shadow-xl z-30 py-1">
                       {[...PIPELINE_STEPS, { id: ApplicationStatus.REJECTED, label: 'Rejected', color: 'bg-rose-500' }].map((step) => (
-                        <button key={step.id} onClick={() => handleStatusChange(step.id)} className="w-full flex items-center gap-3 px-4 py-2 text-sm text-foreground hover:bg-muted transition-colors">
+                        <button key={step.id} onClick={() => handleStatusChange(step.id)} className="w-full flex items-center gap-3 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
                           <span className={`w-2.5 h-2.5 rounded-full ${step.color}`} />
                           {step.label}
                           {app.status === step.id && <span className="ml-auto text-xs text-muted-foreground">✓</span>}
@@ -670,7 +671,7 @@ export default function ApplicationDetailPage() {
                     </Card>
                     <Card padding="none" className="border-dashed p-4">
                       <h3 className="text-[11px] font-bold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
-                      <Button variant="outline" size="sm" className="w-full justify-start text-destructive hover:bg-destructive/10 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
+                      <Button variant="outline" size="sm" className="w-full justify-start text-destructive hover:bg-destructive/15 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
                     </Card>
                   </div>
                 </div>
@@ -725,7 +726,7 @@ export default function ApplicationDetailPage() {
                                         <button
                                           type="button"
                                           onClick={() => { setSelectedCompanyId(''); setIsCompanyDropdownOpen(false); }}
-                                          className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors text-muted-foreground"
+                                          className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-muted-foreground"
                                         >
                                           Choose a company...
                                         </button>
@@ -734,7 +735,7 @@ export default function ApplicationDetailPage() {
                                             key={c.id}
                                             type="button"
                                             onClick={() => { setSelectedCompanyId(c.id); setIsCompanyDropdownOpen(false); }}
-                                            className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center gap-2"
+                                            className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
                                             style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                           >
                                             <div className="w-6 h-6 rounded bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
@@ -784,7 +785,7 @@ export default function ApplicationDetailPage() {
                              {app.company.location && <Badge variant="outline"><MapPin className="w-3 h-3 mr-1"/> {app.company.location}</Badge>}
                              {app.company.website && <a href={app.company.website} target="_blank" rel="noreferrer" className="inline-flex items-center text-xs font-semibold text-blue-500 hover:underline"><Globe className="w-3 h-3 mr-1"/> Website</a>}
                            </div>
-                           <Button variant="ghost" size="sm" className="w-full mt-4 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive" onClick={() => { setApp({...app, company_id: '', company: undefined}); setSelectedCompanyId(''); }}>Unlink Company</Button>
+                           <Button variant="ghost" size="sm" className="w-full mt-4 text-xs text-muted-foreground hover:bg-destructive/15 hover:text-destructive" onClick={() => { setApp({...app, company_id: '', company: undefined}); setSelectedCompanyId(''); }}>Unlink Company</Button>
                         </div>
                       ) : (
                         !isLinkingCompany && <EmptyState icon={Building2} title="No Company Linked" description="You haven't linked this application to a company profile. Link one to organize your data." />
@@ -837,7 +838,7 @@ export default function ApplicationDetailPage() {
                                                 key={type}
                                                 type="button"
                                                 onClick={() => { updateContactMethod(m.id, { type }); setIsContactMethodDropdownOpen(null); }}
-                                                className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                                                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center justify-between"
                                                 style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                               >
                                                 {type}
@@ -849,7 +850,7 @@ export default function ApplicationDetailPage() {
                                       </div>
                                       <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
                                       {newContactMethods.length > 1 && (
-                                        <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-colors"><X className="w-4 h-4" /></button>
+                                        <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/15 rounded-md transition-colors"><X className="w-4 h-4" /></button>
                                       )}
                                    </div>
                                 ))}
@@ -944,7 +945,7 @@ export default function ApplicationDetailPage() {
                                       <button
                                         type="button"
                                         onClick={() => setStageCalendarDate(new Date(stageCalendarDate.getFullYear(), stageCalendarDate.getMonth() - 1, 1))}
-                                        className="p-1 rounded hover:bg-muted transition-colors"
+                                        className="p-1 rounded hover:bg-primary/10 transition-colors"
                                       >
                                         <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
                                       </button>
@@ -954,7 +955,7 @@ export default function ApplicationDetailPage() {
                                       <button
                                         type="button"
                                         onClick={() => setStageCalendarDate(new Date(stageCalendarDate.getFullYear(), stageCalendarDate.getMonth() + 1, 1))}
-                                        className="p-1 rounded hover:bg-muted transition-colors"
+                                        className="p-1 rounded hover:bg-primary/10 transition-colors"
                                       >
                                         <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
                                       </button>
@@ -978,7 +979,7 @@ export default function ApplicationDetailPage() {
                                         for (let i = 0; i < firstDay; i++) {
                                           const day = daysInPrevMonth - firstDay + i + 1;
                                           cells.push(
-                                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setStageCalendarDate(d); }}>
+                                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month - 1, day); setStageCalendarDate(d); }}>
                                               {day}
                                             </button>
                                           );
@@ -995,7 +996,7 @@ export default function ApplicationDetailPage() {
                                               className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
                                                 isSelected ? 'bg-primary text-white' :
                                                 isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                                                'text-foreground hover:bg-muted/50'
+                                                'text-foreground hover:bg-primary/10'
                                               }`}
                                             >
                                               {day}
@@ -1005,7 +1006,7 @@ export default function ApplicationDetailPage() {
                                         const remaining = 42 - cells.length;
                                         for (let i = 1; i <= remaining; i++) {
                                           cells.push(
-                                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/30 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setStageCalendarDate(d); }}>
+                                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => { const d = new Date(year, month + 1, i); setStageCalendarDate(d); }}>
                                               {i}
                                             </button>
                                           );
@@ -1060,7 +1061,7 @@ export default function ApplicationDetailPage() {
                                         key={opt.value}
                                         type="button"
                                         onClick={() => { setNewStage({...newStage, type: opt.value as any}); setIsStageTypeDropdownOpen(false); }}
-                                        className="w-full text-left px-3 py-2 text-sm hover:bg-muted/50 transition-colors flex items-center justify-between"
+                                        className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center justify-between"
                                         style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
                                       >
                                         {opt.label}
@@ -1086,7 +1087,7 @@ export default function ApplicationDetailPage() {
                               <div className="w-10 h-10 rounded-full border-4 border-card bg-primary text-primary-foreground flex items-center justify-center shrink-0 z-10 shadow-sm">
                                 <Target className="w-4 h-4" />
                               </div>
-                              <div className="flex-1 p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/30 transition-colors shadow-sm">
+                              <div className="flex-1 p-4 rounded-xl border border-border bg-muted/10 hover:bg-muted/50 transition-colors shadow-sm">
                                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-2">
                                   <div>
                                     <h4 className="font-semibold text-foreground">{evt.title}</h4>

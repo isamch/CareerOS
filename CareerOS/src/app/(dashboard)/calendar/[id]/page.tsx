@@ -109,7 +109,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
   return (
     <div
       onClick={() => { setTempValue(value); setIsEditing(true); }}
-      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/30 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
+      className="group flex items-center gap-2 cursor-pointer hover:bg-muted/50 p-1 -mx-1 rounded-md transition-colors min-h-[32px] w-full"
       title="Click to edit"
     >
       {prefixIcon}
@@ -239,7 +239,7 @@ export default function EventDetailPage() {
             <Button
               variant="ghost"
               icon={<Trash2 className="w-4 h-4" />}
-              className="text-destructive hover:bg-destructive/10 shrink-0"
+              className="text-destructive hover:bg-destructive/15 shrink-0"
               onClick={() => setDeleteModalOpen(true)}
             >
               Delete
@@ -428,7 +428,7 @@ export default function EventDetailPage() {
                         <h3 className="text-xs font-bold text-muted-foreground uppercase mb-3">Workspace Controls</h3>
                         <Button
                           variant="outline"
-                          className="w-full justify-start text-destructive hover:bg-destructive/10"
+                          className="w-full justify-start text-destructive hover:bg-destructive/15"
                           icon={<Trash2 className="w-4 h-4" />}
                           onClick={() => setDeleteModalOpen(true)}
                         >
