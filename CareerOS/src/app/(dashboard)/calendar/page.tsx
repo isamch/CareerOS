@@ -27,6 +27,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { mockEvents, currentUser } from '@/lib/mockData';
@@ -703,16 +704,13 @@ export default function CalendarPage() {
                   })()}
                 </div>
                 {/* Time picker */}
-                <div className="mt-3 pt-3 border-t border-border flex items-center gap-2">
-                  <span className="text-xs text-muted-foreground">Time:</span>
-                  <input
-                    type="time"
+                <div className="mt-3 pt-3 border-t border-border">
+                  <TimePicker
                     value={quickEvent.date ? quickEvent.date.slice(11, 16) : '10:00'}
-                    onChange={(e) => {
+                    onChange={(time) => {
                       const datePart = quickEvent.date ? quickEvent.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
-                      setQuickEvent({ ...quickEvent, date: `${datePart}T${e.target.value}` });
+                      setQuickEvent({ ...quickEvent, date: `${datePart}T${time}` });
                     }}
-                    className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
                   />
                 </div>
                 <div className="mt-2 pt-2 border-t border-border flex justify-between">

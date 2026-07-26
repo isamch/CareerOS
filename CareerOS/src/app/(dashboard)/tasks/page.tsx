@@ -1408,7 +1408,6 @@ export default function TasksPage() {
                 open={openModalDropdown === 'type'}
                 onClose={() => setOpenModalDropdown(null)}
                 triggerRef={modalTypeRef}
-                width={200}
               >
                 {Object.entries(TYPE_CONFIG).map(([val, config]) => (
                   <button
@@ -1451,7 +1450,6 @@ export default function TasksPage() {
                 open={openModalDropdown === 'priority'}
                 onClose={() => setOpenModalDropdown(null)}
                 triggerRef={modalPriorityRef}
-                width={200}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([val, config]) => {
                   const PIcon = config.icon;
@@ -1491,7 +1489,6 @@ export default function TasksPage() {
                 open={openModalDropdown === 'status'}
                 onClose={() => setOpenModalDropdown(null)}
                 triggerRef={modalStatusRef}
-                width={200}
               >
                 {Object.entries(STATUS_CONFIG).map(([val, config]) => (
                   <button

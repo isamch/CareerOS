@@ -30,6 +30,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { mockEvents, mockApplications } from '@/lib/mockData';
 import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
@@ -159,11 +160,11 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
                   return cells;
                 })()}
               </div>
-              <div className="mt-3 pt-3 border-t border-border flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">Time:</span>
-                <input type="time" value={timePart}
-                  onChange={(e) => { const dp = datePart || new Date().toISOString().slice(0, 10); setTempValue(`${dp}T${e.target.value}`); }}
-                  className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+              <div className="mt-3 pt-3 border-t border-border">
+                <TimePicker
+                  value={timePart}
+                  onChange={(time) => { const dp = datePart || new Date().toISOString().slice(0, 10); setTempValue(`${dp}T${time}`); }}
+                />
               </div>
             </div>
           </FloatingMenu>

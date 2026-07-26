@@ -27,6 +27,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { TimePicker } from '@/components/ui/TimePicker';
 import { mockApplications } from '@/lib/mockData';
 import { EventType, EventPriority } from '@/lib/types';
 
@@ -365,11 +366,11 @@ export default function NewEventPage() {
                               setStartDateOpen(false);
                             }}
                           />
-                          <div className="px-3 pb-3 flex items-center gap-2 border-t border-border pt-2">
-                            <span className="text-xs text-muted-foreground">Time:</span>
-                            <input type="time" value={date ? date.slice(11, 16) : '10:00'}
-                              onChange={(e) => { const dp = date ? date.slice(0, 10) : new Date().toISOString().slice(0, 10); setDate(`${dp}T${e.target.value}`); }}
-                              className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                          <div className="px-3 pb-3 border-t border-border pt-2">
+                            <TimePicker
+                              value={date ? date.slice(11, 16) : '10:00'}
+                              onChange={(time) => { const dp = date ? date.slice(0, 10) : new Date().toISOString().slice(0, 10); setDate(`${dp}T${time}`); }}
+                            />
                           </div>
                           <div className="px-3 pb-3 pt-1 border-t border-border flex gap-1.5">
                             {[{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }, { label: 'Next Week', days: 7 }].map(({ label, days }) => (
@@ -402,11 +403,11 @@ export default function NewEventPage() {
                               setEndDateOpen(false);
                             }}
                           />
-                          <div className="px-3 pb-3 flex items-center gap-2 border-t border-border pt-2">
-                            <span className="text-xs text-muted-foreground">Time:</span>
-                            <input type="time" value={endDate ? endDate.slice(11, 16) : '11:00'}
-                              onChange={(e) => { const dp = endDate ? endDate.slice(0, 10) : new Date().toISOString().slice(0, 10); setEndDate(`${dp}T${e.target.value}`); }}
-                              className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+                          <div className="px-3 pb-3 border-t border-border pt-2">
+                            <TimePicker
+                              value={endDate ? endDate.slice(11, 16) : '11:00'}
+                              onChange={(time) => { const dp = endDate ? endDate.slice(0, 10) : new Date().toISOString().slice(0, 10); setEndDate(`${dp}T${time}`); }}
+                            />
                           </div>
                           <div className="px-3 pb-3 pt-1 border-t border-border">
                             <button type="button" onClick={() => { setEndDate(''); setEndDateOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>

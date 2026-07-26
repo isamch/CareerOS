@@ -489,7 +489,7 @@ export default function GoalsPage() {
                 </span>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openModalDropdown === 'linkedTo' ? 'rotate-180' : ''}`} />
               </button>
-              <FloatingMenu open={openModalDropdown === 'linkedTo'} onClose={() => setOpenModalDropdown(null)} triggerRef={linkedToRef} width={200}>
+              <FloatingMenu open={openModalDropdown === 'linkedTo'} onClose={() => setOpenModalDropdown(null)} triggerRef={linkedToRef}>
                 {LINKED_TO_OPTIONS.map((opt) => (
                   <button key={opt.value} type="button"
                     onClick={() => { setModalLinkedTo(opt.value); setOpenModalDropdown(null); }}
@@ -600,7 +600,7 @@ export default function GoalsPage() {
                   </span>
                   <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openModalDropdown === 'status' ? 'rotate-180' : ''}`} />
                 </button>
-                <FloatingMenu open={openModalDropdown === 'status'} onClose={() => setOpenModalDropdown(null)} triggerRef={statusRef} width={200}>
+                <FloatingMenu open={openModalDropdown === 'status'} onClose={() => setOpenModalDropdown(null)} triggerRef={statusRef}>
                   {STATUS_OPTIONS.map((opt) => (
                     <button key={opt.value} type="button"
                       onClick={() => { setModalStatus(opt.value as GoalStatus); setOpenModalDropdown(null); }}
