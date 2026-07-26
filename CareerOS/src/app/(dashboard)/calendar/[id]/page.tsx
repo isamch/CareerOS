@@ -22,12 +22,14 @@ import {
   FileText,
   Target,
   Activity,
+  ChevronDown,
 } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { mockEvents, mockApplications } from '@/lib/mockData';
 import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
@@ -42,14 +44,20 @@ interface InlineEditProps {
   prefixIcon?: React.ReactNode;
 }
 
+const selectBtnClass = "w-full h-9 px-2 text-sm bg-muted border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-foreground text-left flex items-center justify-between transition-all hover:border-primary/40 hover:bg-muted/80";
+
 function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon }: InlineEditProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState(value);
   const inputRef = useRef<any>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calDate, setCalDate] = useState(new Date());
 
   useEffect(() => {
-    if (isEditing && inputRef.current) inputRef.current.focus();
-  }, [isEditing]);
+    if (isEditing && inputRef.current && type !== 'select' && type !== 'datetime-local') inputRef.current.focus();
+  }, [isEditing, type]);
 
   const handleSave = () => {
     setIsEditing(false);
@@ -58,25 +66,108 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && type !== 'textarea') handleSave();
-    if (e.key === 'Escape') { setTempValue(value); setIsEditing(false); }
+    if (e.key === 'Escape') { setTempValue(value); setIsEditing(false); setDropdownOpen(false); setCalendarOpen(false); }
+  };
+
+  const formatDT = (val: string) => {
+    if (!val) return null;
+    const d = new Date(val);
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
   if (isEditing) {
     if (type === 'select' && options) {
+      const selectedLabel = options.find(o => o.value === tempValue)?.label || placeholder || 'Select...';
       return (
-        <select
-          ref={inputRef}
-          value={tempValue}
-          onChange={(e) => setTempValue(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          className="w-full h-9 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all"
-        >
-          <option value="" className="bg-card text-foreground">{placeholder || 'Select...'}</option>
-          {options.map(opt => (
-            <option key={opt.value} value={opt.value} className="bg-card text-foreground">{opt.label}</option>
-          ))}
-        </select>
+        <div className="w-full" data-dropdown onClick={(e) => e.stopPropagation()}>
+          <button type="button" data-dropdown ref={triggerRef}
+            onClick={() => setDropdownOpen(!dropdownOpen)}
+            className={selectBtnClass}>
+            <span className="text-sm font-medium truncate">{selectedLabel}</span>
+            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform shrink-0 ${dropdownOpen ? 'rotate-180' : ''}`} />
+          </button>
+          <FloatingMenu open={dropdownOpen} onClose={() => { setDropdownOpen(false); handleSave(); }} triggerRef={triggerRef}>
+            {options.map(opt => (
+              <button key={opt.value} type="button"
+                onClick={() => { setTempValue(opt.value); setDropdownOpen(false); onSave(opt.value); setIsEditing(false); }}
+                className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-primary/10 transition-colors ${tempValue === opt.value ? 'text-primary font-medium' : 'text-foreground'}`}>
+                {opt.label}
+              </button>
+            ))}
+          </FloatingMenu>
+        </div>
+      );
+    }
+    if (type === 'datetime-local') {
+      const datePart = tempValue ? tempValue.slice(0, 10) : '';
+      const timePart = tempValue ? tempValue.slice(11, 16) : '10:00';
+      return (
+        <div className="w-full" data-dropdown onClick={(e) => e.stopPropagation()}>
+          <button type="button" data-dropdown ref={triggerRef}
+            onClick={() => {
+              if (!calendarOpen) { setCalDate(tempValue ? new Date(tempValue) : new Date()); }
+              setCalendarOpen(!calendarOpen);
+            }}
+            className={selectBtnClass}>
+            <span className={`text-sm ${tempValue ? '' : 'text-muted-foreground'}`}>{tempValue ? formatDT(tempValue) : placeholder || 'Select date & time'}</span>
+            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform shrink-0 ${calendarOpen ? 'rotate-180' : ''}`} />
+          </button>
+          <FloatingMenu open={calendarOpen} onClose={() => { setCalendarOpen(false); handleSave(); }} triggerRef={triggerRef} width={290}>
+            <div className="p-3">
+              <div className="flex items-center justify-between mb-3">
+                <button type="button" onClick={() => setCalDate(new Date(calDate.getFullYear(), calDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                  <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                </button>
+                <span className="text-sm font-semibold text-foreground">{calDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
+                <button type="button" onClick={() => setCalDate(new Date(calDate.getFullYear(), calDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                  <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                </button>
+              </div>
+              <div className="grid grid-cols-7 gap-0.5 mb-1">
+                {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                  <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                ))}
+              </div>
+              <div className="grid grid-cols-7 gap-0.5">
+                {(() => {
+                  const yr = calDate.getFullYear(); const mo = calDate.getMonth();
+                  const firstDay = new Date(yr, mo, 1).getDay();
+                  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+                  const daysInPrevMonth = new Date(yr, mo, 0).getDate();
+                  const today = new Date();
+                  const cells: React.ReactNode[] = [];
+                  for (let i = 0; i < firstDay; i++) {
+                    const day = daysInPrevMonth - firstDay + i + 1;
+                    cells.push(<button key={`p-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo - 1, day))}>{day}</button>);
+                  }
+                  for (let day = 1; day <= daysInMonth; day++) {
+                    const ds = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const isSel = datePart === ds;
+                    const isT = today.getDate() === day && today.getMonth() === mo && today.getFullYear() === yr;
+                    cells.push(
+                      <button key={`c-${day}`} type="button"
+                        onClick={() => { setTempValue(`${ds}T${timePart}`); setCalendarOpen(false); onSave(`${ds}T${timePart}`); setIsEditing(false); }}
+                        className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${isSel ? 'bg-primary text-white' : isT ? 'bg-primary/10 text-primary ring-1 ring-primary/30' : 'text-foreground hover:bg-primary/10'}`}>
+                        {day}
+                      </button>
+                    );
+                  }
+                  const rem = 42 - cells.length;
+                  for (let i = 1; i <= rem; i++) {
+                    cells.push(<button key={`n-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo + 1, i))}>{i}</button>);
+                  }
+                  return cells;
+                })()}
+              </div>
+              <div className="mt-3 pt-3 border-t border-border flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Time:</span>
+                <input type="time" value={timePart}
+                  onChange={(e) => { const dp = datePart || new Date().toISOString().slice(0, 10); setTempValue(`${dp}T${e.target.value}`); }}
+                  className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary" />
+              </div>
+            </div>
+          </FloatingMenu>
+        </div>
       );
     }
     if (type === 'textarea') {
@@ -101,7 +192,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="w-full h-9 px-2 text-sm bg-transparent border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
+        className="w-full h-9 px-2 text-sm bg-muted border border-primary/50 text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-primary transition-all placeholder:text-muted-foreground"
       />
     );
   }
@@ -114,7 +205,7 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
     >
       {prefixIcon}
       {value ? (
-        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{value}</span>
+        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{type === 'datetime-local' ? formatDT(value) || value : value}</span>
       ) : (
         <span className="text-sm font-medium italic text-muted-foreground opacity-60">{placeholder || 'Click to add...'}</span>
       )}
@@ -253,7 +344,7 @@ export default function EventDetailPage() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2.5 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${
                 activeTab === tab.id
                   ? 'border-primary text-foreground'
                   : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'

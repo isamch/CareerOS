@@ -13,29 +13,30 @@ interface FloatingMenuProps {
   className?: string;
 }
 
-export function FloatingMenu({ open, onClose, triggerRef, children, width = 200, align = 'left', className = '' }: FloatingMenuProps) {
+export function FloatingMenu({ open, onClose, triggerRef, children, width, align = 'left', className = '' }: FloatingMenuProps) {
   const { isDark } = useTheme();
   const menuRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; menuWidth: number } | null>(null);
 
   const calcPos = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return null;
     const rect = el.getBoundingClientRect();
+    const menuWidth = width || rect.width;
     const gap = 4;
     let top = rect.bottom + gap;
-    let left = align === 'right' ? rect.right - width : rect.left;
+    let left = align === 'right' ? rect.right - menuWidth : rect.left;
 
     const menuH = menuRef.current?.offsetHeight || 200;
     if (top + menuH > window.innerHeight - 8) {
       top = rect.top - gap - menuH;
     }
-    if (left + width > window.innerWidth - 8) {
-      left = window.innerWidth - width - 8;
+    if (left + menuWidth > window.innerWidth - 8) {
+      left = window.innerWidth - menuWidth - 8;
     }
     if (left < 8) left = 8;
 
-    return { top, left };
+    return { top, left, menuWidth };
   }, [triggerRef, width, align]);
 
   useLayoutEffect(() => {
@@ -76,7 +77,7 @@ export function FloatingMenu({ open, onClose, triggerRef, children, width = 200,
       style={{
         top: pos.top,
         left: pos.left,
-        width,
+        width: pos.menuWidth,
         backgroundColor: isDark ? '#1e293b' : '#ffffff',
         boxShadow: isDark
           ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)'

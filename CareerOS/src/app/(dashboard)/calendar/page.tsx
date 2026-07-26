@@ -1,10 +1,11 @@
 "use client";
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Plus,
   Video,
   AlertCircle,
@@ -25,7 +26,7 @@ import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { mockEvents, currentUser } from '@/lib/mockData';
@@ -50,9 +51,28 @@ export default function CalendarPage() {
     date: new Date().toISOString().slice(0, 16),
   });
 
+  // FloatingMenu refs & state for Quick Add
+  const typeRef = useRef<HTMLButtonElement>(null);
+  const dateRef = useRef<HTMLButtonElement>(null);
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const [dateDropdownOpen, setDateDropdownOpen] = useState(false);
+  const [calendarDate, setCalendarDate] = useState(new Date());
+
   // Delete Modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<CalEvent | null>(null);
+
+  // Close dropdowns on outside click
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('[data-dropdown]')) {
+        setTypeDropdownOpen(false);
+        setDateDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, []);
 
   // Calendar Math
   const year = currentDate.getFullYear();
@@ -154,6 +174,8 @@ export default function CalendarPage() {
     };
     setEvents([...events, event]);
     setIsQuickAddOpen(false);
+    setTypeDropdownOpen(false);
+    setDateDropdownOpen(false);
     setQuickEvent({ type: EventType.INTERVIEW, date: new Date().toISOString().slice(0, 16) });
     setCurrentDate(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
     setSelectedDate(eventDate);
@@ -185,10 +207,10 @@ export default function CalendarPage() {
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className={`bg-card border rounded-lg overflow-hidden shadow-sm border-l-2 ${cfg.border} cursor-pointer group transition-all hover:shadow-md hover:-translate-y-0.5`}
+        className={`bg-card border rounded-xl overflow-hidden shadow-sm border-l-2 ${cfg.border} cursor-pointer group transition-all hover:shadow-md hover:-translate-y-0.5`}
         onClick={() => router.push(`/calendar/${event.id}`)}
       >
-        <div className="p-3 relative">
+        <div className="p-4 relative">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
               <div className={`p-2 rounded-lg ${cfg.color} shrink-0 mt-0.5`} style={{ background: 'transparent' }}>
@@ -222,17 +244,17 @@ export default function CalendarPage() {
             <div className="flex flex-col items-center gap-1 shrink-0">
               <Button
                 variant="ghost"
-                className="w-12 h-12 p-0"
+                className="w-9 h-9 p-0"
                 onClick={(e) => { e.stopPropagation(); router.push(`/calendar/${event.id}`); }}
               >
-                <ArrowUpRight className="w-6 h-6" />
+                <ArrowUpRight className="w-4 h-4" />
               </Button>
               <Button
                 variant="ghost"
-                className="w-12 h-12 p-0 text-destructive hover:bg-destructive/15"
+                className="w-9 h-9 p-0 text-destructive hover:bg-destructive/15"
                 onClick={(e) => { e.stopPropagation(); setEventToDelete(event); setDeleteModalOpen(true); }}
               >
-                <Trash2 className="w-6 h-6" />
+                <Trash2 className="w-4 h-4" />
               </Button>
             </div>
 
@@ -245,7 +267,7 @@ export default function CalendarPage() {
   return (
     <DashboardLayout title="Calendar" subtitle="Plan and manage your schedule">
       {/* Top Controls */}
-      <div className="flex flex-col sm:flex-row gap-3 mb-5">
+      <div className="flex flex-col sm:flex-row gap-3 mb-6">
         {/* Filters */}
         <div className="flex overflow-x-auto gap-2 pb-1 hide-scrollbar flex-1 items-center">
           {([
@@ -258,7 +280,7 @@ export default function CalendarPage() {
             <button
               key={key}
               onClick={() => toggleFilter(key as EventType | 'ALL')}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-medium border transition-all ${
+              className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs font-bold border transition-all ${
                 activeFilters.has(key as EventType | 'ALL')
                   ? activeClass
                   : 'bg-background text-muted-foreground border-border hover:border-primary/40 hover:text-foreground'
@@ -317,17 +339,17 @@ export default function CalendarPage() {
             <div className="flex-1 w-full">
               <Card padding="none" className="overflow-hidden border-border/50 shadow-sm">
                 {/* Header */}
-                <div className="flex items-center justify-between p-2 border-b border-border bg-muted/10">
+                <div className="flex items-center justify-between p-3 border-b border-border bg-muted/10">
                   <h2 className="text-base font-bold text-foreground">
                     {currentDate.toLocaleString('default', { month: 'long', year: 'numeric' })}
                   </h2>
                   <div className="flex items-center bg-background rounded-lg p-1 border border-border shadow-sm">
-                    <Button variant="ghost" size="sm" onClick={handlePrevMonth} className="px-1.5 h-7">
-                      <ChevronLeft className="w-3.5 h-3.5" />
+                    <Button variant="ghost" size="sm" onClick={handlePrevMonth} className="px-1.5 h-8">
+                      <ChevronLeft className="w-4 h-4" />
                     </Button>
-                    <Button variant="ghost" size="sm" onClick={handleToday} className="px-2 h-7 font-bold text-[10px]">Today</Button>
-                    <Button variant="ghost" size="sm" onClick={handleNextMonth} className="px-1.5 h-7">
-                      <ChevronRight className="w-3.5 h-3.5" />
+                    <Button variant="ghost" size="sm" onClick={handleToday} className="px-2 h-8 font-bold text-xs">Today</Button>
+                    <Button variant="ghost" size="sm" onClick={handleNextMonth} className="px-1.5 h-8">
+                      <ChevronRight className="w-4 h-4" />
                     </Button>
                   </div>
                 </div>
@@ -335,7 +357,7 @@ export default function CalendarPage() {
                 {/* Days Header */}
                 <div className="grid grid-cols-7 border-b border-border bg-muted/20">
                   {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-                    <div key={d} className="py-1.5 text-center text-[10px] font-bold text-muted-foreground uppercase tracking-tight">{d}</div>
+                    <div key={d} className="py-2 text-center text-[11px] font-bold text-muted-foreground uppercase tracking-tight">{d}</div>
                   ))}
                 </div>
 
@@ -352,13 +374,13 @@ export default function CalendarPage() {
                       <div
                         key={i}
                         onClick={() => setSelectedDate(dayObj.date)}
-                        className={`min-h-[70px] sm:min-h-[90px] bg-card p-1.5 transition-colors cursor-pointer hover:bg-muted/50 flex flex-col gap-1
+                        className={`min-h-[80px] sm:min-h-[100px] bg-card p-2 transition-colors cursor-pointer hover:bg-muted/50 flex flex-col gap-1.5
                           ${!dayObj.isCurrentMonth ? 'opacity-40 bg-muted/10' : ''}
                           ${isSelected ? 'ring-2 ring-inset ring-primary bg-primary/5 z-10 relative' : ''}
                         `}
                       >
                         <div className="flex items-start justify-between">
-                          <span className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full shrink-0 ${dayIsToday ? 'bg-primary text-white' : 'text-foreground'}`}>
+                          <span className={`text-xs font-bold w-7 h-7 flex items-center justify-center rounded-full shrink-0 ${dayIsToday ? 'bg-primary text-white' : 'text-foreground'}`}>
                             {dayObj.date.getDate()}
                           </span>
                           {dayEvents.length > 0 && (
@@ -400,22 +422,22 @@ export default function CalendarPage() {
 
             {/* Right Panel: Selected Day Events */}
             <div className="w-full lg:w-64 xl:w-72 shrink-0 lg:sticky lg:top-14">
-              <Card className="flex flex-col h-[450px] overflow-hidden border-border/50 shadow-sm">
+              <Card className="flex flex-col h-[480px] overflow-hidden border-border/50 shadow-sm">
                 {/* Panel Header */}
-                <div className="p-2 border-b border-border bg-muted/10 shrink-0">
+                <div className="p-3 border-b border-border bg-muted/10 shrink-0">
                   <div className="flex items-center justify-between mb-0.5">
                     <h3 className="text-sm font-bold text-foreground">
                       {selectedDate.toLocaleDateString('default', { weekday: 'short', month: 'short', day: 'numeric' })}
                     </h3>
-                    {isToday(selectedDate) && <Badge variant="primary" className="text-[9px] px-1 h-3.5">Today</Badge>}
+                    {isToday(selectedDate) && <Badge variant="primary" className="text-[10px] px-1.5 h-4">Today</Badge>}
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground font-medium">
                     {selectedDayEvents.length} {selectedDayEvents.length === 1 ? 'event' : 'events'}
                   </p>
                 </div>
 
                 {/* Events List */}
-                <div className="flex-1 overflow-y-auto p-2 space-y-1.5 bg-muted/5">
+                <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-muted/5">
                   <AnimatePresence mode="popLayout">
                     {selectedDayEvents.length > 0 ? (
                       selectedDayEvents.map((event) => (
@@ -432,7 +454,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Footer */}
-                <div className="p-2 border-t border-border bg-card shrink-0 flex gap-2">
+                <div className="p-3 border-t border-border bg-card shrink-0 flex gap-2">
                   <Button
                     variant="outline"
                     className="flex-1"
@@ -470,7 +492,7 @@ export default function CalendarPage() {
                 placeholder="Search events..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 h-10 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                className="w-full pl-9 pr-4 h-10 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
               />
             </div>
 
@@ -478,7 +500,7 @@ export default function CalendarPage() {
             {groupedEvents.upcoming.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <h3 className="text-sm font-semibold text-foreground uppercase tracking-wider">Upcoming</h3>
+                  <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">Upcoming</h3>
                   <Badge variant="primary" size="sm">{groupedEvents.upcoming.length}</Badge>
                 </div>
                 <div className="space-y-2">
@@ -495,7 +517,7 @@ export default function CalendarPage() {
             {groupedEvents.past.length > 0 && (
               <div>
                 <div className="flex items-center gap-2 mb-3">
-                  <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Past</h3>
+                  <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Past</h3>
                   <Badge variant="outline" size="sm">{groupedEvents.past.length}</Badge>
                 </div>
                 <div className="space-y-2 opacity-70">
@@ -536,34 +558,176 @@ export default function CalendarPage() {
             onChange={(e) => setQuickEvent({ ...quickEvent, title: e.target.value })}
             required
           />
-          <Select
-            label="Event Type"
-            value={quickEvent.type}
-            onChange={(e) => setQuickEvent({ ...quickEvent, type: e.target.value as EventType })}
-            options={[
-              { value: EventType.INTERVIEW, label: 'Interview' },
-              { value: EventType.DEADLINE, label: 'Deadline' },
-              { value: EventType.REMINDER, label: 'Reminder' },
-              { value: EventType.TASK, label: 'Task' },
-            ]}
-          />
-          <div>
-            <label className="text-sm font-medium text-foreground block mb-1.5">Date & Time *</label>
-            <input
-              type="datetime-local"
-              value={quickEvent.date || ''}
-              onChange={(e) => setQuickEvent({ ...quickEvent, date: e.target.value })}
-              required
-              className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all mb-2"
-            />
-            <div className="flex flex-wrap gap-2 mt-1">
-              {[{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }, { label: 'Next Week', days: 7 }].map(({ label, days }) => (
-                <button key={label} type="button" onClick={() => setQuickDate(days)} className="text-xs px-2 py-1 bg-muted hover:bg-muted/80 text-foreground rounded border border-border transition-colors">
-                  {label}
-                </button>
-              ))}
-            </div>
+
+          {/* Event Type Dropdown */}
+          <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
+            <label className="text-sm font-medium text-foreground">Event Type</label>
+            <button
+              type="button"
+              data-dropdown
+              ref={typeRef}
+              onClick={() => setTypeDropdownOpen(!typeDropdownOpen)}
+              className="w-full h-10 px-3 rounded-lg border border-border bg-muted text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 hover:bg-muted/80 transition-all"
+            >
+              <div className="flex items-center gap-2">
+                {(() => {
+                  const cfg = getTypeConfig(quickEvent.type as EventType);
+                  return <span className={cfg.color}>{cfg.icon}</span>;
+                })()}
+                <span className="text-sm font-medium text-foreground">{getTypeConfig(quickEvent.type as EventType).label}</span>
+              </div>
+              <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${typeDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <FloatingMenu
+              open={typeDropdownOpen}
+              onClose={() => setTypeDropdownOpen(false)}
+              triggerRef={typeRef}
+            >
+              {[
+                { value: EventType.INTERVIEW, label: 'Interview' },
+                { value: EventType.DEADLINE, label: 'Deadline' },
+                { value: EventType.REMINDER, label: 'Reminder' },
+                { value: EventType.TASK, label: 'Task' },
+              ].map(({ value, label }) => {
+                const cfg = getTypeConfig(value);
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => { setQuickEvent({ ...quickEvent, type: value }); setTypeDropdownOpen(false); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                  >
+                    <span className={cfg.color}>{cfg.icon}</span>
+                    <span className="font-medium">{label}</span>
+                  </button>
+                );
+              })}
+            </FloatingMenu>
           </div>
+
+          {/* Date & Time Dropdown */}
+          <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
+            <label className="text-sm font-medium text-foreground">Date & Time *</label>
+            <input type="hidden" value={quickEvent.date || ''} />
+            <button
+              type="button"
+              data-dropdown
+              ref={dateRef}
+              onClick={() => { if (!dateDropdownOpen) { const d = quickEvent.date ? new Date(quickEvent.date) : new Date(); setCalendarDate(d); } setDateDropdownOpen(!dateDropdownOpen); }}
+              className="w-full h-10 px-3 rounded-lg border border-border bg-muted text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 hover:bg-muted/80 transition-all"
+            >
+              <div className="flex items-center gap-2">
+                <CalendarIcon className="w-4 h-4 text-muted-foreground shrink-0" />
+                <span className={!quickEvent.date ? 'text-muted-foreground' : ''}>
+                  {quickEvent.date
+                    ? new Date(quickEvent.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) + ' ' + new Date(quickEvent.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+                    : 'Select date & time'}
+                </span>
+              </div>
+              <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${dateDropdownOpen ? 'rotate-180' : ''}`} />
+            </button>
+            <FloatingMenu
+              open={dateDropdownOpen}
+              onClose={() => setDateDropdownOpen(false)}
+              triggerRef={dateRef}
+              width={290}
+            >
+              <div className="p-3">
+                <div className="flex items-center justify-between mb-3">
+                  <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                    <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                  </button>
+                  <span className="text-sm font-semibold text-foreground">
+                    {calendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                  </span>
+                  <button type="button" onClick={() => setCalendarDate(new Date(calendarDate.getFullYear(), calendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                    <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-7 gap-0.5 mb-1">
+                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                    <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-7 gap-0.5">
+                  {(() => {
+                    const yr = calendarDate.getFullYear();
+                    const mo = calendarDate.getMonth();
+                    const firstDay = new Date(yr, mo, 1).getDay();
+                    const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+                    const daysInPrevMonth = new Date(yr, mo, 0).getDate();
+                    const today = new Date();
+                    const cells: React.ReactNode[] = [];
+                    for (let i = 0; i < firstDay; i++) {
+                      const day = daysInPrevMonth - firstDay + i + 1;
+                      cells.push(
+                        <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(yr, mo - 1, day))}>
+                          {day}
+                        </button>
+                      );
+                    }
+                    for (let day = 1; day <= daysInMonth; day++) {
+                      const dateStr = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                      const selectedDateStr = quickEvent.date ? quickEvent.date.slice(0, 10) : '';
+                      const isSelected = selectedDateStr === dateStr;
+                      const isToday = today.getDate() === day && today.getMonth() === mo && today.getFullYear() === yr;
+                      cells.push(
+                        <button
+                          key={`cur-${day}`}
+                          type="button"
+                          onClick={() => {
+                            const h = String(calendarDate.getHours()).padStart(2, '0');
+                            const m = String(calendarDate.getMinutes()).padStart(2, '0');
+                            setQuickEvent({ ...quickEvent, date: `${dateStr}T${h}:${m}` });
+                            setDateDropdownOpen(false);
+                          }}
+                          className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                            isSelected ? 'bg-primary text-white' :
+                            isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                            'text-foreground hover:bg-primary/10'
+                          }`}
+                        >
+                          {day}
+                        </button>
+                      );
+                    }
+                    const remaining = 42 - cells.length;
+                    for (let i = 1; i <= remaining; i++) {
+                      cells.push(
+                        <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalendarDate(new Date(yr, mo + 1, i))}>
+                          {i}
+                        </button>
+                      );
+                    }
+                    return cells;
+                  })()}
+                </div>
+                {/* Time picker */}
+                <div className="mt-3 pt-3 border-t border-border flex items-center gap-2">
+                  <span className="text-xs text-muted-foreground">Time:</span>
+                  <input
+                    type="time"
+                    value={quickEvent.date ? quickEvent.date.slice(11, 16) : '10:00'}
+                    onChange={(e) => {
+                      const datePart = quickEvent.date ? quickEvent.date.slice(0, 10) : new Date().toISOString().slice(0, 10);
+                      setQuickEvent({ ...quickEvent, date: `${datePart}T${e.target.value}` });
+                    }}
+                    className="h-8 px-2 rounded border border-border bg-background text-xs text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+                <div className="mt-2 pt-2 border-t border-border flex justify-between">
+                  <div className="flex gap-1.5">
+                    {[{ label: 'Today', days: 0 }, { label: 'Tomorrow', days: 1 }, { label: 'Next Week', days: 7 }].map(({ label, days }) => (
+                      <button key={label} type="button" onClick={() => { setQuickDate(days); setDateDropdownOpen(false); }} className="text-xs px-2 py-1 bg-muted hover:bg-muted/80 text-foreground rounded border border-border transition-colors">
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </FloatingMenu>
+          </div>
+
           <Textarea
             label="Note (Optional)"
             placeholder="Quick note..."
