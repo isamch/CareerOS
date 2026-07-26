@@ -438,7 +438,7 @@ export default function CalendarPage() {
                 </div>
 
                 {/* Events List */}
-                <div className="flex-1 overflow-y-auto p-3 space-y-2 bg-muted/5">
+                <div key={selectedDate.toDateString()} className="flex-1 overflow-y-auto p-3 space-y-2 bg-muted/5">
                   <AnimatePresence mode="popLayout">
                     {selectedDayEvents.length > 0 ? (
                       selectedDayEvents.map((event) => (
