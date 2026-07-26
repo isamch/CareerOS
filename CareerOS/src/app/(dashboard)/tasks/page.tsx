@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Input } from '@/components/ui/Input';
-import { Select } from '@/components/ui/Select';
 import { Textarea } from '@/components/ui/Textarea';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
@@ -69,6 +69,7 @@ export default function TasksPage() {
   const [openStatusDropdownId, setOpenStatusDropdownId] = useState<
     string | null>(
     null);
+  const [openPanelDropdown, setOpenPanelDropdown] = useState<'status' | 'priority' | null>(null);
   // Delete Modal State
   const [deleteModal, setDeleteModal] = useState<{
     isOpen: boolean;
@@ -100,17 +101,32 @@ export default function TasksPage() {
   const [modalDateDropdownOpen, setModalDateDropdownOpen] = useState(false);
   const [modalCalendarDate, setModalCalendarDate] = useState(new Date());
   const [modalDueDate, setModalDueDate] = useState('');
-  const modalDateRef = useRef<HTMLDivElement>(null);
+  const modalDateRef = useRef<HTMLButtonElement>(null);
 
-  // Close dropdowns on outside click
+  // Quick Add modal dropdown state
+  const [modalTypeValue, setModalTypeValue] = useState<TaskType>(TaskType.OTHER);
+  const [modalPriorityValue, setModalPriorityValue] = useState<TaskPriority>(TaskPriority.MEDIUM);
+  const [modalStatusValue, setModalStatusValue] = useState<TaskStatus>(TaskStatus.TODO);
+  const [openModalDropdown, setOpenModalDropdown] = useState<'type' | 'priority' | 'status' | null>(null);
+
+  // Trigger refs for FloatingMenu portal positioning
+  const modalTypeRef = useRef<HTMLButtonElement>(null);
+  const modalPriorityRef = useRef<HTMLButtonElement>(null);
+  const modalStatusRef = useRef<HTMLButtonElement>(null);
+
+  // Close dropdowns on outside click — using mousedown so it fires BEFORE React click handlers
   useEffect(() => {
-    const handleClickOutside = () => {
+    const handleMouseDownOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[data-dropdown]')) return;
       setOpenStatusDropdownId(null);
       setPanelDateDropdownOpen(false);
       setModalDateDropdownOpen(false);
+      setOpenPanelDropdown(null);
+      setOpenModalDropdown(null);
     };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
+    document.addEventListener('mousedown', handleMouseDownOutside);
+    return () => document.removeEventListener('mousedown', handleMouseDownOutside);
   }, []);
   const activeProject = useMemo(
     () => projects.find((p) => p.id === activeProjectId),
@@ -242,9 +258,9 @@ export default function TasksPage() {
       project_id: activeProjectId!,
       title: formData.get('title') as string,
       description: formData.get('description') as string,
-      type: formData.get('type') as TaskType,
-      status: formData.get('status') as TaskStatus,
-      priority: formData.get('priority') as TaskPriority,
+      type: modalTypeValue,
+      status: modalStatusValue,
+      priority: modalPriorityValue,
       progress: 0,
       due_date: formData.get('due_date') as string || undefined,
       created_at: new Date().toISOString(),
@@ -254,6 +270,10 @@ export default function TasksPage() {
     };
     setTasks([newTask, ...tasks]);
     setIsTaskModalOpen(false);
+    setModalTypeValue(TaskType.OTHER);
+    setModalPriorityValue(TaskPriority.MEDIUM);
+    setModalStatusValue(defaultStatus);
+    setModalDueDate('');
   };
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
@@ -427,15 +447,15 @@ export default function TasksPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1 }}
-                className="bg-card border border-border rounded-xl p-3.5 shadow-sm hover:shadow-md transition-all group"
+                className="bg-card border border-border rounded-xl p-5 shadow-sm hover:shadow-md transition-all group"
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 duration-300 ${stat.bgColor} ${stat.color}`}>
-                    <stat.icon className="w-4.5 h-4.5" />
+                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-transform group-hover:scale-110 duration-300 ${stat.bgColor} ${stat.color}`}>
+                    <stat.icon className="w-5 h-5" />
                   </div>
                   <div className="flex flex-col">
-                    <span className="text-lg font-bold text-foreground leading-none tracking-tight">{stat.value}</span>
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground/80 mt-1">{stat.label}</span>
+                    <span className="text-xl font-bold text-foreground leading-none tracking-tight">{stat.value}</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground/80 mt-1">{stat.label}</span>
                   </div>
                 </div>
               </motion.div>
@@ -445,9 +465,9 @@ export default function TasksPage() {
 
         <div className="flex flex-col lg:flex-row gap-4 md:gap-5 min-h-[650px] relative">
         {/* Left Sidebar - Projects List */}
-        <div className="w-full lg:w-64 shrink-0 flex flex-col gap-4 bg-card border border-border rounded-2xl p-4 shadow-xl group/sidebar">
+        <div className="w-full lg:w-72 shrink-0 flex flex-col gap-4 bg-card border border-border rounded-2xl p-4 shadow-xl group/sidebar">
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-[11px] font-bold text-foreground uppercase tracking-wider py-1">Projects</h3>
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider py-1">Projects</h3>
             <Button
               variant="ghost"
               size="sm"
@@ -469,9 +489,9 @@ export default function TasksPage() {
                 <button
                   key={project.id}
                   onClick={() => setActiveProjectId(project.id)}
-                  className={`flex items-center justify-between px-2 py-1.5 rounded-lg transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-muted/50 hover:border-primary/40 border-transparent shadow-none'}`}>
+                  className={`group/project flex items-center justify-between px-3 py-2.5 rounded-lg transition-all text-left min-w-[200px] lg:min-w-0 shrink-0 border duration-200 ${isActive ? 'bg-primary/20 border-primary/40 shadow-sm' : 'bg-background hover:bg-muted/50 hover:border-primary/40 border-transparent shadow-none'}`}>
                   
-                  <div className="flex items-center gap-2 truncate">
+                  <div className="flex items-center gap-2.5 truncate">
                     <div
                       className="w-4 h-4 rounded-full shrink-0 shadow-inner"
                       style={{
@@ -479,13 +499,32 @@ export default function TasksPage() {
                       }} />
                     
                     <span
-                      className={`font-bold text-[11px] truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
+                      className={`font-bold text-xs truncate ${isActive ? 'text-primary' : 'text-foreground'}`}>
                       {project.name}
                     </span>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isActive ? 'bg-primary/20 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'}`}>
-                    {pTasks.length}
-                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setEditingProject(project);
+                        setIsProjectModalOpen(true);
+                      }}
+                      className="p-0.5 rounded opacity-0 group-hover/project:opacity-100 hover:bg-primary/10 text-muted-foreground transition-all">
+                      <Edit2 className="w-3 h-3" />
+                    </button>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setDeleteModal({ isOpen: true, type: 'project', id: project.id });
+                      }}
+                      className="p-0.5 rounded opacity-0 group-hover/project:opacity-100 hover:bg-destructive/15 text-muted-foreground hover:text-destructive transition-all">
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${isActive ? 'bg-primary/20 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'}`}>
+                      {pTasks.length}
+                    </span>
+                  </div>
                 </button>);
 
             })}
@@ -502,21 +541,21 @@ export default function TasksPage() {
           {activeProject ?
           <div className="flex flex-col h-full">
               {/* Project Header */}
-              <div className="p-2.5 md:p-3 border-b border-border bg-muted/30">
+              <div className="p-4 md:p-5 border-b border-border bg-muted/30">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 mb-2.5">
                   <div className="flex items-start gap-2.5">
                     <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
+                    className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5"
                     style={{
                       backgroundColor: `${activeProject.color}20`,
                       color: activeProject.color
                     }}>
                     
-                      <Folder className="w-4 h-4" />
+                      <Folder className="w-4.5 h-4.5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <h2 className="text-base font-bold text-foreground">
+                        <h2 className="text-lg font-bold text-foreground">
                           {activeProject.name}
                         </h2>
                         <button
@@ -542,7 +581,7 @@ export default function TasksPage() {
                         </button>
                       </div>
                       {activeProject.description &&
-                    <p className="text-[11px] text-muted-foreground mt-0.5 max-w-2xl">
+                    <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
                           {activeProject.description}
                         </p>
                     }
@@ -567,23 +606,23 @@ export default function TasksPage() {
                   <div className="flex gap-1 bg-muted/50 p-1 rounded-lg border border-border">
                     <button
                     onClick={() => setViewMode('board')}
-                    className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold rounded transition-colors ${viewMode === 'board' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded transition-colors ${viewMode === 'board' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                     
-                      <Layout className="w-3.5 h-3.5" /> Board
+                      <Layout className="w-4 h-4" /> Board
                     </button>
                     <button
                     onClick={() => setViewMode('list')}
-                    className={`flex items-center gap-1.5 px-2 py-1 text-[11px] font-bold rounded transition-colors ${viewMode === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold rounded transition-colors ${viewMode === 'list' ? 'bg-background shadow-sm text-foreground' : 'text-muted-foreground hover:text-foreground'}`}>
                     
-                      <List className="w-3.5 h-3.5" /> List
+                      <List className="w-4 h-4" /> List
                     </button>
                   </div>
 
                   <Button
                   onClick={() => handleAddTask()}
-                  icon={<Plus className="w-3.5 h-3.5" />}
+                  icon={<Plus className="w-4 h-4" />}
                   size="sm"
-                  className="h-7 text-[10px]">
+                  className="h-8 text-xs">
                   
                     New Task
                   </Button>
@@ -602,15 +641,15 @@ export default function TasksPage() {
 
               <div className="h-full overflow-auto border border-border rounded-lg">
                     <table className="w-full text-sm text-left">
-                      <thead className="text-[10px] text-muted-foreground uppercase bg-muted/20 border-b border-border sticky top-0 z-10">
+                      <thead className="text-xs text-muted-foreground uppercase bg-muted/20 border-b border-border sticky top-0 z-10">
                         <tr>
-                          <th className="px-3 py-2 font-bold text-foreground">Task</th>
-                          <th className="px-3 py-2 font-bold w-24">Type</th>
-                          <th className="px-3 py-2 font-bold w-24">
+                          <th className="px-4 py-2.5 font-bold text-foreground">Task</th>
+                          <th className="px-4 py-2.5 font-bold w-24">Type</th>
+                          <th className="px-4 py-2.5 font-bold w-24">
                             Priority
                           </th>
-                          <th className="px-3 py-2 font-bold w-32 text-center">Status</th>
-                          <th className="px-3 py-2 font-bold hidden sm:table-cell">
+                          <th className="px-4 py-2.5 font-bold w-36 text-center">Status</th>
+                          <th className="px-4 py-2.5 font-bold hidden sm:table-cell">
                             Due Date
                           </th>
                         </tr>
@@ -625,7 +664,7 @@ export default function TasksPage() {
                           className="hover:bg-primary/10 transition-colors cursor-pointer group border-b border-border/40 last:border-0"
                           onClick={() => handleTaskClick(task)}>
                           
-                              <td className="px-3 py-1.5 font-bold text-foreground text-[11px]">
+                              <td className="px-4 py-2.5 font-bold text-foreground text-xs">
                                 <div className="flex items-center gap-1.5">
                                   {task.title}
                                   {task.comments &&
@@ -634,25 +673,26 @@ export default function TasksPage() {
                               }
                                 </div>
                               </td>
-                              <td className="px-1.5 py-1">
+                              <td className="px-4 py-2.5">
                                 <span
-                              className={`text-[9px] font-bold uppercase tracking-tight px-1 py-0.5 rounded border ${TYPE_CONFIG[task.type].color}`}>
+                              className={`text-[9px] font-bold uppercase tracking-tight px-1.5 py-0.5 rounded border ${TYPE_CONFIG[task.type].color}`}>
                               
                                   {TYPE_CONFIG[task.type].label}
                                 </span>
                               </td>
-                              <td className="px-3 py-1.5">
-                                <div className="flex items-center gap-1">
+                              <td className="px-4 py-2.5">
+                                <div className="flex items-center gap-1.5">
                                   <PriorityIcon
-                                className={`w-3 h-3 ${PRIORITY_CONFIG[task.priority].color}`} />
+                                className={`w-3.5 h-3.5 ${PRIORITY_CONFIG[task.priority].color}`} />
                               
-                                  <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-tighter">
+                                  <span className="text-xs text-muted-foreground font-bold uppercase tracking-tighter">
                                     {PRIORITY_CONFIG[task.priority].label}
                                   </span>
                                 </div>
                               </td>
-                              <td className="px-3 py-1.5 relative">
+                              <td className="px-4 py-2.5 relative">
                                 <button
+                              data-dropdown
                               onClick={(e) => {
                                 e.stopPropagation();
                                 setOpenStatusDropdownId(
@@ -661,11 +701,11 @@ export default function TasksPage() {
                                   task.id
                                 );
                               }}
-                              className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-primary/10 transition-colors w-full text-[10px] font-bold justify-center">
+                              className="flex items-center gap-1.5 px-2 py-1 rounded-lg hover:bg-muted/50 transition-colors w-full text-xs font-bold justify-center">
                               
                                   <span
-                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold ${STATUS_CONFIG[task.status].color}`}>
-                                
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${STATUS_CONFIG[task.status].color}`}>
+                                 
                                     {STATUS_CONFIG[task.status].label}
                                   </span>
                                   <ChevronDown className="w-3 h-3 text-muted-foreground opacity-60 ml-auto" />
@@ -686,7 +726,8 @@ export default function TasksPage() {
                                   opacity: 0,
                                   y: -5
                                 }}
-                                className="absolute left-5 top-full mt-1 w-36 bg-card border border-border rounded-lg shadow-lg z-20 py-1"
+                                className="absolute left-5 top-full mt-1 w-40 bg-card border border-border rounded-lg shadow-xl z-[150] py-1"
+                                data-dropdown
                                 onClick={(e) => e.stopPropagation()}>
                                 
                                       {Object.entries(STATUS_CONFIG).map(
@@ -713,7 +754,7 @@ export default function TasksPage() {
                               }
                                 </AnimatePresence>
                               </td>
-                              <td className="px-3 py-1.5 hidden sm:table-cell text-muted-foreground text-[10px]">
+                              <td className="px-4 py-2.5 hidden sm:table-cell text-muted-foreground text-xs">
                                 {task.due_date ?
                             formatRelativeDate(task.due_date) :
                             '-'}
@@ -774,7 +815,7 @@ export default function TasksPage() {
               exit={{
                 opacity: 0
               }}
-              className="fixed inset-0 z-40 bg-background/50 backdrop-blur-sm lg:hidden"
+              className="fixed inset-0 z-[140] bg-background/50 backdrop-blur-sm lg:hidden"
               onClick={() => setIsPanelOpen(false)} />
             
               <motion.div
@@ -795,7 +836,7 @@ export default function TasksPage() {
                 damping: 25,
                 stiffness: 200
               }}
-              className="fixed lg:absolute top-0 right-0 bottom-0 w-full lg:w-[450px] bg-card border-l border-border shadow-2xl z-50 flex flex-col h-screen lg:h-full overflow-hidden">
+              className="fixed lg:absolute top-0 right-0 bottom-0 w-full lg:w-[450px] bg-card border-l border-border shadow-2xl z-[150] flex flex-col h-screen lg:h-full overflow-hidden">
               
                 <div className="flex items-center justify-between p-4 border-b border-border shrink-0 bg-muted/10">
                   <div className="flex items-center gap-2">
@@ -853,54 +894,104 @@ export default function TasksPage() {
                       <div className="w-24 text-sm text-muted-foreground flex items-center gap-2 shrink-0">
                         <CheckSquare className="w-4 h-4" /> Status
                       </div>
-                      <select
-                      value={selectedTask.status}
-                      onChange={(e) =>
-                      handleStatusChange(
-                        selectedTask.id,
-                        e.target.value as TaskStatus
-                      )
-                      }
-                      className="flex-1 bg-background border border-border rounded-md px-2 py-1 text-sm font-medium text-foreground focus:outline-none focus:border-primary">
-                      
-                        {Object.entries(STATUS_CONFIG).map(
-                        ([status, config]) =>
-                        <option key={status} value={status}>
-                              {config.label}
-                            </option>
-
-                      )}
-                      </select>
+                      <div className="flex-1 relative" data-dropdown onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          data-dropdown
+                          onClick={() => setOpenPanelDropdown(openPanelDropdown === 'status' ? null : 'status')}
+                          className="w-full h-9 px-2 rounded-md border border-border text-sm text-left flex items-center justify-between focus:outline-none focus:border-primary transition-colors"
+                          style={selectStyle}
+                        >
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_CONFIG[selectedTask.status].color}`}>
+                            {STATUS_CONFIG[selectedTask.status].label}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openPanelDropdown === 'status' ? 'rotate-180' : ''}`} />
+                        </button>
+                        {openPanelDropdown === 'status' && (
+                          <div
+                            data-dropdown
+                            className="absolute left-0 top-full mt-1 w-full bg-card border border-border rounded-lg shadow-xl z-[200] py-1"
+                            style={dropdownStyle}
+                          >
+                            {Object.entries(STATUS_CONFIG).map(([status, config]) => (
+                              <button
+                                key={status}
+                                type="button"
+                                onClick={() => {
+                                  handleStatusChange(selectedTask.id, status as TaskStatus);
+                                  setOpenPanelDropdown(null);
+                                }}
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                              >
+                                <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${config.color}`}>
+                                  {config.label}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="w-24 text-sm text-muted-foreground flex items-center gap-2 shrink-0">
                         <AlertCircle className="w-4 h-4" /> Priority
                       </div>
-                      <select
-                      value={selectedTask.priority}
-                      onChange={(e) =>
-                      updateTaskInState(selectedTask.id, {
-                        priority: e.target.value as TaskPriority
-                      })
-                      }
-                      className="flex-1 bg-background border border-border rounded-md px-2 py-1 text-sm font-medium text-foreground focus:outline-none focus:border-primary">
-                      
-                        {Object.entries(PRIORITY_CONFIG).map(([p, config]) =>
-                      <option key={p} value={p}>
-                            {config.label}
-                          </option>
-                      )}
-                      </select>
+                      <div className="flex-1 relative" data-dropdown onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          data-dropdown
+                          onClick={() => setOpenPanelDropdown(openPanelDropdown === 'priority' ? null : 'priority')}
+                          className="w-full h-9 px-2 rounded-md border border-border text-sm text-left flex items-center justify-between focus:outline-none focus:border-primary transition-colors"
+                          style={selectStyle}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            {(() => {
+                              const PIcon = PRIORITY_CONFIG[selectedTask.priority].icon;
+                              return <PIcon className={`w-3.5 h-3.5 ${PRIORITY_CONFIG[selectedTask.priority].color}`} />;
+                            })()}
+                            <span className="text-sm font-medium text-foreground">
+                              {PRIORITY_CONFIG[selectedTask.priority].label}
+                            </span>
+                          </div>
+                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openPanelDropdown === 'priority' ? 'rotate-180' : ''}`} />
+                        </button>
+                        {openPanelDropdown === 'priority' && (
+                          <div
+                            data-dropdown
+                            className="absolute left-0 top-full mt-1 w-full bg-card border border-border rounded-lg shadow-xl z-[200] py-1"
+                            style={dropdownStyle}
+                          >
+                            {Object.entries(PRIORITY_CONFIG).map(([priority, config]) => {
+                              const PIcon = config.icon;
+                              return (
+                                <button
+                                  key={priority}
+                                  type="button"
+                                  onClick={() => {
+                                    updateTaskInState(selectedTask.id, { priority: priority as TaskPriority });
+                                    setOpenPanelDropdown(null);
+                                  }}
+                                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                                >
+                                  <PIcon className={`w-3.5 h-3.5 ${config.color}`} />
+                                  <span className="font-medium">{config.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
                     </div>
 
                     <div className="flex items-center gap-4">
                       <div className="w-24 text-sm text-muted-foreground flex items-center gap-2 shrink-0">
                         <Calendar className="w-4 h-4" /> Due Date
                       </div>
-                      <div className="flex-1 relative" ref={panelDateRef} onClick={(e) => e.stopPropagation()}>
+                      <div className="flex-1 relative" data-dropdown ref={panelDateRef} onClick={(e) => e.stopPropagation()}>
                         <button
                           type="button"
+                          data-dropdown
                           onClick={() => { setPanelDateDropdownOpen(!panelDateDropdownOpen); setModalDateDropdownOpen(false); }}
                           className="w-full h-9 px-2 rounded-md border border-border text-sm text-left flex items-center justify-between focus:outline-none focus:border-primary"
                           style={selectStyle}
@@ -912,6 +1003,7 @@ export default function TasksPage() {
                         </button>
                         {panelDateDropdownOpen && (
                           <div
+                            data-dropdown
                             className="absolute z-[200] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
                             style={dropdownStyle}
                           >
@@ -1296,139 +1388,233 @@ export default function TasksPage() {
         <form onSubmit={handleSaveTask} className="space-y-4 py-4">
           <Input label="Task Title" name="title" required autoFocus />
           <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Type"
-              name="type"
-              options={Object.entries(TYPE_CONFIG).map(([val, conf]) => ({
-                value: val,
-                label: conf.label
-              }))} />
-            
-            <Select
-              label="Priority"
-              name="priority"
-              options={Object.entries(PRIORITY_CONFIG).map(([val, conf]) => ({
-                value: val,
-                label: conf.label
-              }))}
-              defaultValue={TaskPriority.MEDIUM} />
-            
+            <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
+              <label className="text-sm font-medium text-foreground">Type</label>
+              <input type="hidden" name="type" value={modalTypeValue} />
+              <button
+                type="button"
+                data-dropdown
+                ref={modalTypeRef}
+                onClick={() => setOpenModalDropdown(openModalDropdown === 'type' ? null : 'type')}
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                style={selectStyle}
+              >
+                <span className={`text-xs font-bold uppercase tracking-tight px-1.5 py-0.5 rounded border ${TYPE_CONFIG[modalTypeValue].color}`}>
+                  {TYPE_CONFIG[modalTypeValue].label}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openModalDropdown === 'type' ? 'rotate-180' : ''}`} />
+              </button>
+              <FloatingMenu
+                open={openModalDropdown === 'type'}
+                onClose={() => setOpenModalDropdown(null)}
+                triggerRef={modalTypeRef}
+                width={200}
+              >
+                {Object.entries(TYPE_CONFIG).map(([val, config]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => { setModalTypeValue(val as TaskType); setOpenModalDropdown(null); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                  >
+                    <span className={`text-xs font-bold uppercase tracking-tight px-1.5 py-0.5 rounded border ${config.color}`}>
+                      {config.label}
+                    </span>
+                  </button>
+                ))}
+              </FloatingMenu>
+            </div>
+
+            <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
+              <label className="text-sm font-medium text-foreground">Priority</label>
+              <input type="hidden" name="priority" value={modalPriorityValue} />
+              <button
+                type="button"
+                data-dropdown
+                ref={modalPriorityRef}
+                onClick={() => setOpenModalDropdown(openModalDropdown === 'priority' ? null : 'priority')}
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                style={selectStyle}
+              >
+                <div className="flex items-center gap-1.5">
+                  {(() => {
+                    const PIcon = PRIORITY_CONFIG[modalPriorityValue].icon;
+                    return <PIcon className={`w-3.5 h-3.5 ${PRIORITY_CONFIG[modalPriorityValue].color}`} />;
+                  })()}
+                  <span className="text-sm font-medium text-foreground">
+                    {PRIORITY_CONFIG[modalPriorityValue].label}
+                  </span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openModalDropdown === 'priority' ? 'rotate-180' : ''}`} />
+              </button>
+              <FloatingMenu
+                open={openModalDropdown === 'priority'}
+                onClose={() => setOpenModalDropdown(null)}
+                triggerRef={modalPriorityRef}
+                width={200}
+              >
+                {Object.entries(PRIORITY_CONFIG).map(([val, config]) => {
+                  const PIcon = config.icon;
+                  return (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => { setModalPriorityValue(val as TaskPriority); setOpenModalDropdown(null); }}
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                    >
+                      <PIcon className={`w-3.5 h-3.5 ${config.color}`} />
+                      <span className="font-medium">{config.label}</span>
+                    </button>
+                  );
+                })}
+              </FloatingMenu>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <Select
-              label="Status"
-              name="status"
-              options={Object.entries(STATUS_CONFIG).map(([val, conf]) => ({
-                value: val,
-                label: conf.label
-              }))}
-              defaultValue={defaultStatus} />
+            <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
+              <label className="text-sm font-medium text-foreground">Status</label>
+              <input type="hidden" name="status" value={modalStatusValue} />
+              <button
+                type="button"
+                data-dropdown
+                ref={modalStatusRef}
+                onClick={() => setOpenModalDropdown(openModalDropdown === 'status' ? null : 'status')}
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                style={selectStyle}
+              >
+                <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_CONFIG[modalStatusValue].color}`}>
+                  {STATUS_CONFIG[modalStatusValue].label}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openModalDropdown === 'status' ? 'rotate-180' : ''}`} />
+              </button>
+              <FloatingMenu
+                open={openModalDropdown === 'status'}
+                onClose={() => setOpenModalDropdown(null)}
+                triggerRef={modalStatusRef}
+                width={200}
+              >
+                {Object.entries(STATUS_CONFIG).map(([val, config]) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => { setModalStatusValue(val as TaskStatus); setOpenModalDropdown(null); }}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+                  >
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${config.color}`}>
+                      {config.label}
+                    </span>
+                  </button>
+                ))}
+              </FloatingMenu>
+            </div>
             
-            <div className="space-y-1.5" ref={modalDateRef} onClick={(e) => e.stopPropagation()}>
+            <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
               <label className="text-sm font-medium text-foreground">Due Date</label>
               <input type="hidden" name="due_date" value={modalDueDate} />
-              <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => { setModalDateDropdownOpen(!modalDateDropdownOpen); setPanelDateDropdownOpen(false); }}
-                  className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
-                  style={selectStyle}
-                >
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
-                    <span className={!modalDueDate ? 'text-muted-foreground' : ''}>
-                      {modalDueDate ? new Date(modalDueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Select due date'}
+              <button
+                type="button"
+                data-dropdown
+                ref={modalDateRef}
+                onClick={() => { setModalDateDropdownOpen(!modalDateDropdownOpen); setPanelDateDropdownOpen(false); }}
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                style={selectStyle}
+              >
+                <div className="flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <span className={!modalDueDate ? 'text-muted-foreground' : ''}>
+                    {modalDueDate ? new Date(modalDueDate + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Select due date'}
+                  </span>
+                </div>
+                <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${modalDateDropdownOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <FloatingMenu
+                open={modalDateDropdownOpen}
+                onClose={() => setModalDateDropdownOpen(false)}
+                triggerRef={modalDateRef}
+                width={280}
+              >
+                <div className="p-3">
+                  <div className="flex items-center justify-between mb-3">
+                    <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                      <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+                    </button>
+                    <span className="text-sm font-semibold text-foreground">
+                      {modalCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                     </span>
+                    <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+                      <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+                    </button>
                   </div>
-                  <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${modalDateDropdownOpen ? 'rotate-180' : ''}`} />
-                </button>
-                {modalDateDropdownOpen && (
-                  <div
-                    className="absolute z-[100] w-[280px] mt-1 rounded-lg border border-border shadow-xl p-3"
-                    style={dropdownStyle}
-                  >
-                    <div className="flex items-center justify-between mb-3">
-                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
-                        <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
-                      </button>
-                      <span className="text-sm font-semibold text-foreground">
-                        {modalCalendarDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                      </span>
-                      <button type="button" onClick={() => setModalCalendarDate(new Date(modalCalendarDate.getFullYear(), modalCalendarDate.getMonth() + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
-                        <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-7 gap-0.5 mb-1">
-                      {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-                        <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
-                      ))}
-                    </div>
-                    <div className="grid grid-cols-7 gap-0.5">
-                      {(() => {
-                        const year = modalCalendarDate.getFullYear();
-                        const month = modalCalendarDate.getMonth();
-                        const firstDay = new Date(year, month, 1).getDay();
-                        const daysInMonth = new Date(year, month + 1, 0).getDate();
-                        const daysInPrevMonth = new Date(year, month, 0).getDate();
+                  <div className="grid grid-cols-7 gap-0.5 mb-1">
+                    {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+                      <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-7 gap-0.5">
+                    {(() => {
+                      const year = modalCalendarDate.getFullYear();
+                      const month = modalCalendarDate.getMonth();
+                      const firstDay = new Date(year, month, 1).getDay();
+                      const daysInMonth = new Date(year, month + 1, 0).getDate();
+                      const daysInPrevMonth = new Date(year, month, 0).getDate();
+                      const today = new Date();
+                      const cells: React.ReactNode[] = [];
+                      for (let i = 0; i < firstDay; i++) {
+                        const day = daysInPrevMonth - firstDay + i + 1;
+                        cells.push(
+                          <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month - 1, day))}>
+                            {day}
+                          </button>
+                        );
+                      }
+                      for (let day = 1; day <= daysInMonth; day++) {
+                        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                        const isSelected = modalDueDate === dateStr;
+                        const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
+                        cells.push(
+                          <button
+                            key={`current-${day}`}
+                            type="button"
+                            onClick={() => { setModalDueDate(dateStr); setModalDateDropdownOpen(false); }}
+                            className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+                              isSelected ? 'bg-primary text-white' :
+                              isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+                              'text-foreground hover:bg-primary/10'
+                            }`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      }
+                      const remaining = 42 - cells.length;
+                      for (let i = 1; i <= remaining; i++) {
+                        cells.push(
+                          <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month + 1, i))}>
+                            {i}
+                          </button>
+                        );
+                      }
+                      return cells;
+                    })()}
+                  </div>
+                  <div className="mt-2 pt-2 border-t border-border flex justify-between">
+                    <button type="button" onClick={() => { setModalDueDate(''); setModalDateDropdownOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
+                    <button
+                      type="button"
+                      onClick={() => {
                         const today = new Date();
-                        const cells: React.ReactNode[] = [];
-                        for (let i = 0; i < firstDay; i++) {
-                          const day = daysInPrevMonth - firstDay + i + 1;
-                          cells.push(
-                            <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month - 1, day))}>
-                              {day}
-                            </button>
-                          );
-                        }
-                        for (let day = 1; day <= daysInMonth; day++) {
-                          const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-                          const isSelected = modalDueDate === dateStr;
-                          const isToday = today.getDate() === day && today.getMonth() === month && today.getFullYear() === year;
-                          cells.push(
-                            <button
-                              key={`current-${day}`}
-                              type="button"
-                              onClick={() => { setModalDueDate(dateStr); setModalDateDropdownOpen(false); }}
-                              className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
-                                isSelected ? 'bg-primary text-white' :
-                                isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-                                'text-foreground hover:bg-primary/10'
-                              }`}
-                            >
-                              {day}
-                            </button>
-                          );
-                        }
-                        const remaining = 42 - cells.length;
-                        for (let i = 1; i <= remaining; i++) {
-                          cells.push(
-                            <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setModalCalendarDate(new Date(year, month + 1, i))}>
-                              {i}
-                            </button>
-                          );
-                        }
-                        return cells;
-                      })()}
-                    </div>
-                    <div className="mt-2 pt-2 border-t border-border flex justify-between">
-                      <button type="button" onClick={() => { setModalDueDate(''); setModalDateDropdownOpen(false); }} className="text-xs text-muted-foreground hover:text-foreground">Clear</button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const today = new Date();
-                          const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-                          setModalDueDate(dateStr);
-                          setModalCalendarDate(today);
-                          setModalDateDropdownOpen(false);
-                        }}
-                        className="text-xs text-primary font-medium hover:underline"
-                      >
-                        Today
-                      </button>
-                    </div>
+                        const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+                        setModalDueDate(dateStr);
+                        setModalCalendarDate(today);
+                        setModalDateDropdownOpen(false);
+                      }}
+                      className="text-xs text-primary font-medium hover:underline"
+                    >
+                      Today
+                    </button>
                   </div>
-                )}
-              </div>
+                </div>
+              </FloatingMenu>
             </div>
           </div>
           <Textarea label="Description" name="description" rows={3} />

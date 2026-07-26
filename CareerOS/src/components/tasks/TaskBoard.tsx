@@ -37,9 +37,9 @@ export function TaskBoard({
   const [dropPosition, setDropPosition] = useState<'top' | 'bottom' | null>(null);
 
   const columns = [
-    { id: TaskStatus.TODO, title: 'To Do', lightBg: 'bg-blue-50/40', darkBg: 'dark:bg-black/40', borderColor: 'border-blue-200/50 dark:border-transparent' },
-    { id: TaskStatus.IN_PROGRESS, title: 'In Progress', lightBg: 'bg-amber-50/40', darkBg: 'dark:bg-black/40', borderColor: 'border-amber-200/50 dark:border-transparent' },
-    { id: TaskStatus.DONE, title: 'Done', lightBg: 'bg-emerald-50/40', darkBg: 'dark:bg-black/40', borderColor: 'border-emerald-200/50 dark:border-transparent' }
+    { id: TaskStatus.TODO, title: 'To Do', bg: 'bg-blue-50/40 dark:bg-muted/20', dragBg: 'bg-blue-50/60 dark:bg-muted/30', borderColor: 'border-blue-200/50 dark:border-border/30' },
+    { id: TaskStatus.IN_PROGRESS, title: 'In Progress', bg: 'bg-amber-50/40 dark:bg-muted/20', dragBg: 'bg-amber-50/60 dark:bg-muted/30', borderColor: 'border-amber-200/50 dark:border-border/30' },
+    { id: TaskStatus.DONE, title: 'Done', bg: 'bg-emerald-50/40 dark:bg-muted/20', dragBg: 'bg-emerald-50/60 dark:bg-muted/30', borderColor: 'border-emerald-200/50 dark:border-border/30' }
   ];
 
   const handleDragStart = (e: React.DragEvent, taskId: string) => {
@@ -108,29 +108,29 @@ export function TaskBoard({
         return (
           <div
             key={column.id}
-            className={`flex-1 min-w-[300px] flex flex-col rounded-2xl border-t-2 border-b border-x border-t-border dark:border-t-black/40 ${column.borderColor} p-4 transition-all duration-300 backdrop-blur-md ${draggedOverColumn === column.id ? `${column.lightBg.replace('/40', '/60')} dark:bg-black/60 shadow-lg dark:shadow-[inset_0_8px_20px_rgba(0,0,0,0.7)]` : `${column.lightBg} dark:bg-black/40 shadow-sm dark:shadow-[inset_0_4px_12px_rgba(0,0,0,0.5)]`}`}
+            className={`flex-1 min-w-[300px] flex flex-col rounded-2xl border-t-2 border-b border-x border-t-border ${column.borderColor} p-4 transition-all duration-300 backdrop-blur-md ${draggedOverColumn === column.id ? `${column.dragBg} shadow-lg dark:shadow-[inset_0_8px_20px_rgba(0,0,0,0.3)]` : `${column.bg} shadow-sm dark:shadow-[inset_0_4px_12px_rgba(0,0,0,0.2)]`}`}
             onDragOver={(e) => handleDragOver(e, column.id)}
             onDragLeave={handleDragLeave}
             onDrop={(e) => handleDrop(e, column.id)}>
 
-            <div className="flex items-center justify-between mb-2 px-1">
+            <div className="flex items-center justify-between mb-3 px-1">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-semibold text-foreground">
+                <h3 className="text-sm font-bold text-foreground">
                   {column.title}
                 </h3>
-                <span className="text-xs font-medium bg-background text-muted-foreground px-1.5 py-0.5 rounded-md border border-border shadow-sm">
+                <span className="text-xs font-bold bg-background text-muted-foreground px-2 py-0.5 rounded-md border border-border shadow-sm">
                   {columnTasks.length}
                 </span>
               </div>
               <button
                 onClick={() => onAdd(column.id)}
-                className="p-1 rounded hover:bg-background text-muted-foreground transition-colors">
+                className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground transition-colors">
 
                 <Plus className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 flex flex-col gap-1.5 min-h-[150px]">
+            <div className="flex-1 flex flex-col gap-2 min-h-[150px]">
               <AnimatePresence mode="popLayout">
                 {columnTasks.map((task) => (
                   <React.Fragment key={task.id}>
@@ -174,10 +174,10 @@ export function TaskBoard({
               )}
 
               {columnTasks.length === 0 && draggedOverColumn !== column.id &&
-                <div className="h-24 border-2 border-dashed border-border/40 dark:border-border/50 rounded-xl flex items-center justify-center text-xs text-muted-foreground/40 bg-white/5 dark:bg-background/5 transition-colors group-hover:border-border/60">
+                <div className="h-24 border-2 border-dashed border-border/40 dark:border-border/30 rounded-xl flex items-center justify-center text-xs text-muted-foreground/40 bg-white/5 dark:bg-muted/5 transition-colors group-hover:border-border/60">
                    <div className="flex flex-col items-center gap-1">
                       <PlusCircle className="w-5 h-5 opacity-20" />
-                      <span>Drop tasks here</span>
+                      <span>No tasks yet</span>
                    </div>
                 </div>
               }

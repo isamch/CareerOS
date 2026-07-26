@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Task, TaskStatus, TaskType } from '@/lib/types';
 import { Input } from '../ui/Input';
-import { Select } from '../ui/Select';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Textarea';
 import { Calendar, ChevronDown } from 'lucide-react';
@@ -74,42 +73,6 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
     }
     onSubmit(submitData);
   };
-  const typeOptions = [
-  {
-    value: TaskType.LEARNING,
-    label: 'Learning'
-  },
-  {
-    value: TaskType.APPLYING,
-    label: 'Applying'
-  },
-  {
-    value: TaskType.PREPARATION,
-    label: 'Preparation'
-  },
-  {
-    value: TaskType.NETWORKING,
-    label: 'Networking'
-  },
-  {
-    value: TaskType.OTHER,
-    label: 'Other'
-  }];
-
-  const statusOptions = [
-  {
-    value: TaskStatus.TODO,
-    label: 'To Do'
-  },
-  {
-    value: TaskStatus.IN_PROGRESS,
-    label: 'In Progress'
-  },
-  {
-    value: TaskStatus.DONE,
-    label: 'Done'
-  }];
-
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <Input
@@ -123,21 +86,51 @@ export function TaskForm({ initialData, onSubmit, onCancel }: TaskFormProps) {
       
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Select
-          label="Task Type"
-          name="type"
-          value={formData.type}
-          onChange={handleChange}
-          options={typeOptions} />
-        
+        <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
+          <label className="text-sm font-medium text-foreground">Task Type</label>
+          <input type="hidden" name="type" value={formData.type} />
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsDateDropdownOpen(false)}
+              className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+              style={selectStyle}
+            >
+              <span className={`text-xs font-bold uppercase tracking-tight px-1.5 py-0.5 rounded border ${
+                formData.type === 'LEARNING' ? 'bg-primary/10 text-primary border-primary/20' :
+                formData.type === 'APPLYING' ? 'bg-success/10 text-success border-success/20' :
+                formData.type === 'PREPARATION' ? 'bg-warning/10 text-warning-foreground border-warning/20' :
+                formData.type === 'NETWORKING' ? 'bg-accent/10 text-accent border-accent/20' :
+                'bg-muted text-muted-foreground border-border'
+              }`}>
+                {formData.type}
+              </span>
+              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            </button>
+          </div>
+        </div>
 
-        <Select
-          label="Status"
-          name="status"
-          value={formData.status}
-          onChange={handleChange}
-          options={statusOptions} />
-        
+        <div className="space-y-1.5" onClick={(e) => e.stopPropagation()}>
+          <label className="text-sm font-medium text-foreground">Status</label>
+          <input type="hidden" name="status" value={formData.status} />
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setIsDateDropdownOpen(false)}
+              className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+              style={selectStyle}
+            >
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+                formData.status === 'TODO' ? 'bg-muted text-muted-foreground' :
+                formData.status === 'IN_PROGRESS' ? 'bg-primary/20 text-primary' :
+                'bg-success/20 text-success'
+              }`}>
+                {formData.status === 'TODO' ? 'To Do' : formData.status === 'IN_PROGRESS' ? 'In Progress' : 'Done'}
+              </span>
+              <ChevronDown className="w-4 h-4 text-muted-foreground" />
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="space-y-1.5">

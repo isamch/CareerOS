@@ -57,12 +57,12 @@ export function TaskCard({ task }: TaskCardProps) {
     <motion.div
       layout
       layoutId={task.id}
-      className={`bg-card border border-border rounded-lg p-3.5 shadow-sm hover:shadow-md transition-all cursor-grab active:cursor-grabbing group`}>
+      className={`bg-card border border-border rounded-xl p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-grab active:cursor-grabbing group`}>
       
       <div className="flex justify-between items-start mb-2">
         <div className="flex items-center gap-2">
           <span
-            className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${getTypeColor(task.type)}`}>
+            className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border ${getTypeColor(task.type)}`}>
             {task.type}
           </span>
           <div className={`w-1.5 h-1.5 rounded-full ${task.priority === 'URGENT' ? 'bg-destructive animate-pulse' : 
@@ -74,13 +74,13 @@ export function TaskCard({ task }: TaskCardProps) {
         </div>
       </div>
 
-      <h4 className="font-medium text-foreground text-[13px] leading-tight mb-2 group-hover:text-primary transition-colors">
+      <h4 className="font-semibold text-foreground text-sm leading-tight mb-2 group-hover:text-primary transition-colors">
         {task.title}
       </h4>
 
       {task.description &&
-      <p className="text-[11px] text-muted-foreground line-clamp-2 mb-2.5 flex gap-1">
-          <AlignLeft className="w-3 h-3 shrink-0 mt-0.5" />
+      <p className="text-xs text-muted-foreground line-clamp-2 mb-2.5 flex gap-1.5">
+          <AlignLeft className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           {task.description}
         </p>
       }
@@ -95,7 +95,7 @@ export function TaskCard({ task }: TaskCardProps) {
         </div>
       }
 
-      <div className="flex items-center justify-between text-[10px] text-muted-foreground mt-3 pt-2 border-t border-border/40">
+      <div className="flex items-center justify-between text-xs text-muted-foreground mt-3 pt-2.5 border-t border-border/40">
         <div className="flex items-center gap-3">
           {task.due_date ?
           <div
@@ -107,7 +107,7 @@ export function TaskCard({ task }: TaskCardProps) {
 
           <div className="flex items-center gap-1.5 opacity-50">
               <CheckSquare className="w-3.5 h-3.5" />
-              <span>No date</span>
+              <span className="text-xs">No date</span>
             </div>
           }
         </div>

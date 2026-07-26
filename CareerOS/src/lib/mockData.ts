@@ -751,6 +751,11 @@ export const mockGoals: Goal[] = [
   current_value: 32,
   status: GoalStatus.ACTIVE,
   linked_to: 'applications',
+  notes: [
+    { id: 'gn1', text: 'Applied to 5 roles on LinkedIn today - mostly frontend positions at startups', created_at: daysAgo(3) },
+    { id: 'gn2', text: 'Revised my CV to highlight React/Next.js projects. Getting better response rate now.', created_at: daysAgo(7) },
+    { id: 'gn3', text: 'Started focusing on remote-only positions. Found 10 more openings on Indeed.', created_at: daysAgo(12) }
+  ],
   created_at: daysAgo(20),
   updated_at: daysAgo(1)
 },
@@ -762,6 +767,10 @@ export const mockGoals: Goal[] = [
   current_value: 4,
   status: GoalStatus.ACTIVE,
   linked_to: 'interviews',
+  notes: [
+    { id: 'gn4', text: 'Google HR reached out - phone screen scheduled for next week!', created_at: daysAgo(2) },
+    { id: 'gn5', text: 'Had initial call with Meta recruiter. They are hiring for L4 frontend role.', created_at: daysAgo(8) }
+  ],
   created_at: daysAgo(20),
   updated_at: daysAgo(2)
 },
@@ -773,6 +782,9 @@ export const mockGoals: Goal[] = [
   current_value: 3,
   status: GoalStatus.COMPLETED,
   linked_to: 'tasks',
+  notes: [
+    { id: 'gn6', text: 'Finished the Advanced React patterns course on Frontend Masters!', created_at: daysAgo(5) }
+  ],
   created_at: daysAgo(30),
   updated_at: daysAgo(5)
 }];
