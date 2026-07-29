@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
-import { Select } from '@/components/ui/Select';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { useTheme } from '@/contexts/ThemeContext';
 import { 
   ArrowLeft, 
   Save, 
@@ -16,7 +17,8 @@ import {
   Target, 
   Layers, 
   Info,
-  CheckCircle2
+  CheckCircle2,
+  ChevronDown
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/Badge';
@@ -36,6 +38,23 @@ export default function NewCvPage() {
   const [notes, setNotes] = useState('');
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+
+  const [openDropdown, setOpenDropdown] = useState<'category' | 'experience' | null>(null);
+  const categoryRef = useRef<HTMLButtonElement>(null);
+  const experienceRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleMouseDownOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('[data-dropdown]')) return;
+      setOpenDropdown(null);
+    };
+    document.addEventListener('mousedown', handleMouseDownOutside);
+    return () => document.removeEventListener('mousedown', handleMouseDownOutside);
+  }, []);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -131,7 +150,7 @@ export default function NewCvPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
+                className={`flex items-center gap-2 px-6 py-4 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${
                   activeTab === tab.id
                     ? 'border-primary text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'
@@ -243,32 +262,78 @@ export default function NewCvPage() {
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <Card padding="lg" className="border-border space-y-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
                           <label className="text-sm font-medium text-foreground">Category</label>
-                          <Select
-                            value={category}
-                            onChange={(e) => setCategory(e.target.value)}
-                            options={[
-                              { value: '', label: 'Select Category' },
-                              ...CATEGORIES.map(c => ({ value: c, label: c }))
-                            ]}
-                          />
+                          <button
+                            type="button"
+                            data-dropdown
+                            ref={categoryRef}
+                            onClick={() => setOpenDropdown(openDropdown === 'category' ? null : 'category')}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <span className={category ? 'text-foreground' : 'text-muted-foreground'}>
+                              {category || 'Select Category'}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openDropdown === 'category' ? 'rotate-180' : ''}`} />
+                          </button>
+                          <FloatingMenu
+                            open={openDropdown === 'category'}
+                            onClose={() => setOpenDropdown(null)}
+                            triggerRef={categoryRef}
+                          >
+                            {CATEGORIES.map((c) => (
+                              <button
+                                key={c}
+                                type="button"
+                                onClick={() => { setCategory(c); setOpenDropdown(null); }}
+                                className={`w-full flex items-center px-3 py-2 text-sm transition-colors ${
+                                  category === c ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'
+                                }`}
+                              >
+                                {c}
+                              </button>
+                            ))}
+                          </FloatingMenu>
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
                           <label className="text-sm font-medium text-foreground">Experience Level</label>
-                          <Select
-                            value={experienceLevel}
-                            onChange={(e) => setExperienceLevel(e.target.value)}
-                            options={[
-                              { value: '', label: 'Select Level' },
-                              ...EXPERIENCE_LEVELS.map(l => ({ value: l, label: l }))
-                            ]}
-                          />
+                          <button
+                            type="button"
+                            data-dropdown
+                            ref={experienceRef}
+                            onClick={() => setOpenDropdown(openDropdown === 'experience' ? null : 'experience')}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <span className={experienceLevel ? 'text-foreground' : 'text-muted-foreground'}>
+                              {experienceLevel || 'Select Level'}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${openDropdown === 'experience' ? 'rotate-180' : ''}`} />
+                          </button>
+                          <FloatingMenu
+                            open={openDropdown === 'experience'}
+                            onClose={() => setOpenDropdown(null)}
+                            triggerRef={experienceRef}
+                          >
+                            {EXPERIENCE_LEVELS.map((l) => (
+                              <button
+                                key={l}
+                                type="button"
+                                onClick={() => { setExperienceLevel(l); setOpenDropdown(null); }}
+                                className={`w-full flex items-center px-3 py-2 text-sm transition-colors ${
+                                  experienceLevel === l ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'
+                                }`}
+                              >
+                                {l}
+                              </button>
+                            ))}
+                          </FloatingMenu>
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground text-foreground">Target Roles</label>
+                        <label className="text-sm font-medium text-foreground">Target Roles</label>
                         <Input 
                           placeholder="e.g. Frontend, React Native, UI Engineer"
                           value={targetRoles}

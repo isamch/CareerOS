@@ -1,6 +1,5 @@
 "use client";
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText,
   Upload,
@@ -9,13 +8,10 @@ import {
   Eye,
   File,
   CheckCircle2,
-  X,
   Plus,
-  Maximize2,
   ExternalLink,
-  ArrowRight
-} from
-'lucide-react';
+  BarChart3,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -23,49 +19,46 @@ import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { mockCVs, mockApplications } from '@/lib/mockData';
 import { CV } from '@/lib/types';
-import { formatDate, generateId } from '@/lib/utils';
+import { formatDate } from '@/lib/utils';
+
 export default function CVsPage() {
   const [cvs, setCvs] = useState<CV[]>(mockCVs);
-  const [isUploading, setIsUploading] = useState(false);
-  const [uploadName, setUploadName] = useState('');
-  const [previewCv, setPreviewCv] = useState<CV | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [defaultCvId, setDefaultCvId] = useState<string | null>(mockCVs[0]?.id || null);
-  const [isDragging, setIsDragging] = useState(false);
   const [editingCvId, setEditingCvId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
-  const [selectedCvForModal, setSelectedCvForModal] = useState<CV | null>(null);
+  const [selectedCv, setSelectedCv] = useState<CV | null>(null);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [cvToDelete, setCvToDelete] = useState<CV | null>(null);
   const router = useRouter();
-  const handleUpload = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!uploadName) return;
-    setIsUploading(true);
-    setTimeout(() => {
-      const newCv: CV = {
-        id: generateId(),
-        user_id: 'usr_admin123',
-        name: uploadName.endsWith('.pdf') ? uploadName : `${uploadName}.pdf`,
-        file_path: `/uploads/cvs/${uploadName.toLowerCase().replace(/\s+/g, '_')}.pdf`,
-        created_at: new Date().toISOString()
-      };
-      setCvs([newCv, ...cvs]);
-      setUploadName('');
-      setIsUploading(false);
-    }, 1500);
-  };
+
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (window.confirm('Delete this CV?')) {
-      setCvs(cvs.filter((cv) => cv.id !== id));
-      if (previewCv?.id === id) setPreviewCv(null);
+    const cv = cvs.find((c) => c.id === id);
+    if (cv) {
+      setCvToDelete(cv);
+      setDeleteModalOpen(true);
     }
   };
+
+  const confirmDelete = () => {
+    if (cvToDelete) {
+      setCvs(cvs.filter((cv) => cv.id !== cvToDelete.id));
+      if (selectedCv?.id === cvToDelete.id) setSelectedCv(null);
+      setDeleteModalOpen(false);
+      setCvToDelete(null);
+    }
+  };
+
   const getUsageCount = (cvId: string) => {
     return mockApplications.filter((app) => app.cv_id === cvId).length;
   };
-  const filteredCvs = cvs.filter(cv => 
+
+  const filteredCvs = cvs.filter(cv =>
     cv.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -73,33 +66,14 @@ export default function CVsPage() {
     setDefaultCvId(id);
   };
 
-  const handleDownload = (cv: CV) => {
-    // Simulate download
+  const handleDownload = (cv: CV, e?: React.MouseEvent) => {
+    e?.stopPropagation();
     const link = document.createElement('a');
     link.href = '#';
     link.setAttribute('download', cv.name);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      setUploadName(files[0].name);
-      // Automatically trigger upload simulation if it's a valid drop
-    }
   };
 
   const handleRename = (id: string, newName: string) => {
@@ -110,6 +84,11 @@ export default function CVsPage() {
   const mostUsedCv = [...cvs].sort(
     (a, b) => getUsageCount(b.id) - getUsageCount(a.id)
   )[0];
+
+  const linkedApps = selectedCv
+    ? mockApplications.filter((app) => app.cv_id === selectedCv.id)
+    : [];
+
   return (
     <DashboardLayout
       title="CV Management"
@@ -117,379 +96,291 @@ export default function CVsPage() {
 
       <div className="space-y-4">
 
-      {/* Stats Row */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card padding="md" className="flex items-center gap-4">
-          <div className="p-3 bg-primary/10 rounded-xl text-primary">
-            <FileText className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">Total Documents</p>
-            <h3 className="text-xl font-bold text-foreground">{cvs.length} CVs</h3>
-          </div>
-        </Card>
-        <Card padding="md" className="flex items-center gap-4">
-          <div className="p-3 bg-success/10 rounded-xl text-success">
-            <CheckCircle2 className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">Most Used</p>
-            <h3 className="text-sm font-bold text-foreground truncate max-w-[160px]">{mostUsedCv?.name || 'None'}</h3>
-          </div>
-        </Card>
-        <Card padding="md" className="flex items-center gap-4">
-          <div className="p-3 bg-accent/10 rounded-xl text-accent">
-            <Upload className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-1">Last Upload</p>
-            <h3 className="text-sm font-bold text-foreground">{cvs.length > 0 ? formatDate(cvs[0].created_at) : 'Never'}</h3>
-          </div>
-        </Card>
-      </div>
-
-      <div className="flex flex-col lg:flex-row gap-4">
-        <div className="flex-1 space-y-4">
-
-          {/* Search + Full Creator */}
-          <div className="flex items-center gap-3">
-            <div className="flex-1 relative">
-              <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                placeholder="Search CVs..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full h-10 pl-10 pr-4 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-              />
+        {/* Stats Row */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card padding="md" className="flex items-center gap-4">
+            <div className="p-3 bg-primary/10 rounded-xl text-primary">
+              <FileText className="w-5 h-5" />
             </div>
-            <Link href="/cvs/new">
-              <Button>
-                <Plus className="w-4 h-4" /> Full Creator
-              </Button>
-            </Link>
-          </div>
-
-          {/* CV Table */}
-          <Card padding="none" className="overflow-hidden border-border/50 shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left">
-                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
-                  <tr>
-                    <th className="px-5 py-3 font-bold">Document</th>
-                    <th className="px-5 py-3 font-bold">Created Date</th>
-                    <th className="px-5 py-3 font-bold">Usage</th>
-                    <th className="px-5 py-3 font-bold w-24">Size</th>
-                    <th className="px-5 py-3 font-bold text-right w-32">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {filteredCvs.map((cv) => {
-                    const usage = getUsageCount(cv.id);
-                    const isSelected = previewCv?.id === cv.id;
-                    const isDefault = defaultCvId === cv.id;
-                    return (
-                      <tr
-                        key={cv.id}
-                        onClick={() => setPreviewCv(cv)}
-                        className={`transition-colors cursor-pointer group ${isSelected ? 'bg-primary/[0.03]' : 'hover:bg-muted/50'}`}>
-                        
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-background rounded-lg border border-border shadow-sm group-hover:border-primary/30 transition-colors">
-                              <File className={`w-4 h-4 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                            </div>
-                            <div className="flex flex-col">
-                              {editingCvId === cv.id ? (
-                                <Input
-                                  value={editName}
-                                  onChange={(e) => setEditName(e.target.value)}
-                                  onBlur={() => handleRename(cv.id, editName)}
-                                  onKeyDown={(e) => e.key === 'Enter' && handleRename(cv.id, editName)}
-                                  autoFocus
-                                  className="h-8 text-sm px-2"
-                                />
-                              ) : (
-                                <span
-                                  className="text-sm font-medium text-foreground hover:text-primary transition-colors cursor-text"
-                                  onDoubleClick={(e) => { e.stopPropagation(); setEditingCvId(cv.id); setEditName(cv.name); }}
-                                  title="Double click to rename"
-                                >
-                                  {cv.name}
-                                </span>
-                              )}
-                              {isDefault && (
-                                <span className="text-xs text-primary font-semibold flex items-center gap-1 mt-0.5">
-                                  <CheckCircle2 className="w-3 h-3" /> Default
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-5 py-3 text-sm text-muted-foreground">
-                          {formatDate(cv.created_at)}
-                        </td>
-                        <td className="px-5 py-3">
-                          <Badge variant={usage > 0 ? 'primary' : 'default'}>
-                            {usage} jobs
-                          </Badge>
-                        </td>
-                        <td className="px-5 py-3 text-sm text-muted-foreground">
-                          {Math.floor(Math.random() * 500 + 100)} KB
-                        </td>
-                        <td className="px-5 py-3 text-right">
-                          <div className="flex justify-end gap-1">
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => { e.stopPropagation(); setSelectedCvForModal(cv); }}
-                              title="Quick Info">
-                              <Maximize2 className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={(e) => { e.stopPropagation(); handleDownload(cv); }}
-                              title="Download">
-                              <Download className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="hover:text-destructive hover:bg-destructive/15"
-                              onClick={(e) => handleDelete(cv.id, e)}
-                              title="Delete">
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>);
-
-                  })}
-                  {cvs.length === 0 &&
-                  <tr>
-                      <td
-                      colSpan={5}
-                      className="px-6 py-12 text-center text-muted-foreground">
-                      
-                        No CVs uploaded yet.
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Total Documents</p>
+              <h3 className="text-xl font-bold text-foreground">{cvs.length} CVs</h3>
+            </div>
+          </Card>
+          <Card padding="md" className="flex items-center gap-4">
+            <div className="p-3 bg-success/10 rounded-xl text-success">
+              <CheckCircle2 className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Most Used</p>
+              <h3 className="text-sm font-bold text-foreground truncate max-w-[160px]">{mostUsedCv?.name || 'None'}</h3>
+            </div>
+          </Card>
+          <Card padding="md" className="flex items-center gap-4">
+            <div className="p-3 bg-accent/10 rounded-xl text-accent">
+              <Upload className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground mb-1">Last Upload</p>
+              <h3 className="text-sm font-bold text-foreground">{cvs.length > 0 ? formatDate(cvs[0].created_at) : 'Never'}</h3>
             </div>
           </Card>
         </div>
 
-        {/* Preview Panel - Drawer Style */}
-        <AnimatePresence>
-          {previewCv && (
-            <>
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setPreviewCv(null)}
-                className="fixed inset-0 bg-background/40 backdrop-blur-[2px] z-[40] lg:z-[40]"
-              />
-              
-              <motion.div
-                initial={{ x: '100%' }}
-                animate={{ x: 0 }}
-                exit={{ x: '100%' }}
-                transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-                className="fixed right-0 top-0 h-full w-full max-w-md bg-card border-l border-border shadow-2xl z-[50] flex flex-col"
-              >
-                <div className="p-4 border-b border-border flex justify-between items-start bg-muted/30">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-foreground line-clamp-1">
-                        {previewCv.name}
-                      </h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Uploaded {formatDate(previewCv.created_at)}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setPreviewCv(null)}
-                    className="p-1.5 text-muted-foreground hover:bg-primary/10 rounded-lg transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+        {/* Search + Full Creator */}
+        <div className="flex items-center gap-3">
+          <div className="flex-1 relative">
+            <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search CVs..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Link href="/cvs/new">
+            <Button>
+              <Plus className="w-4 h-4" /> Full Creator
+            </Button>
+          </Link>
+        </div>
 
-                <div className="flex-1 overflow-y-auto p-4 space-y-6">
-                  {/* PDF Preview Area */}
-                  <div className="aspect-[1/1.4] w-full bg-muted/20 border border-border rounded-xl flex flex-col items-center justify-center text-muted-foreground shadow-inner relative overflow-hidden group">
-                    <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20 pointer-events-none" />
-                    <FileText className="w-16 h-16 mb-4 opacity-10 group-hover:scale-110 transition-transform duration-500" />
-                    <span className="text-sm font-semibold tracking-wide uppercase opacity-40">Document Preview</span>
-                    <Badge variant="default" className="mt-4 bg-background/50 backdrop-blur-sm border-border/50">
-                      Standard PDF Format
-                    </Badge>
-                  </div>
-
-                  {/* usage stats or details */}
-                  <div className="space-y-4">
-                     <div className="flex items-center justify-between">
-                        <h4 className="font-bold text-foreground flex items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 text-primary" />
-                          Linked Applications
-                        </h4>
-                        <Badge variant="outline">{getUsageCount(previewCv.id)} Total</Badge>
-                     </div>
-                     
-                     <div className="grid grid-cols-1 gap-3">
-                        {mockApplications
-                          .filter((app) => app.cv_id === previewCv.id)
-                          .map((app) => (
-                            <div
-                              key={app.id}
-                              className="group p-4 bg-muted/30 hover:bg-primary/10 rounded-xl border border-border transition-all hover:border-primary/40"
-                            >
-                              <div className="flex justify-between items-start mb-1">
-                                <span className="font-bold text-foreground group-hover:text-primary transition-colors">
-                                  {app.position}
-                                </span>
-                                <Badge variant="outline" className="text-[10px] uppercase font-bold">Applied</Badge>
-                              </div>
-                              <span className="text-xs text-muted-foreground flex items-center gap-1.5">
-                                <FileText className="w-3 h-3" /> {app.company?.name}
-                              </span>
-                            </div>
-                          ))}
-                        
-                        {getUsageCount(previewCv.id) === 0 && (
-                          <div className="text-center py-10 bg-muted/10 rounded-xl border border-dashed border-border">
-                            <p className="text-sm text-muted-foreground italic">
-                              Not used in any applications yet.
-                            </p>
-                          </div>
-                        )}
-                     </div>
-                  </div>
-                </div>
-
-                <div className="p-4 border-t border-border bg-muted/30 flex flex-col gap-2">
-                  <div className="flex gap-2">
-                    <Link href={`/cvs/${previewCv.id}`} className="flex-1">
-                      <Button className="w-full h-10 gap-2 rounded-lg" variant="primary">
-                        Open Workspace <ExternalLink className="w-3.5 h-3.5" />
-                      </Button>
-                    </Link>
-                    <Button 
-                      variant="outline" 
-                      className="h-10 w-10 p-0 rounded-lg"
-                      onClick={() => handleDownload(previewCv)}
-                      title="Download PDF"
+        {/* CV Table */}
+        <Card padding="none" className="overflow-hidden border-border/50 shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
+                <tr>
+                  <th className="px-5 py-3 font-bold">Document</th>
+                  <th className="px-5 py-3 font-bold">Created Date</th>
+                  <th className="px-5 py-3 font-bold">Usage</th>
+                  <th className="px-5 py-3 font-bold w-24">Size</th>
+                  <th className="px-5 py-3 font-bold text-right w-32">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {filteredCvs.map((cv) => {
+                  const usage = getUsageCount(cv.id);
+                  const isDefault = defaultCvId === cv.id;
+                  return (
+                    <tr
+                      key={cv.id}
+                      onClick={() => setSelectedCv(cv)}
+                      className="transition-colors cursor-pointer group hover:bg-muted/50"
                     >
-                      <Download className="w-4 h-4" />
-                    </Button>
-                  </div>
-                  
-                  <Button 
-                    variant={defaultCvId === previewCv.id ? "secondary" : "ghost"}
-                    className="w-full h-9 rounded-lg font-bold text-xs"
-                    onClick={() => handleSetDefault(previewCv.id)}
-                    disabled={defaultCvId === previewCv.id}
-                  >
-                    {defaultCvId === previewCv.id ? (
-                      <span className="flex items-center gap-2 text-primary">
-                        <CheckCircle2 className="w-3.5 h-3.5" /> Default CV
-                      </span>
-                    ) : "Mark as Primary Default"}
-                  </Button>
-                </div>
-              </motion.div>
-            </>
-          )}
-        </AnimatePresence>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-background rounded-lg border border-border shadow-sm group-hover:border-primary/30 transition-colors">
+                            <File className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+                          </div>
+                          <div className="flex flex-col">
+                            {editingCvId === cv.id ? (
+                              <Input
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                onBlur={() => handleRename(cv.id, editName)}
+                                onKeyDown={(e) => e.key === 'Enter' && handleRename(cv.id, editName)}
+                                autoFocus
+                                className="h-8 text-sm px-2"
+                              />
+                            ) : (
+                              <span
+                                className="text-sm font-medium text-foreground hover:text-primary transition-colors cursor-text"
+                                onDoubleClick={(e) => { e.stopPropagation(); setEditingCvId(cv.id); setEditName(cv.name); }}
+                                title="Double click to rename"
+                              >
+                                {cv.name}
+                              </span>
+                            )}
+                            {isDefault && (
+                              <span className="text-xs text-primary font-semibold flex items-center gap-1 mt-0.5">
+                                <CheckCircle2 className="w-3 h-3" /> Default
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3 text-sm text-muted-foreground">
+                        {formatDate(cv.created_at)}
+                      </td>
+                      <td className="px-5 py-3">
+                        <Badge variant={usage > 0 ? 'primary' : 'default'}>
+                          {usage} jobs
+                        </Badge>
+                      </td>
+                      <td className="px-5 py-3 text-sm text-muted-foreground">
+                        {Math.floor(Math.random() * 500 + 100)} KB
+                      </td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="flex justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => { e.stopPropagation(); setSelectedCv(cv); }}
+                            title="View Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={(e) => handleDownload(cv, e)}
+                            title="Download"
+                          >
+                            <Download className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="hover:text-destructive hover:bg-destructive/15"
+                            onClick={(e) => handleDelete(cv.id, e)}
+                            title="Delete"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {cvs.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
+                      No CVs uploaded yet.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </Card>
       </div>
 
-      {/* Quick Info Modal */}
-      <AnimatePresence>
-        {selectedCvForModal && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-background/80 backdrop-blur-sm">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg"
-            >
-              <Card padding="none" className="overflow-hidden shadow-2xl border-primary/20 bg-card/95 backdrop-blur-md">
-                <div className="p-4 border-b border-border flex justify-between items-start bg-primary/5">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2.5 bg-primary/10 rounded-xl text-primary">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-foreground line-clamp-1">{selectedCvForModal.name}</h3>
-                      <p className="text-[11px] text-muted-foreground">ID: {selectedCvForModal.id}</p>
-                    </div>
-                  </div>
-                  <button 
-                    onClick={() => setSelectedCvForModal(null)} 
-                    className="p-1 rounded-md hover:bg-primary/10 transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+      {/* CV Detail Modal */}
+      <Modal
+        isOpen={!!selectedCv}
+        onClose={() => setSelectedCv(null)}
+        title={selectedCv?.name || ''}
+        description={selectedCv ? `Uploaded ${formatDate(selectedCv.created_at)}` : ''}
+        size="lg"
+      >
+        {selectedCv && (
+          <div className="space-y-6">
+            {/* Preview + Stats side by side */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {/* PDF Preview */}
+              <div className="aspect-[1/1.4] w-full bg-muted/20 border border-border rounded-xl flex flex-col items-center justify-center text-muted-foreground relative overflow-hidden group">
+                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20 pointer-events-none" />
+                <FileText className="w-14 h-14 mb-3 opacity-10 group-hover:scale-110 transition-transform duration-500" />
+                <span className="text-xs font-semibold tracking-wide uppercase opacity-40">Document Preview</span>
+                <Badge variant="default" className="mt-3 text-[10px] bg-background/50 backdrop-blur-sm border-border/50">
+                  PDF Format
+                </Badge>
+              </div>
 
-                <div className="p-4 space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Added</p>
-                      <p className="text-sm font-semibold text-foreground">{formatDate(selectedCvForModal.created_at)}</p>
-                    </div>
-                    <div className="space-y-1 text-right">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Usage</p>
-                      <Badge variant="primary" className="text-xs">{getUsageCount(selectedCvForModal.id)} Jobs</Badge>
-                    </div>
+              {/* Stats */}
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Added</p>
+                    <p className="text-sm font-bold text-foreground">{formatDate(selectedCv.created_at)}</p>
                   </div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                       <h4 className="text-sm font-bold text-foreground">Quick Stats</h4>
-                       <span className="text-[10px] text-primary font-bold uppercase">Mock Data</span>
-                    </div>
-                    <div className="grid grid-cols-1 gap-2">
-                       <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border">
-                          <span className="text-sm text-muted-foreground">ATS Score Coverage</span>
-                          <span className="text-sm font-bold text-emerald-500">89%</span>
-                       </div>
-                       <div className="flex items-center justify-between p-3 rounded-lg bg-muted/30 border border-border">
-                          <span className="text-sm text-muted-foreground">Response Rate Trend</span>
-                          <span className="text-sm font-bold text-primary">+12.4%</span>
-                       </div>
-                    </div>
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Usage</p>
+                    <p className="text-sm font-bold text-foreground">{getUsageCount(selectedCv.id)} jobs</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">ATS Score</p>
+                    <p className="text-sm font-bold text-emerald-500">89%</p>
+                  </div>
+                  <div className="p-3 rounded-xl bg-muted/30 border border-border">
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Response</p>
+                    <p className="text-sm font-bold text-primary">+12.4%</p>
                   </div>
                 </div>
 
-                <div className="p-4 pt-0 flex gap-2">
-                  <Button 
-                    className="flex-1 gap-2 h-9 text-xs" 
-                    onClick={() => {
-                      router.push(`/cvs/${selectedCvForModal.id}`);
-                      setSelectedCvForModal(null);
-                    }}
-                  >
-                    Open Workspace <ArrowRight className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button variant="outline" className="h-9 w-9 p-0" onClick={() => handleDownload(selectedCvForModal)} title="Download">
-                    <Download className="w-3.5 h-3.5" />
-                  </Button>
+                {/* Default CV Toggle */}
+                <button
+                  onClick={() => handleSetDefault(selectedCv.id)}
+                  className={`w-full h-10 rounded-xl border text-sm font-bold transition-all flex items-center justify-center gap-2 ${
+                    defaultCvId === selectedCv.id
+                      ? 'border-primary/30 bg-primary/5 text-primary cursor-default'
+                      : 'border-border hover:border-primary/40 hover:bg-primary/5 text-muted-foreground hover:text-foreground cursor-pointer'
+                  }`}
+                >
+                  {defaultCvId === selectedCv.id ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" /> Default CV
+                    </>
+                  ) : (
+                    'Mark as Default'
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {/* Linked Applications */}
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
+                  <BarChart3 className="w-4 h-4 text-primary" />
+                  Linked Applications
+                </h4>
+                <Badge variant="outline">{linkedApps.length}</Badge>
+              </div>
+
+              {linkedApps.length > 0 ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {linkedApps.map((app) => (
+                    <div
+                      key={app.id}
+                      className="flex items-center gap-3 p-3 rounded-xl border border-border hover:border-primary/30 hover:bg-primary/5 transition-all cursor-pointer"
+                      onClick={() => router.push(`/applications/${app.id}`)}
+                    >
+                      <div className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
+                        <FileText className="w-3.5 h-3.5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-foreground truncate">{app.position}</p>
+                        <p className="text-[11px] text-muted-foreground truncate">{app.company?.name}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </Card>
-            </motion.div>
+              ) : (
+                <div className="text-center py-8 bg-muted/10 rounded-xl border border-dashed border-border">
+                  <p className="text-sm text-muted-foreground">Not used in any applications yet.</p>
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div className="flex items-center gap-3 pt-2 border-t border-border">
+              <Link href={`/cvs/${selectedCv.id}`} className="flex-1">
+                <Button className="w-full h-10 gap-2" variant="primary">
+                  Open Workspace <ExternalLink className="w-4 h-4" />
+                </Button>
+              </Link>
+              <Button
+                variant="outline"
+                className="h-10 w-10 p-0 shrink-0"
+                onClick={() => handleDownload(selectedCv)}
+                title="Download"
+              >
+                <Download className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
         )}
-      </AnimatePresence>
-      </div>
-    </DashboardLayout>);
+      </Modal>
 
+      <DeleteConfirmModal
+        isOpen={deleteModalOpen}
+        onClose={() => { setDeleteModalOpen(false); setCvToDelete(null); }}
+        onConfirm={confirmDelete}
+        title="Delete CV"
+        description={`Are you sure you want to delete "${cvToDelete?.name}"? This action cannot be undone.`}
+      />
+    </DashboardLayout>
+  );
 }

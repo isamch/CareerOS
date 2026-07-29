@@ -24,6 +24,7 @@ import {
   Activity
 } from 'lucide-react';
 import { mockCVs, mockApplications } from '@/lib/mockData';
+import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { CV, Application } from '@/lib/types';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 
@@ -38,6 +39,20 @@ export default function CvDetailPage() {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [isDefault, setIsDefault] = useState(false);
   const [notes, setNotes] = useState('');
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+
+  const handleDownload = () => {
+    const link = document.createElement('a');
+    link.href = '#';
+    link.setAttribute('download', cv?.name || 'cv.pdf');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleOpenOriginal = () => {
+    window.open(cv?.file_path || '#', '_blank');
+  };
 
   useEffect(() => {
     const foundCv = mockCVs.find((c) => c.id === id);
@@ -106,7 +121,7 @@ export default function CvDetailPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button variant="outline" icon={<Download className="w-4 h-4" />}>Download PDF</Button>
+              <Button variant="outline" icon={<Download className="w-4 h-4" />} onClick={handleDownload}>Download PDF</Button>
               <Button onClick={() => setIsDefault(true)} disabled={isDefault}>
                 {isDefault ? 'Current Default' : 'Set as Default'}
               </Button>
@@ -117,7 +132,7 @@ export default function CvDetailPage() {
         {/* Tab Navigation */}
         <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
           {tabs.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
               <tab.icon className="w-4 h-4" /> {tab.label}
               {tab.count !== undefined && tab.count > 0 && <span className={`text-xs px-2 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
             </button>
@@ -186,8 +201,8 @@ export default function CvDetailPage() {
                     <Card padding="md" className="space-y-4">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase">File Handling</h3>
                       <div className="space-y-2">
-                        <Button variant="outline" className="w-full justify-start h-10" icon={<ExternalLink className="w-4 h-4" />}>Open Original</Button>
-                        <Button variant="outline" className="w-full justify-start h-10 text-destructive hover:bg-destructive/15 border-transparent shadow-none" icon={<Trash2 className="w-4 h-4" />}>Destroy Version</Button>
+                        <Button variant="outline" className="w-full justify-start h-10" icon={<ExternalLink className="w-4 h-4" />} onClick={handleOpenOriginal}>Open Original</Button>
+                        <Button variant="outline" className="w-full justify-start h-10 text-destructive hover:bg-destructive/15 border-transparent shadow-none" icon={<Trash2 className="w-4 h-4" />} onClick={() => setDeleteModalOpen(true)}>Destroy Version</Button>
                       </div>
                     </Card>
                   </div>
@@ -266,6 +281,17 @@ export default function CvDetailPage() {
           </AnimatePresence>
         </div>
       </div>
+
+      <DeleteConfirmModal
+        isOpen={deleteModalOpen}
+        onClose={() => setDeleteModalOpen(false)}
+        onConfirm={() => {
+          mockCVs.splice(mockCVs.findIndex((c) => c.id === id), 1);
+          router.push('/cvs');
+        }}
+        title="Delete CV"
+        description={`Are you sure you want to permanently delete "${cv.name}"? This action cannot be undone.`}
+      />
     </DashboardLayout>
   );
 }

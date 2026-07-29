@@ -1,5 +1,6 @@
 "use client";
-import React from 'react';
+import React, { useRef, useState, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 
 import {
   Users,
@@ -7,20 +8,75 @@ import {
   Briefcase,
   Building2,
   MoreVertical,
-  Shield } from
+  Shield,
+  Eye,
+  UserCog,
+  Trash2,
+  Download } from
 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { useAuth } from '@/contexts/AuthContext';
 import { mockUsers, mockApplications, mockCompanies } from '@/lib/mockData';
 import { formatDate, getInitials } from '@/lib/utils';
+import { Role } from '@/lib/types';
+
+function exportUsersCSV() {
+  const headers = ['Name', 'Email', 'Role', 'Career Field', 'Timezone', 'Joined'];
+  const rows = mockUsers.map(u => [
+    u.name,
+    u.email,
+    u.role,
+    u.career_field || '',
+    u.timezone,
+    formatDate(u.created_at)
+  ]);
+  const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'users-export.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function AdminDashboard() {
+  const router = useRouter();
   const { isAdmin } = useAuth();
+  const [actionUserId, setActionUserId] = useState<string | null>(null);
+  const [roleMenuUserId, setRoleMenuUserId] = useState<string | null>(null);
+  const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+  const actionBtnRef = useRef<HTMLButtonElement>(null);
+
+  const openActionMenu = useCallback((userId: string, btn: HTMLButtonElement) => {
+    actionBtnRef.current = btn;
+    setActionUserId(userId);
+  }, []);
+
+  const toggleRole = useCallback((userId: string) => {
+    const idx = mockUsers.findIndex(u => u.id === userId);
+    if (idx !== -1) {
+      mockUsers[idx] = { ...mockUsers[idx], role: mockUsers[idx].role === Role.ADMIN ? Role.USER : Role.ADMIN };
+    }
+    setRoleMenuUserId(null);
+    setActionUserId(null);
+  }, []);
+
+  const deleteUser = useCallback(() => {
+    if (!deleteUserId) return;
+    setDeleteUserId(null);
+    setActionUserId(null);
+  }, [deleteUserId]);
+
   if (!isAdmin) {
-    return null /* Navigate removed */;
+    return null;
   }
+
   const stats = [
   {
     label: 'Total Users',
@@ -86,7 +142,8 @@ export default function AdminDashboard() {
               Manage platform users and their roles
             </p>
           </div>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={exportUsersCSV}>
+            <Download className="w-4 h-4" />
             Export CSV
           </Button>
         </div>
@@ -139,7 +196,12 @@ export default function AdminDashboard() {
                     {formatDate(user.created_at)}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    <Button variant="ghost" size="sm" className="px-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="px-2"
+                      onClick={(e) => openActionMenu(user.id, e.currentTarget)}
+                    >
                       <MoreVertical className="w-4 h-4 text-muted-foreground" />
                     </Button>
                   </td>
@@ -149,6 +211,75 @@ export default function AdminDashboard() {
           </table>
         </div>
       </Card>
+
+      <FloatingMenu
+        open={!!actionUserId}
+        onClose={() => setActionUserId(null)}
+        triggerRef={actionBtnRef}
+        width={180}
+        align="right"
+      >
+        <div className="py-1">
+          <button
+            onClick={() => { router.push(`/admin/users/${actionUserId}`); setActionUserId(null); }}
+            className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+          >
+            <Eye className="w-4 h-4 text-muted-foreground" />
+            View User
+          </button>
+          <button
+            onClick={() => { setRoleMenuUserId(actionUserId); setActionUserId(null); }}
+            className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
+          >
+            <UserCog className="w-4 h-4 text-muted-foreground" />
+            Edit Role
+          </button>
+          <div className="h-px bg-border my-1" />
+          <button
+            onClick={() => { setDeleteUserId(actionUserId); setActionUserId(null); }}
+            className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete User
+          </button>
+        </div>
+      </FloatingMenu>
+
+      <FloatingMenu
+        open={!!roleMenuUserId}
+        onClose={() => { setRoleMenuUserId(null); setActionUserId(null); }}
+        triggerRef={actionBtnRef}
+        width={180}
+        align="right"
+      >
+        <div className="py-1">
+          {roleMenuUserId && (mockUsers.find(u => u.id === roleMenuUserId)?.role === Role.ADMIN ? (
+            <button
+              onClick={() => roleMenuUserId && toggleRole(roleMenuUserId)}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 transition-colors"
+            >
+              <UserCog className="w-4 h-4 text-muted-foreground" />
+              Demote to User
+            </button>
+          ) : (
+            <button
+              onClick={() => roleMenuUserId && toggleRole(roleMenuUserId)}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 transition-colors"
+            >
+              <Shield className="w-4 h-4 text-primary" />
+              Promote to Admin
+            </button>
+          ))}
+        </div>
+      </FloatingMenu>
+
+      <DeleteConfirmModal
+        isOpen={!!deleteUserId}
+        onClose={() => setDeleteUserId(null)}
+        onConfirm={deleteUser}
+        title="Delete User"
+        itemName={mockUsers.find(u => u.id === deleteUserId)?.name || ''}
+      />
     </DashboardLayout>);
 
 }

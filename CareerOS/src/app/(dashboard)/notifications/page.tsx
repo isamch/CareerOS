@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Bell,
@@ -10,14 +10,15 @@ import {
   Zap,
   Clock,
   CheckSquare,
-  Settings } from
+  Settings,
+  ChevronDown } from
 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
-import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { Select } from '@/components/ui/Select';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
+import { useTheme } from '@/contexts/ThemeContext';
 import { mockNotifications } from '@/lib/mockData';
 import { NotificationType, Notification } from '@/lib/types';
 import { formatRelativeDate } from '@/lib/utils';
@@ -33,6 +34,21 @@ export default function NotificationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<
     'ALL_READ' | 'SELECTED' | string | null>(
     null);
+
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const [typeDropdownOpen, setTypeDropdownOpen] = useState(false);
+  const typeFilterRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('[data-dropdown]')) {
+        setTypeDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, []);
   const unreadCount = notifications.filter((n) => !n.is_read).length;
   const totalCount = notifications.length;
   const lastReceived =
@@ -160,7 +176,7 @@ export default function NotificationsPage() {
       title="Notifications"
       subtitle="Stay updated on your job search progress">
       
-      <div className="max-w-4xl mx-auto pb-20 relative">
+      <div className="pb-20 relative">
         {/* Stats Summary */}
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground mb-6 bg-muted/30 p-2 rounded-lg border border-border inline-flex">
           <span className="flex items-center gap-1.5">
@@ -181,7 +197,7 @@ export default function NotificationsPage() {
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`px-4 py-1.5 text-sm font-medium rounded-md transition-all ${activeTab === tab ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
+                className={`px-4 py-1.5 text-sm font-bold rounded-md transition-all ${activeTab === tab ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>
               
                 {tab === 'ALL' ? 'All' : tab === 'UNREAD' ? 'Unread' : 'Read'}
               </button>
@@ -190,38 +206,46 @@ export default function NotificationsPage() {
 
           {/* Type Filters & Actions */}
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <Select
-              options={[
-              {
-                value: 'ALL',
-                label: 'All Types'
-              },
-              {
-                value: NotificationType.REMINDER,
-                label: 'Reminders'
-              },
-              {
-                value: NotificationType.INSIGHT,
-                label: 'Insights'
-              },
-              {
-                value: NotificationType.GOAL,
-                label: 'Goals'
-              },
-              {
-                value: NotificationType.MOTIVATION,
-                label: 'Motivation'
-              },
-              {
-                value: NotificationType.SYSTEM,
-                label: 'System'
-              }]
-              }
-              value={typeFilter}
-              onChange={(e) =>
-              setTypeFilter(e.target.value as NotificationType | 'ALL')
-              }
-              className="w-40 h-9" />
+              <div data-dropdown onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  data-dropdown
+                  ref={typeFilterRef}
+                  onClick={() => setTypeDropdownOpen(!typeDropdownOpen)}
+                  className="w-40 h-9 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                  style={selectStyle}
+                >
+                  <span className="text-sm text-foreground font-medium">
+                    {typeFilter === 'ALL' ? 'All Types' : typeFilter.charAt(0).toUpperCase() + typeFilter.slice(1).toLowerCase() + 's'}
+                  </span>
+                  <ChevronDown className={`w-3.5 h-3.5 text-muted-foreground transition-transform ${typeDropdownOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <FloatingMenu
+                  open={typeDropdownOpen}
+                  onClose={() => setTypeDropdownOpen(false)}
+                  triggerRef={typeFilterRef}
+                >
+                  {[
+                    { value: 'ALL' as const, label: 'All Types' },
+                    { value: NotificationType.REMINDER, label: 'Reminders' },
+                    { value: NotificationType.INSIGHT, label: 'Insights' },
+                    { value: NotificationType.GOAL, label: 'Goals' },
+                    { value: NotificationType.MOTIVATION, label: 'Motivation' },
+                    { value: NotificationType.SYSTEM, label: 'System' },
+                  ].map(({ value, label }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => { setTypeFilter(value); setTypeDropdownOpen(false); }}
+                      className={`w-full flex items-center px-3 py-2 text-sm transition-colors ${
+                        typeFilter === value ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </FloatingMenu>
+              </div>
             
 
             <div className="flex gap-2 ml-auto">

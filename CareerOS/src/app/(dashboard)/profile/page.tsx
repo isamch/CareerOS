@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
@@ -8,14 +8,15 @@ import {
   Bell,
   Shield,
   Palette,
-  CheckCircle2 } from
+  CheckCircle2,
+  ChevronDown } from
 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
-import { Select } from '@/components/ui/Select';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -57,6 +58,22 @@ export default function ProfilePage() {
     'general');
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+
+  const { isDark } = useTheme();
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const [timezoneDropdownOpen, setTimezoneDropdownOpen] = useState(false);
+  const [timezoneValue, setTimezoneValue] = useState(user?.timezone || 'Africa/Casablanca');
+  const timezoneRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const handleMouseDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement).closest('[data-dropdown]')) {
+        setTimezoneDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleMouseDown);
+    return () => document.removeEventListener('mousedown', handleMouseDown);
+  }, []);
   const handleSave = () => {
     setIsSaving(true);
     setTimeout(() => {
@@ -179,16 +196,45 @@ export default function ProfilePage() {
                         defaultValue={user.career_field}
                         placeholder="e.g. Frontend Developer"
                       />
-                      <Select
-                        label="Timezone"
-                        defaultValue={user.timezone}
-                        options={[
-                          { value: 'America/New_York', label: 'Eastern Time (ET)' },
-                          { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
-                          { value: 'Europe/London', label: 'London (GMT)' },
-                          { value: 'Africa/Casablanca', label: 'Casablanca (WET)' },
-                        ]}
-                      />
+                      <div data-dropdown onClick={(e) => e.stopPropagation()} className="space-y-1.5">
+                        <label className="text-sm font-medium text-foreground">Timezone</label>
+                        <button
+                          type="button"
+                          data-dropdown
+                          ref={timezoneRef}
+                          onClick={() => setTimezoneDropdownOpen(!timezoneDropdownOpen)}
+                          className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 transition-all"
+                          style={selectStyle}
+                        >
+                          <span className="text-sm text-foreground font-medium">
+                            {timezoneValue}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${timezoneDropdownOpen ? 'rotate-180' : ''}`} />
+                        </button>
+                        <FloatingMenu
+                          open={timezoneDropdownOpen}
+                          onClose={() => setTimezoneDropdownOpen(false)}
+                          triggerRef={timezoneRef}
+                        >
+                          {[
+                            { value: 'America/New_York', label: 'Eastern Time (ET)' },
+                            { value: 'America/Los_Angeles', label: 'Pacific Time (PT)' },
+                            { value: 'Europe/London', label: 'London (GMT)' },
+                            { value: 'Africa/Casablanca', label: 'Casablanca (WET)' },
+                          ].map(({ value, label }) => (
+                            <button
+                              key={value}
+                              type="button"
+                              onClick={() => { setTimezoneValue(value); setTimezoneDropdownOpen(false); }}
+                              className={`w-full flex items-center px-3 py-2 text-sm transition-colors ${
+                                timezoneValue === value ? 'bg-primary/10 text-primary font-medium' : 'text-foreground hover:bg-primary/10'
+                              }`}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </FloatingMenu>
+                      </div>
                     </div>
 
                     <Textarea
