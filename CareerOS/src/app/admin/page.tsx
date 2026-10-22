@@ -278,7 +278,7 @@ export default function AdminDashboard() {
         onClose={() => setDeleteUserId(null)}
         onConfirm={deleteUser}
         title="Delete User"
-        itemName={mockUsers.find(u => u.id === deleteUserId)?.name || ''}
+        description={`Are you sure you want to delete ${mockUsers.find(u => u.id === deleteUserId)?.name || 'this user'}? This action cannot be undone.`}
       />
     </DashboardLayout>);
 

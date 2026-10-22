@@ -9,9 +9,9 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { Company, CustomField, ApplicationStatus } from '@/lib/types';
+import { Company, CustomField } from '@/lib/types';
 import { mockCompanies, mockApplications, currentUser } from '@/lib/mockData';
-import { generateId, getInitials, formatDate } from '@/lib/utils';
+import { generateId, getInitials } from '@/lib/utils';
 import {
   Building2,
   Plus,

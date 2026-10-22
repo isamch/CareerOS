@@ -47,7 +47,7 @@ export function TaskBoard({
     e.dataTransfer.effectAllowed = 'move';
     // Remove opacity-50 as requested by user
   };
-  const handleDragEnd = (_e: React.DragEvent) => {
+  const handleDragEnd = () => {
     // No opacity cleanup needed anymore
   };
   const handleDragOver = (e: React.DragEvent, status: TaskStatus, taskId?: string) => {

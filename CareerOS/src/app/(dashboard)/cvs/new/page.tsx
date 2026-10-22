@@ -231,7 +231,7 @@ export default function NewCvPage() {
                           <Info className="w-4 h-4 text-primary" /> Pro Tip
                         </h4>
                         <p className="text-sm text-muted-foreground leading-relaxed">
-                          Tailoring your CV name helps you track which version works best for specific applications. Use clear labels like <span className="text-foreground font-medium">"Machine Learning - Meta Edition"</span>.
+                          Tailoring your CV name helps you track which version works best for specific applications. Use clear labels like <span className="text-foreground font-medium">&quot;Machine Learning - Meta Edition&quot;</span>.
                         </p>
                       </Card>
                       

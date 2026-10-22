@@ -1,9 +1,9 @@
 import React from 'react';
 import { Button } from './Button';
 import { cn } from '@/lib/utils';
-import { BoxIcon } from 'lucide-react';
+import { LucideIcon } from 'lucide-react';
 interface EmptyStateProps {
-  icon: BoxIcon;
+  icon: LucideIcon;
   title: string;
   description: string;
   action?: {
@@ -11,13 +11,15 @@ interface EmptyStateProps {
     onClick: () => void;
   };
   className?: string;
+  children?: React.ReactNode;
 }
 export function EmptyState({
   icon: Icon,
   title,
   description,
   action,
-  className
+  className,
+  children
 }: EmptyStateProps) {
   return (
     <div
@@ -38,6 +40,7 @@ export function EmptyState({
           {action.label}
         </Button>
       }
+      {children}
     </div>);
 
 }

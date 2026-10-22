@@ -1,6 +1,5 @@
 import React from 'react';
 import { Card } from '../ui/Card';
-import { Badge } from '../ui/Badge';
 import { mockApplications } from '@/lib/mockData';
 import { formatRelativeDate, getStatusColor } from '@/lib/utils';
 import { Building2, ArrowRight } from 'lucide-react';

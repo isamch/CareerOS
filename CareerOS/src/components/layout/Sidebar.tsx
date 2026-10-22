@@ -15,7 +15,8 @@ import {
   LogOut,
   Moon,
   Sun,
-  Rocket } from
+  Rocket,
+  Bot } from
 'lucide-react';
 import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,6 +36,11 @@ export function Sidebar({
   const { isDark, toggleTheme } = useTheme();
   const unreadCount = mockNotifications.filter((n) => !n.is_read).length;
   const navItems = [
+  {
+    name: 'Agent',
+    path: '/agent',
+    icon: Bot
+  },
   {
     name: 'Dashboard',
     path: '/dashboard',

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
-import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe, ChevronDown, FileText } from 'lucide-react';
+import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe, ChevronDown } from 'lucide-react';
 import { ApplicationStatus, Company } from '@/lib/types';
 import { mockCompanies, currentUser } from '@/lib/mockData';
 import { generateId, getInitials } from '@/lib/utils';

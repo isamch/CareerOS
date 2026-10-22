@@ -220,7 +220,10 @@ export default function NewEventPage() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="flex items-center gap-5 flex-1 min-w-0">
               <div className={`w-16 h-16 rounded-2xl flex items-center justify-center shrink-0 shadow-inner border ${typeConf.bg} ${typeConf.color} border-current/20`}>
-                {React.cloneElement(typeConf.icon as React.ReactElement, { className: 'w-8 h-8 opacity-70' })}
+                {React.cloneElement(
+                  typeConf.icon as React.ReactElement<{ className?: string }>,
+                  { className: 'w-8 h-8 opacity-70' }
+                )}
               </div>
               <div className="flex-1 min-w-0">
                 <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">

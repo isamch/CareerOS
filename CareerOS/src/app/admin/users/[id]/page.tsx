@@ -14,28 +14,23 @@ import { EmptyState } from '@/components/ui/EmptyState';
 
 import {
   User,
-  Role,
   Application,
   ApplicationStatus
 } from '@/lib/types';
-import { mockUsers, mockApplications, mockCompanies } from '@/lib/mockData';
+import { mockUsers, mockApplications } from '@/lib/mockData';
 import { getInitials, formatDate, formatRelativeDate } from '@/lib/utils';
 import {
   ArrowLeft,
   Shield,
   Mail,
   Briefcase,
-  Clock,
   Globe,
   Calendar,
   Trash2,
   FileText,
   Building2,
-  CheckCircle,
-  XCircle,
   Edit2
 } from 'lucide-react';
-import { useTheme } from '@/contexts/ThemeContext';
 
 type TabType = 'overview' | 'applications';
 
@@ -121,7 +116,6 @@ function InlineEdit({ value, onSave, type = 'text', placeholder }: {
 export default function AdminUserDetail() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
-  const { isDark } = useTheme();
 
   const [user, setUser] = useState<User | null>(null);
   const [userApps, setUserApps] = useState<Application[]>([]);
@@ -381,7 +375,7 @@ export default function AdminUserDetail() {
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDelete}
         title="Delete User"
-        itemName={user.name}
+        description={`Are you sure you want to delete ${user.name}? This action cannot be undone.`}
       />
     </DashboardLayout>
   );

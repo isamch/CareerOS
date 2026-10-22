@@ -78,7 +78,6 @@ export default function ApplicationsPage() {
   const router = useRouter();
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
-  const optionStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' };
   const [applications, setApplications] =
     useState<Application[]>(mockApplications);
   const [companies, setCompanies] = useState<Company[]>(mockCompanies);

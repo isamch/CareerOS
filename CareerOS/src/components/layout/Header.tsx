@@ -155,7 +155,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                   <div className="p-2 max-h-[300px] overflow-y-auto">
                     {searchQuery ?
                   <div className="p-4 text-center text-sm text-muted-foreground">
-                        No results found for "{searchQuery}"
+                        No results found for &quot;{searchQuery}&quot;
                       </div> :
 
                   <>

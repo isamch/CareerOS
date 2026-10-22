@@ -210,7 +210,7 @@ export default function CompanyDetailPage() {
       // Map old email/linkedin to the new methods array for backward compatibility
       if (foundCompany.employees) {
          foundCompany.employees = foundCompany.employees.map(emp => {
-            let mods = emp.methods || [];
+            const mods = emp.methods || [];
             if (!emp.methods && emp.email) mods.push({ id: generateId(), type: 'Email', value: emp.email });
             if (!emp.methods && emp.linkedin) mods.push({ id: generateId(), type: 'LinkedIn', value: emp.linkedin });
             return { ...emp, methods: mods };

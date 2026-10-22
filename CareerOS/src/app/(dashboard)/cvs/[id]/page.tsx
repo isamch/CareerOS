@@ -181,7 +181,7 @@ export default function CvDetailPage() {
                       <div className="mt-8 pt-6 border-t border-border">
                         <p className="text-xs font-medium text-muted-foreground uppercase mb-3">Professional Summary Highlight</p>
                         <p className="text-sm text-foreground/80 leading-relaxed italic bg-muted/20 p-4 rounded-xl border border-border">
-                          "Dedicated Frontend Architect with a passion for building scalable, accessible, and performant web applications using modern JavaScript frameworks..."
+                          &quot;Dedicated Frontend Architect with a passion for building scalable, accessible, and performant web applications using modern JavaScript frameworks...&quot;
                         </p>
                       </div>
                     </Card>

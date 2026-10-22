@@ -458,7 +458,7 @@ export default function GoalsPage() {
             <div className="text-center py-12 bg-card border border-border border-dashed rounded-xl">
               <Target className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-20" />
               <h3 className="text-lg font-medium text-foreground">No goals found</h3>
-              <p className="text-muted-foreground mb-4">You don't have any goals matching this filter.</p>
+              <p className="text-muted-foreground mb-4">You don&apos;t have any goals matching this filter.</p>
               <Button onClick={() => { resetModalState(); setIsModalOpen(true); }}>Create a Goal</Button>
             </div>
           )}
