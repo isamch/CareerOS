@@ -41,7 +41,7 @@ Instead of scattered spreadsheets and forgotten follow-ups, CareerOS gives you a
 | Icons | Lucide React |
 | Auth | JWT + bcrypt |
 | Database | SQLite + Prisma ORM |
-| Containerization | Docker |
+| Runtime | Node.js 22+ |
 
 ---
 
@@ -49,9 +49,7 @@ Instead of scattered spreadsheets and forgotten follow-ups, CareerOS gives you a
 
 ```
 CareerOS/
-├── docker-compose.yml
 └── CareerOS/
-    ├── Dockerfile
     ├── src/
     │   ├── app/
     │   │   ├── (auth)/         # login, register
@@ -70,29 +68,33 @@ CareerOS/
 
 ### Prerequisites
 
-- [Docker](https://www.docker.com/) installed on your machine
+- [Node.js](https://nodejs.org/) 22 or newer installed on your machine
+- npm 10 or newer
 
-### Run with Docker
+### Run locally
 
 ```bash
 # clone the repo
 git clone https://github.com/your-username/careeros.git
-cd careeros
+cd careeros/CareerOS
+
+# install dependencies
+npm install
 
 # start the dev server
-docker compose up --build
+npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Run without Docker
+### Available scripts
 
 ```bash
-cd CareerOS
-
-npm install --legacy-peer-deps
-
-npm run dev
+npm run dev        # start the dev server
+npm run build      # production build
+npm run start      # serve the production build
+npm run lint       # eslint (src)
+npm run typecheck  # tsc --noEmit
 ```
 
 ---

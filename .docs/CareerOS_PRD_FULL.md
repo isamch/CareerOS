@@ -320,13 +320,12 @@ Secondary:
 - Charts: Recharts
 - State: React hooks + local state
 - Authentication mock: `localStorage`
-- Hosting/containerization support: `Docker` / `docker-compose`
+- Hosting: Vercel / any Node.js host (no containerization)
 
 ## 9. Project Structure
 
 ```
 CareerOS/
-  Dockerfile
   package.json
   tsconfig.json
   tailwind.config.js
