@@ -1,13 +1,15 @@
 import React from 'react';
 import { Card } from '../ui/Card';
 import { ProgressBar } from '../ui/ProgressBar';
-import { mockGoals } from '@/lib/mockData';
+import { listGoals } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { GoalStatus } from '@/lib/types';
 import { Target, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function GoalsProgress() {
-  const activeGoals = mockGoals.
+  const { data: goals } = useAsyncData(() => listGoals(), []);
+  const activeGoals = (goals ?? []).
   filter((g) => g.status === GoalStatus.ACTIVE).
   slice(0, 3);
   return (

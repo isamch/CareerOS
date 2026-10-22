@@ -1,0 +1,92 @@
+import { db, handleError, required } from './core';
+import { toCompany, toEmployee } from './mappers';
+import type { Company, Employee } from '@/lib/types';
+import type { CompanyRow } from '@/lib/supabase/database.types';
+
+export type CompanyInput = Partial<Omit<CompanyRow, 'id' | 'user_id' | 'created_at' | 'updated_at'>> &
+  Pick<CompanyRow, 'name'>;
+
+export async function listCompanies(): Promise<Company[]> {
+  const { data, error } = await db().from('companies').select('*').order('created_at', {
+    ascending: false,
+  });
+  handleError(error, 'Could not load companies');
+  return (data ?? []).map(toCompany);
+}
+
+export async function getCompany(id: string): Promise<Company | null> {
+  const { data, error } = await db().from('companies').select('*').eq('id', id).maybeSingle();
+  handleError(error, 'Could not load the company');
+  return data ? toCompany(required(data, 'Could not save the company')) : null;
+}
+
+export async function createCompany(input: CompanyInput): Promise<Company> {
+  const { data, error } = await db()
+    .from('companies')
+    .insert(input as never)
+    .select('*')
+    .single();
+  handleError(error, 'Could not create the company');
+  return toCompany(required(data, 'Could not save the company'));
+}
+
+export async function updateCompany(
+  id: string,
+  patch: Partial<CompanyInput>
+): Promise<Company> {
+  const { data, error } = await db()
+    .from('companies')
+    .update(patch as never)
+    .eq('id', id)
+    .select('*')
+    .single();
+  handleError(error, 'Could not update the company');
+  return toCompany(required(data, 'Could not save the company'));
+}
+
+export async function deleteCompany(id: string): Promise<void> {
+  const { error } = await db().from('companies').delete().eq('id', id);
+  handleError(error, 'Could not delete the company');
+}
+
+export async function listCompanyEmployees(companyId: string): Promise<Employee[]> {
+  const { data, error } = await db()
+    .from('company_employees')
+    .select('*')
+    .eq('company_id', companyId)
+    .order('created_at', { ascending: true });
+  handleError(error, 'Could not load the company contacts');
+  return (data ?? []).map(toEmployee);
+}
+
+export async function createCompanyEmployee(
+  companyId: string,
+  input: Partial<Employee> & { name: string }
+): Promise<Employee> {
+  const { data, error } = await db()
+    .from('company_employees')
+    .insert({ ...input, company_id: companyId } as never)
+    .select('*')
+    .single();
+  handleError(error, 'Could not add the contact');
+  return toEmployee(required(data, 'Could not save the contact'));
+}
+
+export async function updateCompanyEmployee(
+  id: string,
+  patch: Partial<Employee>
+): Promise<Employee> {
+  const { data, error } = await db()
+    .from('company_employees')
+    .update(patch as never)
+    .eq('id', id)
+    .select('*')
+    .single();
+  handleError(error, 'Could not update the contact');
+  return toEmployee(required(data, 'Could not save the contact'));
+}
+
+export async function deleteCompanyEmployee(id: string): Promise<void> {
+  const { error } = await db().from('company_employees').delete().eq('id', id);
+  handleError(error, 'Could not delete the contact');
+}

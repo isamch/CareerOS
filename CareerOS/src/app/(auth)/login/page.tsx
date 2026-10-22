@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -8,17 +9,23 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Rocket, Mail, Lock } from 'lucide-react';
 export default function LoginPage() {
   const { login } = useAuth();
+  const router = useRouter();
   const [email, setEmail] = useState('isamchajia@gmail.com');
-  const [password, setPassword] = useState('@#isamchajia2003');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate network request
-    setTimeout(() => {
-      login(email);
+    setError(null);
+    try {
+      await login(email, password);
+      router.push('/dashboard');
+    } catch (loginError) {
+      setError(loginError instanceof Error ? loginError.message : 'Could not sign in');
+    } finally {
       setIsLoading(false);
-    }, 800);
+    }
   };
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30 p-4">
@@ -80,6 +87,12 @@ export default function LoginPage() {
               </div>
             </div>
 
+            {error && (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
+
             <Button type="submit" className="w-full mt-2" loading={isLoading}>
               Sign In
             </Button>
@@ -106,7 +119,6 @@ export default function LoginPage() {
                 className="text-xs"
                 onClick={() => {
                   setEmail('isamchajia@gmail.com');
-                  setPassword('@#isamchajia2003');
                 }}>
 
                 Admin
@@ -117,7 +129,6 @@ export default function LoginPage() {
                 className="text-xs"
                 onClick={() => {
                   setEmail('sarah.j@example.com');
-                  setPassword('password123');
                 }}>
 
                 User

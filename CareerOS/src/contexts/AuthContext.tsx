@@ -1,103 +1,157 @@
-import React, { useEffect, useState, createContext, useContext } from 'react';
-import { User, Role } from '@/lib/types';
-import { currentUser as mockAdminUser } from '@/lib/mockData';
+'use client';
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { createClient } from '@/lib/supabase/client';
+import { getProfile, updateProfile } from '@/lib/data/profile';
+import { Role, type User } from '@/lib/types';
+
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
-  login: (email: string, password?: string) => void;
-  register: (name: string, email: string, password?: string) => void;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<void>;
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    careerField?: string
+  ) => Promise<void>;
+  logout: () => Promise<void>;
 }
+
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-export function AuthProvider({ children }: {children: React.ReactNode;}) {
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  useEffect(() => {
+
+  const loadProfile = useCallback(async (session: Session) => {
     try {
-      const storedUser = localStorage.getItem('careeros-user');
-      if (storedUser) {
-        try {
-          setUser(JSON.parse(storedUser));
-        } catch (e) {
-          console.error('Failed to parse stored user', e);
-        }
+      const profile = await getProfile(session.user.id);
+      if (profile) {
+        setUser(profile);
+        return;
       }
-    } catch (e) {
-      // storage can be unavailable (private mode, blocked cookies) -> never stay stuck on Loading...
-      console.error('Failed to read stored user', e);
+      const created = await updateProfile({
+        name:
+          session.user.user_metadata?.name ?? session.user.email?.split('@')[0] ?? 'User',
+      });
+      setUser(created);
+    } catch (error) {
+      console.error('Failed to load the profile', error);
     } finally {
       setIsLoading(false);
     }
   }, []);
-  const login = (email: string) => {
-    // Mock login logic: if email matches admin, log in as admin. Otherwise, mock a regular user.
-    let loggedInUser: User;
-    if (email === mockAdminUser.email) {
-      loggedInUser = mockAdminUser;
-    } else {
-      loggedInUser = {
-        id: `usr_${Math.random().toString(36).substr(2, 9)}`,
-        name: email.split('@')[0],
-        email,
-        role: Role.USER,
-        timezone: 'UTC',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-    }
-    setUser(loggedInUser);
-    try {
-      localStorage.setItem('careeros-user', JSON.stringify(loggedInUser));
-    } catch (e) {
-      console.error('Failed to persist user', e);
-    }
-  };
-  const register = (name: string, email: string) => {
-    const newUser: User = {
-      id: `usr_${Math.random().toString(36).substr(2, 9)}`,
-      name,
-      email,
-      role: Role.USER,
-      timezone: 'UTC',
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+
+  useEffect(() => {
+    let cancelled = false;
+    const supabase = createClient();
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (cancelled) return;
+      const session = data.session;
+      if (session) {
+        void loadProfile(session);
+      } else {
+        setIsLoading(false);
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (cancelled) return;
+      // Supabase forbids running other supabase calls straight inside this callback.
+      window.setTimeout(() => {
+        if (cancelled) return;
+        if (session) {
+          void loadProfile(session);
+        } else {
+          setUser(null);
+          setIsLoading(false);
+        }
+      }, 0);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
     };
-    setUser(newUser);
-    try {
-      localStorage.setItem('careeros-user', JSON.stringify(newUser));
-    } catch (e) {
-      console.error('Failed to persist user', e);
+  }, [loadProfile]);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) {
+      throw new Error(error.message);
     }
-  };
-  const logout = () => {
+  }, []);
+
+  const register = useCallback(
+    async (name: string, email: string, password: string, careerField?: string) => {
+      const supabase = createClient();
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { data: { name } },
+      });
+      if (error) {
+        throw new Error(error.message);
+      }
+      if (!data.session) {
+        throw new Error('Check your inbox to confirm your email, then sign in.');
+      }
+      if (careerField) {
+        try {
+          await updateProfile({ career_field: careerField });
+        } catch (profileError) {
+          console.error('Failed to save the career field', profileError);
+        }
+      }
+    },
+    []
+  );
+
+  const logout = useCallback(async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
     setUser(null);
-    localStorage.removeItem('careeros-user');
-  };
+  }, []);
+
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated: !!user,
+      isAdmin: user?.role === Role.ADMIN,
+      isLoading,
+      login,
+      register,
+      logout,
+    }),
+    [user, isLoading, login, register, logout]
+  );
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         Loading...
-      </div>);
-
+      </div>
+    );
   }
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        isAdmin: user?.role === Role.ADMIN,
-        isLoading,
-        login,
-        register,
-        logout
-      }}>
-      
-      {children}
-    </AuthContext.Provider>);
 
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
 export function useAuth() {
   const context = useContext(AuthContext);
   if (context === undefined) {

@@ -23,7 +23,7 @@ import {
   Building2,
   Activity
 } from 'lucide-react';
-import { mockCVs, mockApplications } from '@/lib/mockData';
+import { deleteCV, getCV, getCVDownloadUrl, listApplications } from '@/lib/data';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { CV, Application } from '@/lib/types';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
@@ -41,30 +41,33 @@ export default function CvDetailPage() {
   const [notes, setNotes] = useState('');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-  const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = '#';
-    link.setAttribute('download', cv?.name || 'cv.pdf');
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const openSignedUrl = async () => {
+    if (!cv) return;
+    try {
+      const url = await getCVDownloadUrl(cv.file_path);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not open the CV');
+    }
   };
 
-  const handleOpenOriginal = () => {
-    window.open(cv?.file_path || '#', '_blank');
-  };
+  const handleDownload = openSignedUrl;
+  const handleOpenOriginal = openSignedUrl;
 
   useEffect(() => {
-    const foundCv = mockCVs.find((c) => c.id === id);
-    if (foundCv) {
-      setCv(foundCv);
-      // Simulate notes and default status
-      setNotes("This version highlights my React and Next.js expertise with a focus on enterprise dashboard architecture.");
-      setIsDefault(id === mockCVs[0]?.id);
-      
-      const apps = mockApplications.filter(app => app.cv_id === id);
-      setLinkedApps(apps);
-    }
+    let cancelled = false;
+    Promise.all([getCV(id), listApplications()])
+      .then(([foundCv, applications]) => {
+        if (cancelled || !foundCv) return;
+        setCv(foundCv);
+        setLinkedApps(applications.filter((app) => app.cv_id === id));
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the CV', error);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (!cv) {
@@ -285,9 +288,13 @@ export default function CvDetailPage() {
       <DeleteConfirmModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
-        onConfirm={() => {
-          mockCVs.splice(mockCVs.findIndex((c) => c.id === id), 1);
-          router.push('/cvs');
+        onConfirm={async () => {
+          try {
+            await deleteCV(id);
+            router.push('/cvs');
+          } catch (error) {
+            alert(error instanceof Error ? error.message : 'Could not delete the CV');
+          }
         }}
         title="Delete CV"
         description={`Are you sure you want to permanently delete "${cv.name}"? This action cannot be undone.`}

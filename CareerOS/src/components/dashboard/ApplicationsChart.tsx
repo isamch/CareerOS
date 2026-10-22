@@ -9,12 +9,14 @@ import {
   Tooltip,
   ResponsiveContainer } from
 'recharts';
-import { mockApplications } from '@/lib/mockData';
+import { listApplications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { useTheme } from '@/contexts/ThemeContext';
 export function ApplicationsChart() {
   const { isDark } = useTheme();
-  // Generate mock chart data based on applications
+  const { data: applications, loading } = useAsyncData(() => listApplications(), []);
   const chartData = useMemo(() => {
+    const applicationsList = applications ?? [];
     const data = [];
     const now = new Date();
     // Generate last 30 days
@@ -22,21 +24,19 @@ export function ApplicationsChart() {
       const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
       const dateStr = date.toISOString().split('T')[0];
       // Count applications for this day
-      const count = mockApplications.filter((app) =>
+      const count = applicationsList.filter((app) =>
       app.applied_at.startsWith(dateStr)
       ).length;
-      // Add some random noise for visual appeal since mock data is sparse
-      const noise = Math.floor(Math.random() * 3);
       data.push({
         date: date.toLocaleDateString('en-US', {
           month: 'short',
           day: 'numeric'
         }),
-        applications: count + noise
+        applications: count
       });
     }
     return data;
-  }, []);
+  }, [applications]);
   const primaryColor = isDark ? '#818cf8' : '#6c63ff';
   const gridColor = isDark ? '#1e293b' : '#f1f5f9';
   const textColor = isDark ? '#94a3b8' : '#64748b';
@@ -47,7 +47,9 @@ export function ApplicationsChart() {
           <h3 className="text-lg font-semibold text-foreground">
             Application Activity
           </h3>
-          <p className="text-sm text-muted-foreground">Last 30 days</p>
+          <p className="text-sm text-muted-foreground">
+            {loading ? 'Loading…' : 'Last 30 days'}
+          </p>
         </div>
         <select
           className="text-sm rounded-md px-3 py-1.5 text-foreground focus:ring-1 focus:ring-primary outline-none"

@@ -124,6 +124,8 @@ export interface CV {
   user_id: string;
   name: string;
   file_path: string;
+  file_size?: number | null;
+  mime_type?: string | null;
   created_at: string;
 }
 
@@ -235,5 +237,20 @@ export interface Notification {
   title: string;
   message: string;
   is_read: boolean;
+  created_at: string;
+}
+export interface AgentConversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentMessage {
+  id: string;
+  conversation_id: string;
+  role: 'user' | 'assistant' | 'system' | 'tool';
+  content: string;
+  parts: unknown[];
   created_at: string;
 }

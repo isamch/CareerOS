@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Badge } from '@/components/ui/Badge';
 import { useAuth } from '@/contexts/AuthContext';
+import { updateProfile } from '@/lib/data';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getInitials } from '@/lib/utils';
 // Custom Toggle Switch Component
@@ -74,13 +75,28 @@ export default function ProfilePage() {
     document.addEventListener('mousedown', handleMouseDown);
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, []);
-  const handleSave = () => {
+  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const formData = new FormData(form);
     setIsSaving(true);
-    setTimeout(() => {
-      setIsSaving(false);
+    try {
+      await updateProfile({
+        name: (formData.get('name') as string) || user?.name || '',
+        career_field: (formData.get('career_field') as string) || null,
+        bio: (formData.get('bio') as string) || null,
+        timezone: timezoneValue
+      });
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
-    }, 800);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the settings');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  const handlePreferencesNotice = () => {
+    alert('Notification and security preferences are not stored yet.');
   };
   if (!user) return null;
   const tabs = [
@@ -179,20 +195,21 @@ export default function ProfilePage() {
                 </AnimatePresence>
 
                 {activeTab === 'general' &&
-                  <div className="p-6 space-y-6">
+                  <form onSubmit={handleSave} className="p-6 space-y-6">
                     <div className="pb-4 border-b border-border">
                       <h3 className="text-base font-bold text-foreground">Personal Information</h3>
                       <p className="text-xs text-muted-foreground mt-1">Update your basic profile details.</p>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                      <Input label="Full Name" defaultValue={user.name} />
+                      <Input label="Full Name" name="name" defaultValue={user.name} />
                       <Input label="Email Address" defaultValue={user.email} disabled />
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <Input
                         label="Career Field"
+                        name="career_field"
                         defaultValue={user.career_field}
                         placeholder="e.g. Frontend Developer"
                       />
@@ -239,17 +256,18 @@ export default function ProfilePage() {
 
                     <Textarea
                       label="Bio"
+                      name="bio"
                       defaultValue={user.bio}
                       rows={4}
                       placeholder="Write a short bio..."
                     />
 
                     <div className="pt-4 border-t border-border">
-                      <Button onClick={handleSave} loading={isSaving}>
+                      <Button type="submit" loading={isSaving}>
                         Save Changes
                       </Button>
                     </div>
-                  </div>
+                  </form>
                 }
 
                 {activeTab === 'notifications' &&
@@ -267,7 +285,7 @@ export default function ProfilePage() {
                     </div>
 
                     <div className="pt-4 border-t border-border">
-                      <Button onClick={handleSave} loading={isSaving}>
+                      <Button onClick={handlePreferencesNotice} loading={isSaving}>
                         Save Preferences
                       </Button>
                     </div>
@@ -285,7 +303,7 @@ export default function ProfilePage() {
                       <Input label="Current Password" type="password" />
                       <Input label="New Password" type="password" />
                       <Input label="Confirm New Password" type="password" />
-                      <Button onClick={handleSave} loading={isSaving}>
+                      <Button onClick={handlePreferencesNotice} loading={isSaving}>
                         Update Password
                       </Button>
                     </div>

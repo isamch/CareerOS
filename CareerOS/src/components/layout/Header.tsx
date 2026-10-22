@@ -18,7 +18,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getInitials } from '@/lib/utils';
-import { mockNotifications } from '@/lib/mockData';
+import { listNotifications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 interface HeaderProps {
   title: string;
   subtitle?: string;
@@ -33,7 +34,8 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
-  const unreadCount = mockNotifications.filter((n) => !n.is_read).length;
+  const { data: notifications } = useAsyncData(() => listNotifications(), []);
+  const unreadCount = (notifications ?? []).filter((n) => !n.is_read).length;
   // Close dropdowns on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {

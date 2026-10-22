@@ -25,9 +25,17 @@ import { Modal } from '@/components/ui/Modal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { Input } from '@/components/ui/Input';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
-import { mockGoals } from '@/lib/mockData';
-import { Goal, GoalStatus, GoalNote } from '@/lib/types';
-import { formatDate, generateId } from '@/lib/utils';
+import {
+  createGoal,
+  createGoalNote,
+  deleteGoal,
+  deleteGoalNote,
+  listGoals,
+  updateGoal
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { Goal, GoalStatus } from '@/lib/types';
+import { formatDate } from '@/lib/utils';
 import { useTheme } from '@/contexts/ThemeContext';
 
 const CircularProgress = ({ progress, colorClass }: { progress: number; colorClass: string }) => {
@@ -51,7 +59,8 @@ export default function GoalsPage() {
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
 
-  const [goals, setGoals] = useState<Goal[]>(mockGoals);
+  const { data: goalsData, setData: setGoals } = useAsyncData(() => listGoals(), []);
+  const goals = goalsData ?? [];
   const [activeFilter, setActiveFilter] = useState<'ALL' | GoalStatus>('ALL');
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -97,33 +106,30 @@ export default function GoalsPage() {
     goals.reduce((acc, g) => acc + g.current_value / g.target_value, 0) / Math.max(goals.length, 1) * 100
   );
 
-  const handleSaveGoal = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveGoal = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const newGoalData = {
       title: formData.get('title') as string,
       target_value: Number(formData.get('target_value')),
       current_value: Number(formData.get('current_value') || 0),
-      linked_to: modalLinkedTo || undefined,
-      deadline: deadlineDate || undefined,
+      linked_to: modalLinkedTo || null,
+      deadline: deadlineDate ? new Date(`${deadlineDate}T12:00:00`).toISOString() : null,
       status: modalStatus
     };
-    if (editingGoal) {
-      setGoals(goals.map((g) =>
-        g.id === editingGoal.id ? { ...g, ...newGoalData, updated_at: new Date().toISOString() } : g
-      ));
-    } else {
-      setGoals([{
-        id: generateId(),
-        user_id: 'usr_admin123',
-        ...newGoalData,
-        notes: [],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      } as Goal, ...goals]);
+    try {
+      if (editingGoal) {
+        const updated = await updateGoal(editingGoal.id, newGoalData);
+        setGoals((prev) => (prev ?? []).map((g) => (g.id === editingGoal.id ? { ...updated, notes: g.notes } : g)));
+      } else {
+        const created = await createGoal(newGoalData);
+        setGoals((prev) => [{ ...created, notes: [] }, ...(prev ?? [])]);
+      }
+      setIsModalOpen(false);
+      resetModalState();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the goal');
     }
-    setIsModalOpen(false);
-    resetModalState();
   };
 
   const resetModalState = () => {
@@ -144,40 +150,59 @@ export default function GoalsPage() {
     setIsModalOpen(true);
   };
 
-  const updateProgress = (id: string, increment: number) => {
-    setGoals(goals.map((g) => {
-      if (g.id === id) {
-        const newValue = Math.max(0, Math.min(g.target_value, g.current_value + increment));
-        const newStatus = newValue >= g.target_value ? GoalStatus.COMPLETED : g.status;
-        return { ...g, current_value: newValue, status: newStatus, updated_at: new Date().toISOString() };
-      }
-      return g;
-    }));
+  const updateProgress = async (id: string, increment: number) => {
+    const goal = goals.find((g) => g.id === id);
+    if (!goal) return;
+    const newValue = Math.max(0, Math.min(goal.target_value, goal.current_value + increment));
+    const newStatus = newValue >= goal.target_value ? GoalStatus.COMPLETED : goal.status;
+    setGoals((prev) =>
+      (prev ?? []).map((g) =>
+        g.id === id ? { ...g, current_value: newValue, status: newStatus } : g
+      )
+    );
+    try {
+      await updateGoal(id, { current_value: newValue, status: newStatus });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update the progress');
+    }
   };
 
-  const addNote = (goalId: string) => {
+  const addNote = async (goalId: string) => {
     if (!newNoteText.trim()) return;
-    const note: GoalNote = {
-      id: generateId(),
-      text: newNoteText,
-      created_at: new Date().toISOString()
-    };
-    setGoals(goals.map((g) =>
-      g.id === goalId ? { ...g, notes: [...(g.notes || []), note], updated_at: new Date().toISOString() } : g
-    ));
-    setNewNoteText('');
+    try {
+      const note = await createGoalNote(goalId, newNoteText.trim());
+      setGoals((prev) =>
+        (prev ?? []).map((g) =>
+          g.id === goalId ? { ...g, notes: [...(g.notes || []), note] } : g
+        )
+      );
+      setNewNoteText('');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not add the note');
+    }
   };
 
-  const deleteNote = (goalId: string, noteId: string) => {
-    setGoals(goals.map((g) =>
-      g.id === goalId ? { ...g, notes: (g.notes || []).filter((n) => n.id !== noteId), updated_at: new Date().toISOString() } : g
-    ));
+  const deleteNote = async (goalId: string, noteId: string) => {
+    try {
+      await deleteGoalNote(noteId);
+      setGoals((prev) =>
+        (prev ?? []).map((g) =>
+          g.id === goalId ? { ...g, notes: (g.notes || []).filter((n) => n.id !== noteId) } : g
+        )
+      );
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the note');
+    }
   };
 
-  const handleDeleteGoal = () => {
-    if (deleteModal.id) {
-      setGoals(goals.filter((g) => g.id !== deleteModal.id));
+  const handleDeleteGoal = async () => {
+    if (!deleteModal.id) return;
+    try {
+      await deleteGoal(deleteModal.id);
+      setGoals((prev) => (prev ?? []).filter((g) => g.id !== deleteModal.id));
       setDeleteModal({ isOpen: false, id: null });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the goal');
     }
   };
 

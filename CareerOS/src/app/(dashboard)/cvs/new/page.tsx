@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
+import { uploadCVFile } from '@/lib/data';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
@@ -37,6 +38,7 @@ export default function NewCvPage() {
   const [targetRoles, setTargetRoles] = useState('');
   const [notes, setNotes] = useState('');
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   const { isDark } = useTheme();
@@ -56,13 +58,21 @@ export default function NewCvPage() {
     return () => document.removeEventListener('mousedown', handleMouseDownOutside);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || (!uploadedFile && !name.includes('.pdf'))) return;
-
-    // Simulate saving
-    console.log('Saving CV:', { name, category, experienceLevel, targetRoles, notes });
-    router.push('/cvs');
+    if (!name || !uploadedFile) {
+      alert('Please choose a PDF file and give it a name.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await uploadCVFile(uploadedFile, name);
+      router.push('/cvs');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not upload the CV');
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -111,7 +121,9 @@ export default function NewCvPage() {
           
           <div className="flex items-center gap-3">
             <Button variant="ghost" type="button" onClick={() => router.push('/cvs')}>Cancel</Button>
-            <Button type="submit" form="new-cv-form" icon={<Save className="w-4 h-4" />} disabled={!name}>Save CV</Button>
+            <Button type="submit" form="new-cv-form" icon={<Save className="w-4 h-4" />} disabled={!name || isSaving}>
+              {isSaving ? 'Uploading...' : 'Save CV'}
+            </Button>
           </div>
         </div>
 
@@ -357,7 +369,9 @@ export default function NewCvPage() {
 
                     <div className="lg:col-span-2 flex justify-end gap-3 p-2">
                        <Button type="button" variant="ghost" onClick={() => setActiveTab('upload')}>← Back to Upload</Button>
-                       <Button type="submit" icon={<Save className="w-4 h-4" />} disabled={!name}>Save Portfolio Version</Button>
+                       <Button type="submit" icon={<Save className="w-4 h-4" />} disabled={!name || isSaving}>
+                         {isSaving ? 'Uploading...' : 'Save Portfolio Version'}
+                       </Button>
                     </div>
                   </div>
                 )}

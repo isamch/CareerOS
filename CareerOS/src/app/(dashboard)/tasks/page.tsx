@@ -16,9 +16,24 @@ import {
   TaskType,
   TaskPriority,
   Project,
-  Comment,
   CustomField } from '@/lib/types';
-import { mockTasks, mockProjects, currentUser } from '@/lib/mockData';
+import {
+  createComment,
+  createProject,
+  createTask,
+  deleteComment,
+  deleteProject,
+  deleteTask,
+  listComments,
+  listCustomFields,
+  listProjects,
+  listTasks,
+  saveCustomFields,
+  updateProject,
+  updateTask
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { useAuth } from '@/contexts/AuthContext';
 import {
   generateId,
   formatRelativeDate,
@@ -49,8 +64,14 @@ import {
 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 export default function TasksPage() {
-  const [projects, setProjects] = useState<Project[]>(mockProjects);
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const { user } = useAuth();
+  const { data: projectsData, setData: setProjects } = useAsyncData(
+    () => listProjects(),
+    []
+  );
+  const { data: tasksData, setData: setTasks } = useAsyncData(() => listTasks(), []);
+  const projects = projectsData ?? [];
+  const tasks = tasksData ?? [];
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
     projects[0]?.id || null
   );
@@ -190,45 +211,40 @@ export default function TasksPage() {
     }
   ];
   // --- Project Handlers ---
-  const handleSaveProject = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const name = formData.get('name') as string;
     const description = formData.get('description') as string;
     const color = formData.get('color') as string;
-    if (editingProject) {
-      setProjects((prev) =>
-      prev.map((p) =>
-      p.id === editingProject.id ?
-      {
-        ...p,
-        name,
-        description,
-        color,
-        updated_at: new Date().toISOString()
-      } :
-      p
-      )
-      );
-    } else {
-      const newProject: Project = {
-        id: generateId(),
-        user_id: currentUser.id,
-        name,
-        description,
-        color,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      setProjects([...projects, newProject]);
-      setActiveProjectId(newProject.id);
+    try {
+      if (editingProject) {
+        const updated = await updateProject(editingProject.id, {
+          name,
+          description: description || null,
+          color
+        });
+        setProjects((prev) => (prev ?? []).map((p) => (p.id === editingProject.id ? updated : p)));
+      } else {
+        const newProject = await createProject({
+          name,
+          description: description || null,
+          color
+        });
+        setProjects((prev) => [...(prev ?? []), newProject]);
+        setActiveProjectId(newProject.id);
+      }
+      setIsProjectModalOpen(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the project');
     }
-    setIsProjectModalOpen(false);
   };
-  const handleDeleteProject = () => {
-    if (deleteModal.id) {
-      setProjects((prev) => prev.filter((p) => p.id !== deleteModal.id));
-      setTasks((prev) => prev.filter((t) => t.project_id !== deleteModal.id));
+  const handleDeleteProject = async () => {
+    if (!deleteModal.id) return;
+    try {
+      await deleteProject(deleteModal.id);
+      setProjects((prev) => (prev ?? []).filter((p) => p.id !== deleteModal.id));
+      setTasks((prev) => (prev ?? []).filter((t) => t.project_id !== deleteModal.id));
       if (activeProjectId === deleteModal.id) {
         setActiveProjectId(
           projects.length > 1 ?
@@ -241,6 +257,8 @@ export default function TasksPage() {
         type: 'project',
         id: null
       });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the project');
     }
   };
   // --- Task Handlers ---
@@ -249,50 +267,67 @@ export default function TasksPage() {
     setDefaultStatus(status);
     setIsTaskModalOpen(true);
   };
-  const handleSaveTask = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSaveTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const newTask: Task = {
-      id: generateId(),
-      user_id: currentUser.id,
-      project_id: activeProjectId!,
-      title: formData.get('title') as string,
-      description: formData.get('description') as string,
-      type: modalTypeValue,
-      status: modalStatusValue,
-      priority: modalPriorityValue,
-      progress: 0,
-      due_date: formData.get('due_date') as string || undefined,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      comments: [],
-      custom_fields: []
-    };
-    setTasks([newTask, ...tasks]);
-    setIsTaskModalOpen(false);
-    setModalTypeValue(TaskType.OTHER);
-    setModalPriorityValue(TaskPriority.MEDIUM);
-    setModalStatusValue(defaultStatus);
-    setModalDueDate('');
+    try {
+      const newTask = await createTask({
+        project_id: activeProjectId,
+        title: formData.get('title') as string,
+        description: (formData.get('description') as string) || null,
+        type: modalTypeValue,
+        status: modalStatusValue,
+        priority: modalPriorityValue,
+        progress: 0,
+        due_date: (formData.get('due_date') as string) || null
+      });
+      setTasks((prev) => [newTask, ...(prev ?? [])]);
+      setIsTaskModalOpen(false);
+      setModalTypeValue(TaskType.OTHER);
+      setModalPriorityValue(TaskPriority.MEDIUM);
+      setModalStatusValue(defaultStatus);
+      setModalDueDate('');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not create the task');
+    }
   };
-  const handleTaskClick = (task: Task) => {
+  const handleTaskClick = async (task: Task) => {
     setSelectedTask(task);
     setIsPanelOpen(true);
+    try {
+      const [comments, fields] = await Promise.all([
+        listComments('task', task.id),
+        listCustomFields('task', task.id)
+      ]);
+      setSelectedTask((prev) =>
+        prev && prev.id === task.id ? { ...prev, comments, custom_fields: fields } : prev
+      );
+    } catch (error) {
+      console.error('Could not load the task details', error);
+    }
   };
-  const handleDeleteTask = () => {
-    if (deleteModal.id) {
-      setTasks((prev) => prev.filter((t) => t.id !== deleteModal.id));
+  const handleDeleteTask = async () => {
+    if (!deleteModal.id) return;
+    try {
+      await deleteTask(deleteModal.id);
+      setTasks((prev) => (prev ?? []).filter((t) => t.id !== deleteModal.id));
       setIsPanelOpen(false);
       setDeleteModal({
         isOpen: false,
         type: 'task',
         id: null
       });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the task');
     }
   };
-  const updateTaskInState = (taskId: string, updates: Partial<Task>) => {
+  const updateTaskInState = (
+    taskId: string,
+    updates: Partial<Task>,
+    persist = true
+  ) => {
     setTasks((prev) =>
-    prev.map((t) =>
+    (prev ?? []).map((t) =>
     t.id === taskId ?
     {
       ...t,
@@ -312,16 +347,29 @@ export default function TasksPage() {
       null
       );
     }
+    if (!persist) return;
+    const patch: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(updates)) {
+      if (key === 'comments' || key === 'custom_fields' || key === 'created_at' || key === 'updated_at') continue;
+      patch[key] = value === undefined ? null : value;
+    }
+    if (Object.keys(patch).length === 0) return;
+    updateTask(taskId, patch as never).catch((error: unknown) => {
+      alert(error instanceof Error ? error.message : 'Could not save the task');
+    });
   };
   const handleStatusChange = (taskId: string, newStatus: TaskStatus, targetTaskId?: string, position?: 'top' | 'bottom') => {
     setTasks((prev) => {
-      const updatedTasks = [...prev];
+      const updatedTasks = [...(prev ?? [])];
       const draggedTaskIndex = updatedTasks.findIndex((t) => t.id === taskId);
       if (draggedTaskIndex === -1) return prev;
 
       const [draggedTask] = updatedTasks.splice(draggedTaskIndex, 1);
       draggedTask.status = newStatus;
       draggedTask.updated_at = new Date().toISOString();
+      updateTask(taskId, { status: newStatus }).catch((error: unknown) => {
+        alert(error instanceof Error ? error.message : 'Could not update the status');
+      });
 
       if (targetTaskId) {
         const targetTaskIndex = updatedTasks.findIndex((t) => t.id === targetTaskId);
@@ -337,22 +385,30 @@ export default function TasksPage() {
     setOpenStatusDropdownId(null);
   };
   // --- Detail Panel Handlers ---
-  const handleAddComment = () => {
+  const handleAddComment = async () => {
     if (!newComment.trim() || !selectedTask) return;
-    const comment: Comment = {
-      id: generateId(),
-      user_id: currentUser.id,
-      user_name: currentUser.name,
-      text: newComment,
-      created_at: new Date().toISOString()
-    };
-    const updatedComments = [...(selectedTask.comments || []), comment];
-    updateTaskInState(selectedTask.id, {
-      comments: updatedComments
-    });
-    setNewComment('');
+    try {
+      const comment = await createComment('task', selectedTask.id, newComment.trim(), user?.name ?? 'Me');
+      updateTaskInState(selectedTask.id, {
+        comments: [...(selectedTask.comments || []), comment]
+      }, false);
+      setNewComment('');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not add the comment');
+    }
   };
-  const handleAddCustomField = () => {
+  const handleDeleteComment = async (commentId: string) => {
+    if (!selectedTask) return;
+    try {
+      await deleteComment(commentId);
+      updateTaskInState(selectedTask.id, {
+        comments: (selectedTask.comments || []).filter((c) => c.id !== commentId)
+      }, false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+    }
+  };
+  const handleAddCustomField = async () => {
     if (!newFieldKey.trim() || !newFieldValue.trim() || !selectedTask) return;
     const field: CustomField = {
       id: generateId(),
@@ -360,21 +416,29 @@ export default function TasksPage() {
       value: newFieldValue
     };
     const updatedFields = [...(selectedTask.custom_fields || []), field];
-    updateTaskInState(selectedTask.id, {
-      custom_fields: updatedFields
-    });
-    setNewFieldKey('');
-    setNewFieldValue('');
-    setIsAddingField(false);
+    updateTaskInState(selectedTask.id, { custom_fields: updatedFields }, false);
+    try {
+      const saved = await saveCustomFields('task', selectedTask.id, updatedFields);
+      updateTaskInState(selectedTask.id, { custom_fields: saved }, false);
+      setNewFieldKey('');
+      setNewFieldValue('');
+      setIsAddingField(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the field');
+    }
   };
-  const handleDeleteCustomField = (fieldId: string) => {
+  const handleDeleteCustomField = async (fieldId: string) => {
     if (!selectedTask) return;
     const updatedFields = (selectedTask.custom_fields || []).filter(
       (f) => f.id !== fieldId
     );
-    updateTaskInState(selectedTask.id, {
-      custom_fields: updatedFields
-    });
+    updateTaskInState(selectedTask.id, { custom_fields: updatedFields }, false);
+    try {
+      const saved = await saveCustomFields('task', selectedTask.id, updatedFields);
+      updateTaskInState(selectedTask.id, { custom_fields: saved }, false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not remove the field');
+    }
   };
   // --- Configs ---
   const STATUS_CONFIG = {
@@ -1250,6 +1314,12 @@ export default function TasksPage() {
                               {comment.text}
                             </p>
                           </div>
+                          <button
+                            onClick={() => handleDeleteComment(comment.id)}
+                            className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                     )}
 
@@ -1262,7 +1332,7 @@ export default function TasksPage() {
                           <p className="text-sm text-muted-foreground">
                             Task created by{' '}
                             <span className="font-medium text-foreground">
-                              {currentUser.name}
+                              {user?.name ?? 'Me'}
                             </span>
                           </p>
                           <span className="text-xs text-muted-foreground">
@@ -1275,7 +1345,7 @@ export default function TasksPage() {
                     {/* Add Comment Input */}
                     <div className="flex gap-3 mt-6">
                       <div className="w-7 h-7 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0 mt-1">
-                        {getInitials(currentUser.name)}
+                        {getInitials(user?.name ?? 'Me')}
                       </div>
                       <div className="flex-1 relative">
                         <textarea

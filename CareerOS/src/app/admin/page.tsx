@@ -21,13 +21,20 @@ import { Button } from '@/components/ui/Button';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { useAuth } from '@/contexts/AuthContext';
-import { mockUsers, mockApplications, mockCompanies } from '@/lib/mockData';
+import {
+  deleteUser as removeUser,
+  listApplications,
+  listCompanies,
+  listUsers,
+  setUserRole
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { formatDate, getInitials } from '@/lib/utils';
-import { Role } from '@/lib/types';
+import { Role, type User } from '@/lib/types';
 
-function exportUsersCSV() {
+function exportUsersCSV(users: User[]) {
   const headers = ['Name', 'Email', 'Role', 'Career Field', 'Timezone', 'Joined'];
-  const rows = mockUsers.map(u => [
+  const rows = users.map(u => [
     u.name,
     u.email,
     u.role,
@@ -48,6 +55,12 @@ function exportUsersCSV() {
 export default function AdminDashboard() {
   const router = useRouter();
   const { isAdmin } = useAuth();
+  const { data: usersData, setData: setUsers } = useAsyncData(() => listUsers(), []);
+  const { data: applicationsData } = useAsyncData(() => listApplications(), []);
+  const { data: companiesData } = useAsyncData(() => listCompanies(), []);
+  const users = usersData ?? [];
+  const applications = applicationsData ?? [];
+  const companies = companiesData ?? [];
   const [actionUserId, setActionUserId] = useState<string | null>(null);
   const [roleMenuUserId, setRoleMenuUserId] = useState<string | null>(null);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
@@ -58,20 +71,35 @@ export default function AdminDashboard() {
     setActionUserId(userId);
   }, []);
 
-  const toggleRole = useCallback((userId: string) => {
-    const idx = mockUsers.findIndex(u => u.id === userId);
-    if (idx !== -1) {
-      mockUsers[idx] = { ...mockUsers[idx], role: mockUsers[idx].role === Role.ADMIN ? Role.USER : Role.ADMIN };
-    }
-    setRoleMenuUserId(null);
-    setActionUserId(null);
-  }, []);
+  const toggleRole = useCallback(
+    async (userId: string) => {
+      const user = users.find((u) => u.id === userId);
+      if (!user) return;
+      const nextRole = user.role === Role.ADMIN ? Role.USER : Role.ADMIN;
+      setRoleMenuUserId(null);
+      setActionUserId(null);
+      try {
+        await setUserRole(userId, nextRole);
+        setUsers((prev) => (prev ?? []).map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
+      } catch (error) {
+        alert(error instanceof Error ? error.message : 'Could not update the role');
+      }
+    },
+    [users, setUsers]
+  );
 
-  const deleteUser = useCallback(() => {
+  const deleteUser = useCallback(async () => {
     if (!deleteUserId) return;
+    const userId = deleteUserId;
     setDeleteUserId(null);
     setActionUserId(null);
-  }, [deleteUserId]);
+    try {
+      await removeUser(userId);
+      setUsers((prev) => (prev ?? []).filter((u) => u.id !== userId));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the user');
+    }
+  }, [deleteUserId, setUsers]);
 
   if (!isAdmin) {
     return null;
@@ -80,28 +108,28 @@ export default function AdminDashboard() {
   const stats = [
   {
     label: 'Total Users',
-    value: mockUsers.length,
+    value: users.length,
     icon: Users,
     color: 'text-primary',
     bg: 'bg-primary/10'
   },
   {
     label: 'Total Applications',
-    value: mockApplications.length,
+    value: applications.length,
     icon: Briefcase,
     color: 'text-success',
     bg: 'bg-success/10'
   },
   {
     label: 'Companies Tracked',
-    value: mockCompanies.length,
+    value: companies.length,
     icon: Building2,
     color: 'text-warning',
     bg: 'bg-warning/10'
   },
   {
-    label: 'System Health',
-    value: '99.9%',
+    label: 'Admins',
+    value: users.filter((u) => u.role === Role.ADMIN).length,
     icon: Activity,
     color: 'text-accent',
     bg: 'bg-accent/10'
@@ -142,7 +170,7 @@ export default function AdminDashboard() {
               Manage platform users and their roles
             </p>
           </div>
-          <Button variant="outline" size="sm" onClick={exportUsersCSV}>
+          <Button variant="outline" size="sm" onClick={() => exportUsersCSV(users)}>
             <Download className="w-4 h-4" />
             Export CSV
           </Button>
@@ -160,7 +188,7 @@ export default function AdminDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {mockUsers.map((user) =>
+              {users.map((user) =>
               <tr
                 key={user.id}
                 className="hover:bg-muted/50 transition-colors">
@@ -253,7 +281,7 @@ export default function AdminDashboard() {
         align="right"
       >
         <div className="py-1">
-          {roleMenuUserId && (mockUsers.find(u => u.id === roleMenuUserId)?.role === Role.ADMIN ? (
+          {roleMenuUserId && (users.find(u => u.id === roleMenuUserId)?.role === Role.ADMIN ? (
             <button
               onClick={() => roleMenuUserId && toggleRole(roleMenuUserId)}
               className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 transition-colors"
@@ -278,7 +306,7 @@ export default function AdminDashboard() {
         onClose={() => setDeleteUserId(null)}
         onConfirm={deleteUser}
         title="Delete User"
-        description={`Are you sure you want to delete ${mockUsers.find(u => u.id === deleteUserId)?.name || 'this user'}? This action cannot be undone.`}
+        description={`Are you sure you want to delete ${users.find(u => u.id === deleteUserId)?.name || 'this user'}? This action cannot be undone.`}
       />
     </DashboardLayout>);
 

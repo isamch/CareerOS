@@ -21,9 +21,31 @@ import {
   EventType,
   ApplicationContact,
   ContactMethod,
-  Company
+  Company,
+  CV,
+  CustomField
 } from '@/lib/types';
-import { mockApplications, mockEvents, mockCompanies, currentUser } from '@/lib/mockData';
+import {
+  createApplicationContact,
+  createComment,
+  createCompany,
+  createEvent,
+  deleteApplication,
+  deleteApplicationContact,
+  deleteComment,
+  deleteEvent,
+  getApplication,
+  listApplicationContacts,
+  listComments,
+  listCompanies,
+  listCustomFields,
+  listCVs,
+  listEvents,
+  saveCustomFields,
+  updateApplication,
+  updateApplicationContact,
+} from '@/lib/data';
+import { useAuth } from '@/contexts/AuthContext';
 import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
 import {
   ArrowLeft, Building2, ExternalLink, Calendar, DollarSign,
@@ -45,6 +67,7 @@ const PIPELINE_STEPS = [
 // --- Inline Edit Component ---
 interface InlineEditProps {
   value: string;
+  displayValue?: string;
   onSave: (val: string) => void;
   type?: 'text' | 'textarea' | 'select' | 'number' | 'date';
   options?: {label: string, value: string}[];
@@ -52,7 +75,7 @@ interface InlineEditProps {
   prefixIcon?: React.ReactNode;
   isDark?: boolean;
 }
-function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefixIcon, isDark = false }: InlineEditProps) {
+function InlineEdit({ value, displayValue, onSave, type = 'text', options, placeholder, prefixIcon, isDark = false }: InlineEditProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [tempValue, setTempValue] = useState(value);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -123,7 +146,12 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
             >
               <button
                 type="button"
-                onClick={() => { setTempValue(''); setIsDropdownOpen(false); setIsEditing(false); }}
+                onClick={() => {
+                  setTempValue('');
+                  setIsDropdownOpen(false);
+                  setIsEditing(false);
+                  if (value !== '') onSave('');
+                }}
                 className="w-full text-left px-3 py-1.5 text-sm hover:bg-primary/10 transition-colors text-muted-foreground"
                 style={{ color: isDark ? '#94a3b8' : '#64748b' }}
               >
@@ -292,8 +320,8 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
       title="Click to edit"
     >
       {prefixIcon}
-      {value ? (
-        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{value}</span>
+      {(displayValue ?? value) ? (
+        <span className={`text-sm font-medium ${type === 'textarea' ? 'whitespace-pre-wrap' : 'truncate'}`}>{displayValue ?? value}</span>
       ) : (
         <span className="text-sm font-medium italic text-muted-foreground opacity-60">{placeholder || 'Click to add...'}</span>
       )}
@@ -310,8 +338,17 @@ export default function ApplicationDetailPage() {
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
   const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
   
+  const { user } = useAuth();
   const [app, setApp] = useState<Application | null>(null);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [cvs, setCvs] = useState<CV[]>([]);
+
+  // Custom fields editing state
+  const [isAddingField, setIsAddingField] = useState(false);
+  const [newFieldKey, setNewFieldKey] = useState('');
+  const [newFieldValue, setNewFieldValue] = useState('');
+  const [isSavingFields, setIsSavingFields] = useState(false);
   
   const [comments, setComments] = useState<Comment[]>([]);
   const [appEvents, setAppEvents] = useState<AppEvent[]>([]);
@@ -351,14 +388,38 @@ export default function ApplicationDetailPage() {
   const [stageCalendarDate, setStageCalendarDate] = useState(new Date());
 
   useEffect(() => {
-    const foundApp = mockApplications.find((a) => a.id === id);
-    if (foundApp) {
-      setApp(foundApp);
-      setComments(foundApp.comments || []);
-    }
-    
-    const events = mockEvents.filter(e => e.application_id === id).sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-    setAppEvents(events);
+    let cancelled = false;
+
+    Promise.all([
+      getApplication(id),
+      listComments('application', id),
+      listEvents(),
+      listCompanies(),
+      listApplicationContacts(id),
+      listCustomFields('application', id),
+      listCVs()
+    ])
+      .then(([application, loadedComments, events, loadedCompanies, contacts, fields, loadedCvs]) => {
+        if (cancelled) return;
+        if (application) {
+          setApp({ ...application, contacts, custom_fields: fields });
+        }
+        setCvs(loadedCvs);
+        setComments(loadedComments);
+        setAppEvents(
+          events
+            .filter((event) => event.application_id === id)
+            .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+        );
+        setCompanies(loadedCompanies);
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the application', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   // Click outside handlers for custom dropdowns
@@ -394,45 +455,104 @@ export default function ApplicationDetailPage() {
     );
   }
 
-  const handleUpdateApp = (updates: Partial<Application>) => {
+  const handleUpdateApp = async (updates: Partial<Application>) => {
+    if (!app) return;
+    const previous = app;
     setApp({ ...app, ...updates, updated_at: new Date().toISOString() });
+    try {
+      const patch: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(updates)) {
+        if (key === 'company' || key === 'contacts' || key === 'custom_fields' || key === 'comments') {
+          continue;
+        }
+        patch[key] = value === undefined ? null : value;
+      }
+      if (Object.keys(patch).length === 0) return;
+      const updated = await updateApplication(app.id, patch as never);
+      setApp({ ...updated, contacts: app.contacts, custom_fields: app.custom_fields });
+    } catch (error) {
+      setApp(previous);
+      alert(error instanceof Error ? error.message : 'Could not save the changes');
+    }
   };
 
-  const handleStatusChange = (status: ApplicationStatus) => {
-    handleUpdateApp({ status });
+  const handleStatusChange = async (status: ApplicationStatus) => {
     setOpenStatusDropdown(false);
+    await handleUpdateApp({ status });
   };
 
-  const handleDelete = () => router.push('/applications');
+  // Custom Fields Handlers
+  const persistCustomFields = async (fields: CustomField[]) => {
+    if (!app) return;
+    setIsSavingFields(true);
+    try {
+      const saved = await saveCustomFields('application', app.id, fields);
+      setApp((prev) => (prev ? { ...prev, custom_fields: saved } : prev));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the custom fields');
+    } finally {
+      setIsSavingFields(false);
+    }
+  };
+  const handleAddCustomField = async () => {
+    if (!app) return;
+    const key = newFieldKey.trim();
+    if (!key) return;
+    await persistCustomFields([
+      ...(app.custom_fields ?? []),
+      { id: generateId(), key, value: newFieldValue.trim() }
+    ]);
+    setNewFieldKey('');
+    setNewFieldValue('');
+    setIsAddingField(false);
+  };
+  const handleUpdateCustomField = async (fieldId: string, key: string, value: string) => {
+    if (!app) return;
+    await persistCustomFields(
+      (app.custom_fields ?? []).map((field) => (field.id === fieldId ? { ...field, key, value } : field))
+    );
+  };
+  const handleDeleteCustomField = async (fieldId: string) => {
+    if (!app) return;
+    await persistCustomFields((app.custom_fields ?? []).filter((field) => field.id !== fieldId));
+  };
+
+  const handleDelete = async () => {
+    if (!app) return;
+    try {
+      await deleteApplication(app.id);
+      router.push('/applications');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the application');
+    }
+  };
 
   // Company Handlers
-  const handleLinkCompany = () => {
+  const handleLinkCompany = async () => {
     if (!selectedCompanyId) return;
-    const company = mockCompanies.find(c => c.id === selectedCompanyId);
+    const company = companies.find(c => c.id === selectedCompanyId);
     if (company) {
-      handleUpdateApp({ company_id: company.id, company });
+      await handleUpdateApp({ company_id: company.id, company });
     }
     setIsLinkingCompany(false);
   };
 
-  const handleFastAddCompany = () => {
+  const handleFastAddCompany = async () => {
     if (!newCompanyData.name) return;
-    const newCompany: Company = {
-      id: generateId(),
-      name: newCompanyData.name,
-      location: newCompanyData.location,
-      website: newCompanyData.website,
-      industry: 'Unknown',
-      user_id: currentUser.id,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    };
-    // In a real app we would save this to backend / global state here.
-    // For now we simulate by assigning directly to the application.
-    handleUpdateApp({ company_id: newCompany.id, company: newCompany });
-    setIsFastAddingCompany(false);
-    setIsLinkingCompany(false);
-    setNewCompanyData({ name: '', location: '', website: '' });
+    try {
+      const newCompany = await createCompany({
+        name: newCompanyData.name,
+        location: newCompanyData.location || null,
+        website: newCompanyData.website || null
+      });
+      setCompanies((prev) => [...prev, newCompany]);
+      await handleUpdateApp({ company_id: newCompany.id, company: newCompany });
+      setIsFastAddingCompany(false);
+      setIsLinkingCompany(false);
+      setNewCompanyData({ name: '', location: '', website: '' });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not create the company');
+    }
   };
 
   // Contacts Handlers
@@ -452,29 +572,43 @@ export default function ApplicationDetailPage() {
     setNewContactMethods([{ id: generateId(), type: 'LinkedIn', value: '' }]);
   };
 
-  const handleSaveContact = () => {
-    if (!newContactName) return;
+  const handleSaveContact = async () => {
+    if (!newContactName || !app) return;
     const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
-    
-    if (editingContactId) {
-      handleUpdateApp({
-        contacts: app.contacts?.map(c => 
-          c.id === editingContactId 
-            ? { ...c, name: newContactName, role: newContactRole, methods: cleanedMethods } 
-            : c
-        )
-      });
-    } else {
-      const contact: ApplicationContact = {
-        id: generateId(),
-        name: newContactName,
-        role: newContactRole,
-        methods: cleanedMethods,
-        date_contacted: new Date().toISOString()
-      };
-      handleUpdateApp({ contacts: [...(app.contacts || []), contact] });
+    try {
+      if (editingContactId) {
+        const updatedContact = await updateApplicationContact(editingContactId, {
+          name: newContactName,
+          role: newContactRole || undefined,
+          methods: cleanedMethods
+        });
+        setApp({
+          ...app,
+          contacts: (app.contacts ?? []).map(c => c.id === editingContactId ? updatedContact : c)
+        });
+      } else {
+        const contact = await createApplicationContact(app.id, {
+          name: newContactName,
+          role: newContactRole || undefined,
+          methods: cleanedMethods,
+          date_contacted: new Date().toISOString()
+        });
+        setApp({ ...app, contacts: [...(app.contacts ?? []), contact] });
+      }
+      resetContactForm();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the contact');
     }
-    resetContactForm();
+  };
+
+  const handleDeleteContact = async (contactId: string) => {
+    if (!app) return;
+    try {
+      await deleteApplicationContact(contactId);
+      setApp({ ...app, contacts: (app.contacts ?? []).filter(c => c.id !== contactId) });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the contact');
+    }
   };
 
   const addContactMethodField = () => {
@@ -489,38 +623,60 @@ export default function ApplicationDetailPage() {
   };
 
   // Stage Handlers
-  const handleAddStage = () => {
-    if (!newStage.title || !newStage.date) return;
-    const stage: AppEvent = {
-      id: generateId(),
-      user_id: currentUser.id,
-      application_id: app.id,
-      title: newStage.title,
-      type: newStage.type as EventType,
-      date: newStage.date,
-      description: newStage.description,
-      created_at: new Date().toISOString()
-    };
-    setAppEvents([...appEvents, stage].sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()));
-    setIsAddingStage(false);
-    setNewStage({ type: EventType.INTERVIEW });
+  const handleAddStage = async () => {
+    if (!app || !newStage.title || !newStage.date) return;
+    try {
+      const stage = await createEvent({
+        application_id: app.id,
+        title: newStage.title,
+        type: (newStage.type as EventType) ?? EventType.INTERVIEW,
+        date: newStage.date,
+        description: newStage.description ?? null
+      });
+      setAppEvents(
+        [...appEvents, stage].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      );
+      setIsAddingStage(false);
+      setNewStage({ type: EventType.INTERVIEW });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not add the stage');
+    }
+  };
+
+  const handleDeleteStage = async (stageId: string) => {
+    try {
+      await deleteEvent(stageId);
+      setAppEvents(appEvents.filter((stage) => stage.id !== stageId));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the stage');
+    }
   };
 
   // Comments Handlers
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
-    const comment: Comment = {
-      id: generateId(),
-      user_id: currentUser.id,
-      user_name: currentUser.name,
-      text: newComment,
-      created_at: new Date().toISOString()
-    };
-    setComments([...comments, comment]);
-    setNewComment('');
+    if (!newComment.trim() || !app) return;
+    try {
+      const comment = await createComment(
+        'application',
+        app.id,
+        newComment.trim(),
+        user?.name ?? 'Me'
+      );
+      setComments([...comments, comment]);
+      setNewComment('');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not add the comment');
+    }
   };
-  const handleDeleteComment = (commentId: string) => setComments(comments.filter((c) => c.id !== commentId));
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      await deleteComment(commentId);
+      setComments(comments.filter((c) => c.id !== commentId));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+    }
+  };
 
   const currentStepIndex = PIPELINE_STEPS.findIndex((s) => s.id === app.status);
   const isRejected = app.status === ApplicationStatus.REJECTED;
@@ -626,8 +782,8 @@ export default function ApplicationDetailPage() {
               
               {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-                  <div className="xl:col-span-2 space-y-4">
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 items-stretch">
+                  <div className="xl:col-span-2 flex flex-col gap-4">
                     <Card padding="none" className="p-5">
                       <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
                         <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2"><FileText className="w-3.5 h-3.5 text-muted-foreground" /> Core Information</h3>
@@ -651,6 +807,28 @@ export default function ApplicationDetailPage() {
                             <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Source Link</p>
                             <InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-3.5 h-3.5 text-primary" />} />
                           </div>
+                          <div className="flex flex-col">
+                            <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">CV Used</p>
+                            <div className="flex items-center gap-2">
+                              <div className="min-w-0 flex-1">
+                                <InlineEdit
+                                  type="select"
+                                  options={cvs.map((cv) => ({ label: cv.name, value: cv.id }))}
+                                  value={app.cv_id || ''}
+                                  displayValue={cvs.find((cv) => cv.id === app.cv_id)?.name || ''}
+                                  placeholder="Link a CV"
+                                  onSave={(val) => handleUpdateApp({ cv_id: val || undefined })}
+                                  prefixIcon={<FileText className="w-3.5 h-3.5 text-primary" />}
+                                  isDark={isDark}
+                                />
+                              </div>
+                              {app.cv_id && (
+                                <Link href={`/cvs/${app.cv_id}`} className="text-[11px] font-semibold text-primary hover:underline shrink-0">
+                                  Open
+                                </Link>
+                              )}
+                            </div>
+                          </div>
                         </div>
                         <div className="pt-3 border-t border-border">
                           <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1.5">Job Description</p>
@@ -660,16 +838,118 @@ export default function ApplicationDetailPage() {
                         </div>
                       </div>
                     </Card>
+
+                    <Card padding="none" className="p-5">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                        <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2"><Plus className="w-3.5 h-3.5 text-muted-foreground" /> Custom Fields</h3>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setIsAddingField(true)}
+                          disabled={isAddingField || isSavingFields}
+                          icon={<Plus className="w-3.5 h-3.5" />}
+                        >
+                          Add Field
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {(app.custom_fields ?? []).map((field) => (
+                          <div key={field.id} className="flex items-center gap-3 group">
+                            <span className="w-1/3 text-[13px] font-semibold text-muted-foreground uppercase truncate" title={field.key}>
+                              {field.key}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <InlineEdit
+                                value={field.value}
+                                placeholder="Click to add a value..."
+                                onSave={(val) => handleUpdateCustomField(field.id, field.key, val)}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomField(field.id)}
+                              disabled={isSavingFields}
+                              aria-label={`Remove ${field.key}`}
+                              className="p-1.5 rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-destructive/10 transition-all shrink-0 disabled:opacity-40"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+
+                        {isAddingField && (
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-border">
+                            <input
+                              autoFocus
+                              type="text"
+                              placeholder="Field name (e.g. Referral)"
+                              value={newFieldKey}
+                              onChange={(e) => setNewFieldKey(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') { e.preventDefault(); handleAddCustomField(); }
+                                if (e.key === 'Escape') { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }
+                              }}
+                              className="flex-1 h-9 px-3 rounded-md border border-input text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+                              style={selectStyle}
+                            />
+                            <input
+                              type="text"
+                              placeholder="Value"
+                              value={newFieldValue}
+                              onChange={(e) => setNewFieldValue(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') { e.preventDefault(); handleAddCustomField(); }
+                                if (e.key === 'Escape') { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }
+                              }}
+                              className="flex-1 h-9 px-3 rounded-md border border-input text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary"
+                              style={selectStyle}
+                            />
+                            <div className="flex items-center gap-2">
+                              <Button type="button" size="sm" onClick={handleAddCustomField} disabled={!newFieldKey.trim() || isSavingFields}>
+                                Add
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }}
+                              >
+                                Cancel
+                              </Button>
+                            </div>
+                          </div>
+                        )}
+
+                        {!isAddingField && (app.custom_fields ?? []).length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setIsAddingField(true)}
+                            className="w-full rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/20 transition-colors"
+                          >
+                            No custom fields yet — click to add your first one.
+                          </button>
+                        )}
+                      </div>
+                    </Card>
                   </div>
                   
-                  <div className="space-y-3">
+                  <div className="flex h-full flex-col gap-4">
+                    <Card padding="none" className="flex flex-1 flex-col p-5">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                        <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2"><MessageSquare className="w-3.5 h-3.5 text-muted-foreground" /> Notes</h3>
+                      </div>
+                      <div className="flex-1">
+                        <InlineEdit type="textarea" value={app.notes || ''} placeholder="Add referral details, tech stack notes, or anything worth remembering..." onSave={(val) => handleUpdateApp({ notes: val })} />
+                      </div>
+                    </Card>
                     <Card padding="none" className="bg-primary/5 border-primary/20 p-4">
                       <div className="flex items-center gap-3">
                         <Clock className="w-4 h-4 text-primary opacity-80" />
                         <div><p className="text-[11px] font-bold text-primary uppercase leading-tight">Last Updated</p><p className="text-xs font-medium text-foreground/80 leading-tight mt-1">{formatRelativeDate(app.updated_at)}</p></div>
                       </div>
                     </Card>
-                    <Card padding="none" className="border-dashed p-4">
+                    <Card padding="none" className="mt-auto border-dashed p-4">
                       <h3 className="text-[11px] font-bold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
                       <Button variant="outline" size="sm" className="w-full justify-start text-destructive hover:bg-destructive/15 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Drop Application</Button>
                     </Card>
@@ -679,9 +959,9 @@ export default function ApplicationDetailPage() {
 
               {/* COMPANY TAB */}
               {activeTab === 'company' && (
-                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                  <div className="space-y-4">
-                    <Card padding="none" className="p-5">
+                <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+                  <div className="flex h-full flex-col gap-4">
+                    <Card padding="none" className="flex flex-1 flex-col p-5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 mb-4 gap-4">
                         <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Link</h3>
                         <div className="flex gap-2">
@@ -696,6 +976,7 @@ export default function ApplicationDetailPage() {
                         </div>
                       </div>
 
+                      <div className="flex-1">
                       {isLinkingCompany && (
                          <div className="mb-6 p-4 bg-muted/30 rounded-lg border border-border">
                             {!isFastAddingCompany ? (
@@ -714,7 +995,7 @@ export default function ApplicationDetailPage() {
                                       style={selectStyle}
                                     >
                                       <span className={!selectedCompanyId ? 'text-muted-foreground' : ''}>
-                                        {selectedCompanyId ? mockCompanies.find(c => c.id === selectedCompanyId)?.name || 'Choose a company...' : 'Choose a company...'}
+                                        {selectedCompanyId ? companies.find(c => c.id === selectedCompanyId)?.name || 'Choose a company...' : 'Choose a company...'}
                                       </span>
                                       <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCompanyDropdownOpen ? 'rotate-180' : ''}`} />
                                     </button>
@@ -730,7 +1011,7 @@ export default function ApplicationDetailPage() {
                                         >
                                           Choose a company...
                                         </button>
-                                        {mockCompanies.map(c => (
+                                        {companies.map(c => (
                                           <button
                                             key={c.id}
                                             type="button"
@@ -790,15 +1071,16 @@ export default function ApplicationDetailPage() {
                       ) : (
                         !isLinkingCompany && <EmptyState icon={Building2} title="No Company Linked" description="You haven't linked this application to a company profile. Link one to organize your data." />
                       )}
+                      </div>
                     </Card>
                   </div>
 
-                  <div className="space-y-4">
-                    <Card padding="none" className="p-5">
+                  <div className="flex h-full flex-col gap-4">
+                    <Card padding="none" className="flex flex-1 flex-col p-5">
                       <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> People reached out to</h3>
-                        <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Details</h3>
                       </div>
+                      <div className="flex-1">
 
                       {isAddingContact && (
                          <div className="mb-4 p-5 bg-card border border-border rounded-xl shadow-sm space-y-4">
@@ -873,9 +1155,14 @@ export default function ApplicationDetailPage() {
                                   {contact.role && <p className="text-xs text-muted-foreground">{contact.role}</p>}
                                   {contact.date_contacted && <p className="text-[10px] text-muted-foreground mt-1">Logged: {formatDate(contact.date_contacted)}</p>}
                                 </div>
-                                <button onClick={() => openEditContact(contact)} className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all">
-                                  <Edit2 className="w-4 h-4" />
-                                </button>
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                  <button onClick={() => openEditContact(contact)} className="p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary">
+                                    <Edit2 className="w-4 h-4" />
+                                  </button>
+                                  <button onClick={() => handleDeleteContact(contact.id)} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
                               </div>
                               <div className="flex flex-col gap-2 border-t border-border pt-3">
                                 {contact.methods && contact.methods.map(m => {
@@ -899,6 +1186,7 @@ export default function ApplicationDetailPage() {
                       ) : (
                          !isAddingContact && <p className="text-sm text-muted-foreground italic text-center py-4">Track the people you network with or apply to directly.</p>
                       )}
+                      </div>
                     </Card>
                   </div>
                 </div>
@@ -1093,7 +1381,12 @@ export default function ApplicationDetailPage() {
                                     <h4 className="font-semibold text-foreground">{evt.title}</h4>
                                     <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Calendar className="w-3 h-3"/> {formatDate(evt.date)}</p>
                                   </div>
-                                  <Badge variant="outline" className="bg-background">{evt.type}</Badge>
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="bg-background">{evt.type}</Badge>
+                                    <button onClick={() => handleDeleteStage(evt.id)} className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors">
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                 </div>
                                 {evt.description && (
                                   <div className="mt-3 pt-3 border-t border-border/50">
@@ -1146,7 +1439,7 @@ export default function ApplicationDetailPage() {
                     </div>
 
                     <form onSubmit={handleAddComment} className="mt-8 pt-6 border-t border-border flex gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(currentUser.name)}</div>
+                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(user?.name ?? 'Me')}</div>
                       <div className="flex-1 relative">
                         <Textarea placeholder="Add a comment or personal note..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
                         <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>

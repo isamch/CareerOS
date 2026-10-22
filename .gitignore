@@ -33,6 +33,12 @@ pnpm-debug.log*
 # vercel
 .vercel
 
+# secrets (never commit)
+data.txt
+.env
+.env.*
+!.env.example
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

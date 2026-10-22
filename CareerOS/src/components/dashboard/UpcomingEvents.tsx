@@ -1,14 +1,16 @@
 import React from 'react';
 import { Card } from '../ui/Card';
-import { mockEvents } from '@/lib/mockData';
+import { listEvents } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { EventType } from '@/lib/types';
 import { Calendar, Clock, Video, AlertCircle } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import Link from 'next/link';
 
 export function UpcomingEvents() {
+  const { data: events } = useAsyncData(() => listEvents(), []);
   // Sort events by date, closest first
-  const upcomingEvents = [...mockEvents].
+  const upcomingEvents = [...(events ?? [])].
   sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).
   slice(0, 4);
   const getEventIcon = (type: EventType) => {

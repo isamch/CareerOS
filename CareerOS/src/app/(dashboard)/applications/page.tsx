@@ -16,11 +16,16 @@ import {
   CustomField
 } from '@/lib/types';
 import {
-  mockApplications,
-  mockCompanies,
-  mockCVs,
-  currentUser
-} from '@/lib/mockData';
+  createApplication,
+  createCompany,
+  deleteApplication,
+  listApplications,
+  listCVs,
+  listCompanies,
+  saveCustomFields,
+  updateApplication
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { generateId, formatRelativeDate, getInitials } from '@/lib/utils';
 import {
   Briefcase,
@@ -78,9 +83,18 @@ export default function ApplicationsPage() {
   const router = useRouter();
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
-  const [applications, setApplications] =
-    useState<Application[]>(mockApplications);
-  const [companies, setCompanies] = useState<Company[]>(mockCompanies);
+  const { data: applicationsData, setData: setApplications } = useAsyncData(
+    () => listApplications(),
+    []
+  );
+  const { data: companiesData, setData: setCompanies } = useAsyncData(
+    () => listCompanies(),
+    []
+  );
+  const { data: cvsData } = useAsyncData(() => listCVs(), []);
+  const applications = applicationsData ?? [];
+  const companies = companiesData ?? [];
+  const cvs = cvsData ?? [];
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
@@ -192,91 +206,85 @@ export default function ApplicationsPage() {
     setDeleteModalOpen(true);
     setOpenActionDropdownId(null);
   };
-  const handleDelete = () => {
-    if (appToDelete) {
-      setApplications((prev) => prev.filter((app) => app.id !== appToDelete));
+  const handleDelete = async () => {
+    if (!appToDelete) return;
+    try {
+      await deleteApplication(appToDelete);
+      setApplications((prev) => (prev ?? []).filter((app) => app.id !== appToDelete));
       setDeleteModalOpen(false);
       setAppToDelete(null);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the application');
     }
   };
-  const handleStatusChange = (id: string, newStatus: ApplicationStatus) => {
-    setApplications((prev) =>
-      prev.map((app) =>
-        app.id === id ?
-          {
-            ...app,
-            status: newStatus,
-            updated_at: new Date().toISOString()
-          } :
-          app
-      )
-    );
+  const handleStatusChange = async (id: string, newStatus: ApplicationStatus) => {
     setOpenStatusDropdownId(null);
+    try {
+      const updated = await updateApplication(id, { status: newStatus });
+      setApplications((prev) => (prev ?? []).map((app) => (app.id === id ? updated : app)));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update the status');
+    }
   };
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    let finalCompanyId = formData.company_id;
+    if (!formData.position?.trim()) {
+      alert('Please enter a position title.');
+      return;
+    }
+    let finalCompanyId = formData.company_id || 'unknown';
     let finalCompany: Company | undefined;
-    if (finalCompanyId === 'new') {
-      const newComp: Company = {
-        id: generateId(),
-        user_id: currentUser.id,
-        name: newCompanyData.name,
-        location: newCompanyData.location,
-        website: newCompanyData.website,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+    try {
+      if (finalCompanyId === 'new') {
+        finalCompany = await createCompany({
+          name: newCompanyData.name,
+          location: newCompanyData.location || null,
+          website: newCompanyData.website || null
+        });
+        setCompanies((prev) => [...(prev ?? []), finalCompany as Company]);
+        finalCompanyId = finalCompany.id;
+      } else if (finalCompanyId === 'unknown') {
+        finalCompany = companies.find((company) => company.name === 'Unknown Company');
+        if (!finalCompany) {
+          finalCompany = await createCompany({ name: 'Unknown Company' });
+          setCompanies((prev) => [...(prev ?? []), finalCompany as Company]);
+        }
+        finalCompanyId = finalCompany.id;
+      } else {
+        finalCompany = companies.find((c) => c.id === finalCompanyId);
+      }
+
+      if (!finalCompanyId) {
+        throw new Error('Please choose a company.');
+      }
+
+      const payload = {
+        company_id: finalCompanyId,
+        position: formData.position.trim(),
+        status: (formData.status ?? ApplicationStatus.APPLIED) as ApplicationStatus,
+        source: formData.source?.trim() || null,
+        salary_range: formData.salary_range?.trim() || null,
+        cv_id: formData.cv_id?.trim() || null,
+        notes: formData.notes?.trim() || null
       };
-      setCompanies([...companies, newComp]);
-      finalCompanyId = newComp.id;
-      finalCompany = newComp;
-    } else if (finalCompanyId === 'unknown') {
-      finalCompany = {
-        id: 'unknown',
-        user_id: currentUser.id,
-        name: 'Unknown Company',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-    } else {
-      finalCompany = companies.find((c) => c.id === finalCompanyId);
+
+      if (editingApp) {
+        await saveCustomFields('application', editingApp.id, customFields);
+        const updated = await updateApplication(editingApp.id, payload);
+        setApplications((prev) =>
+          (prev ?? []).map((app) => (app.id === editingApp.id ? updated : app))
+        );
+      } else {
+        const created = await createApplication(payload);
+        if (customFields.length > 0) {
+          await saveCustomFields('application', created.id, customFields);
+        }
+        setApplications((prev) => [created, ...(prev ?? [])]);
+      }
+      setIsModalOpen(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the application');
     }
-    if (editingApp) {
-      setApplications((prev) =>
-        prev.map((app) => {
-          if (app.id === editingApp.id) {
-            return {
-              ...app,
-              ...formData,
-              company_id: finalCompanyId!,
-              company: finalCompany,
-              custom_fields: customFields,
-              updated_at: new Date().toISOString()
-            } as Application;
-          }
-          return app;
-        })
-      );
-    } else {
-      const newApp: Application = {
-        id: generateId(),
-        user_id: currentUser.id,
-        position: formData.position!,
-        company_id: finalCompanyId!,
-        status: formData.status as ApplicationStatus,
-        source: formData.source,
-        salary_range: formData.salary_range,
-        cv_id: formData.cv_id,
-        notes: formData.notes,
-        custom_fields: customFields,
-        comments: [],
-        applied_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        company: finalCompany
-      };
-      setApplications(prev => [newApp, ...prev]);
-    }
-    setIsModalOpen(false);
   };
   const addCustomField = () => {
     setCustomFields([
@@ -1081,7 +1089,7 @@ export default function ApplicationsPage() {
               >
                 <span className={!formData.cv_id ? 'text-muted-foreground' : ''}>
                   {formData.cv_id
-                    ? mockCVs.find(cv => cv.id === formData.cv_id)?.name || 'Selected CV'
+                    ? cvs.find(cv => cv.id === formData.cv_id)?.name || 'Selected CV'
                     : 'None selected'}
                 </span>
                 <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCvDropdownOpen ? 'rotate-180' : ''}`} />
@@ -1105,7 +1113,7 @@ export default function ApplicationsPage() {
                     {!formData.cv_id && <span className="ml-auto text-xs text-primary">✓</span>}
                   </button>
                   <div className="border-t border-border my-1" />
-                  {mockCVs.map((cv) => (
+                  {cvs.map((cv) => (
                     <button
                       key={cv.id}
                       type="button"

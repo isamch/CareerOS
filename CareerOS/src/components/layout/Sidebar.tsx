@@ -21,7 +21,8 @@ import {
 import { cn, getInitials } from '@/lib/utils';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { mockNotifications } from '@/lib/mockData';
+import { listNotifications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 interface SidebarProps {
   currentPath: string;
   onNavigate?: () => void;
@@ -34,7 +35,8 @@ export function Sidebar({
 }: SidebarProps) {
   const { user, isAdmin, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
-  const unreadCount = mockNotifications.filter((n) => !n.is_read).length;
+  const { data: notifications } = useAsyncData(() => listNotifications(), []);
+  const unreadCount = (notifications ?? []).filter((n) => !n.is_read).length;
   const navItems = [
   {
     name: 'Agent',

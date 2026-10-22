@@ -1,737 +1,424 @@
-"use client";
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useChat } from '@ai-sdk/react';
+import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useAuth } from '@/contexts/AuthContext';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
+import { Button } from '@/components/ui/Button';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { getInitials } from '@/lib/utils';
-
+import {
+  deleteAgentConversation,
+  listAgentConversations,
+  listAgentMessages,
+} from '@/lib/data';
+import type { AgentConversation } from '@/lib/types';
+import { formatRelativeDate, getInitials } from '@/lib/utils';
 import {
   Bot,
-  Send,
-  Sparkles,
-  Trash2,
-  MessageSquare,
-  Plus,
-  Copy,
+  Building2,
+  CalendarClock,
   Check,
-  RefreshCw,
+  ClipboardList,
+  Copy,
+  MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  X,
-  CalendarClock,
-  ClipboardList,
-  Building2,
-  BarChart3,
+  Plus,
+  RefreshCw,
+  Send,
+  Sparkles,
   Square,
+  Trash2,
+  Wrench,
 } from 'lucide-react';
-
-interface Message {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  timestamp: Date;
-}
-
-interface Conversation {
-  id: string;
-  title: string;
-  messages: Message[];
-}
-
-function generateId() {
-  return Math.random().toString(36).substring(2, 9);
-}
 
 const SUGGESTIONS = [
   { label: 'Show my interviews this week', icon: CalendarClock },
   { label: 'Which applications need a follow-up?', icon: ClipboardList },
-  { label: 'Summarize my job search progress', icon: BarChart3 },
-  { label: 'Add a new company to track', icon: Building2 },
+  { label: 'Summarize my job search progress', icon: Sparkles },
+  { label: 'List the companies I track', icon: Building2 },
 ];
 
-const CAPABILITIES = [
-  { label: 'Track applications', icon: ClipboardList },
-  { label: 'Manage tasks', icon: ClipboardList },
-  { label: 'Schedule events', icon: CalendarClock },
-  { label: 'Analyze progress', icon: BarChart3 },
-];
-
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function messageText(message: UIMessage): string {
+  return message.parts
+    .filter((part): part is Extract<UIMessage['parts'][number], { type: 'text' }> => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n')
+    .trim();
 }
 
-function formatTime(d: Date) {
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-}
-
-function formatDay(d: Date) {
-  const today = new Date();
-  const isToday = d.toDateString() === today.toDateString();
-  if (isToday) return 'Today';
-  const yesterday = new Date(today.getTime() - 86400000);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
-/* --- Lightweight markdown renderer (bold, code, lists, headings) --- */
-function renderInline(text: string, key: string): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  const regex = /(\*\*[^*]+\*\*|`[^`]+`)/g;
-  let last = 0;
-  let i = 0;
-  let m: RegExpExecArray | null;
-  while ((m = regex.exec(text)) !== null) {
-    if (m.index > last) out.push(text.slice(last, m.index));
-    const token = m[0];
-    if (token.startsWith('**')) {
-      out.push(
-        <strong key={`${key}-b${i}`} className="font-semibold text-foreground">
-          {token.slice(2, -2)}
-        </strong>
-      );
-    } else {
-      out.push(
-        <code
-          key={`${key}-c${i}`}
-          className="px-1.5 py-0.5 rounded bg-muted text-foreground text-[0.85em] font-mono"
-        >
-          {token.slice(1, -1)}
-        </code>
-      );
-    }
-    last = m.index + token.length;
-    i++;
-  }
-  if (last < text.length) out.push(text.slice(last));
-  return out;
-}
-
-function MessageContent({ content }: { content: string }) {
-  const blocks = useMemo(() => {
-    const lines = content.split('\n');
-    const out: React.ReactNode[] = [];
-    let para: string[] = [];
-    let bullets: string[] = [];
-    let numbers: string[] = [];
-
-    const flushPara = (k: string) => {
-      if (!para.length) return;
-      out.push(
-        <p key={k} className="mb-2 last:mb-0 leading-relaxed">
-          {renderInline(para.join(' '), k)}
-        </p>
-      );
-      para = [];
-    };
-    const flushBullets = (k: string) => {
-      if (!bullets.length) return;
-      out.push(
-        <ul key={k} className="mb-2 space-y-1 list-disc list-inside marker:text-muted-foreground">
-          {bullets.map((b, i) => (
-            <li key={i} className="leading-relaxed pl-0.5">
-              {renderInline(b, `${k}-${i}`)}
-            </li>
-          ))}
-        </ul>
-      );
-      bullets = [];
-    };
-    const flushNumbers = (k: string) => {
-      if (!numbers.length) return;
-      out.push(
-        <ol key={k} className="mb-2 space-y-1 list-decimal list-inside marker:text-muted-foreground">
-          {numbers.map((n, i) => (
-            <li key={i} className="leading-relaxed pl-0.5">
-              {renderInline(n, `${k}-${i}`)}
-            </li>
-          ))}
-        </ol>
-      );
-      numbers = [];
-    };
-
-    lines.forEach((line, idx) => {
-      const k = `l${idx}`;
-      if (line.trim() === '') {
-        flushPara(`${k}-p`);
-        flushBullets(`${k}-u`);
-        flushNumbers(`${k}-o`);
-      } else if (/^[-*]\s+/.test(line)) {
-        flushPara(`${k}-p`);
-        flushNumbers(`${k}-o`);
-        bullets.push(line.replace(/^[-*]\s+/, ''));
-      } else if (/^\d+\.\s+/.test(line)) {
-        flushPara(`${k}-p`);
-        flushBullets(`${k}-u`);
-        numbers.push(line.replace(/^\d+\.\s+/, ''));
-      } else if (/^#{1,3}\s+/.test(line)) {
-        flushPara(`${k}-p`);
-        flushBullets(`${k}-u`);
-        flushNumbers(`${k}-o`);
-        out.push(
-          <p key={k} className="mb-1 mt-3 first:mt-0 font-semibold text-foreground">
-            {renderInline(line.replace(/^#{1,3}\s+/, ''), k)}
-          </p>
-        );
-      } else {
-        flushBullets(`${k}-u`);
-        flushNumbers(`${k}-o`);
-        para.push(line);
-      }
+function toUIMessages(rows: { id: string; role: string; content: string; parts: unknown[] }[]): UIMessage[] {
+  return rows
+    .filter((row) => row.role === 'user' || row.role === 'assistant')
+    .map((row) => {
+      const parts = Array.isArray(row.parts) && row.parts.length > 0
+        ? (row.parts as UIMessage['parts'])
+        : ([{ type: 'text', text: row.content }] as UIMessage['parts']);
+      return { id: row.id, role: row.role as 'user' | 'assistant', parts };
     });
-
-    flushPara('tail-p');
-    flushBullets('tail-u');
-    flushNumbers('tail-o');
-    return out;
-  }, [content]);
-
-  return <div className="text-sm text-foreground">{blocks}</div>;
 }
 
-/* --- Typing indicator --- */
-function TypingDots() {
-  return (
-    <div className="flex items-center gap-1 h-6">
-      {[0, 1, 2].map(i => (
-        <span
-          key={i}
-          className="w-1.5 h-1.5 rounded-full bg-muted-foreground/70 animate-bounce"
-          style={{ animationDelay: `${i * 0.15}s`, animationDuration: '1s' }}
-        />
-      ))}
-    </div>
-  );
+function MessagePart({ part, isUser }: { part: UIMessage['parts'][number]; isUser?: boolean }) {
+  if (part.type === 'text') {
+    if (!part.text.trim()) return null;
+    return (
+      <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground">
+        {part.text}
+      </p>
+    );
+  }
+
+  if (part.type.startsWith('tool-')) {
+    const state = (part as { state?: string }).state;
+    const name = part.type.slice('tool-'.length).replace(/_/g, ' ');
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+        <Wrench className="w-3 h-3" />
+        {name}
+        {state === 'output-available' ? <Check className="w-3 h-3 text-success" /> : <RefreshCw className="w-3 h-3 animate-spin" />}
+      </span>
+    );
+  }
+
+  if (part.type === 'reasoning' && !isUser) {
+    return null;
+  }
+
+  return null;
 }
 
 export default function AgentPage() {
   const { user } = useAuth();
-
-  const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [activeConvId, setActiveConvId] = useState<string | null>(null);
-  const [inputValue, setInputValue] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const [panelOpen, setPanelOpen] = useState(true);
-  const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
+  const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [input, setInput] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [deleteConvId, setDeleteConvId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AgentConversation | null>(null);
+  const [loadingConversation, setLoadingConversation] = useState(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const activeIdRef = useRef<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
-  const replyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [isAtBottom, setIsAtBottom] = useState(true);
 
-  const activeConv = conversations.find(c => c.id === activeConvId) || null;
-
-  /* --- Scroll handling --- */
-  const handleScroll = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
-    setIsAtBottom(distance < 80);
-  }, []);
-
-  useEffect(() => {
-    if (isAtBottom) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
-  }, [activeConv?.messages.length, isTyping, isAtBottom]);
-
-  useEffect(() => {
-    return () => {
-      if (replyTimer.current) clearTimeout(replyTimer.current);
-    };
-  }, []);
-
-  /* --- Actions --- */
-  const newConversation = useCallback(() => {
-    const id = generateId();
-    setConversations(prev => [
-      { id, title: 'New conversation', messages: [] },
-      ...prev,
-    ]);
-    setActiveConvId(id);
-    setInputValue('');
-    setMobilePanelOpen(false);
-    setIsTyping(false);
-    if (replyTimer.current) clearTimeout(replyTimer.current);
-  }, []);
-
-  const deleteConversation = useCallback(
-    (id: string) => {
-      const remaining = conversations.filter(c => c.id !== id);
-      setConversations(remaining);
-      if (activeConvId === id) setActiveConvId(remaining[0]?.id ?? null);
-      setDeleteConvId(null);
-      if (replyTimer.current) clearTimeout(replyTimer.current);
-      setIsTyping(false);
-    },
-    [conversations, activeConvId]
-  );
-
-  const sendMessage = useCallback(
-    (raw?: string) => {
-      const text = (raw ?? inputValue).trim();
-      if (!text || isTyping) return;
-
-      // Resolve the target conversation — create one if this is the first message
-      let convId = activeConvId ?? conversations[0]?.id ?? null;
-      if (!convId) {
-        convId = generateId();
-        setConversations(prev => [
-          { id: convId as string, title: 'New conversation', messages: [] },
-          ...prev,
-        ]);
-      }
-
-      const userMsg: Message = {
-        id: generateId(),
-        role: 'user',
-        content: text,
-        timestamp: new Date(),
-      };
-
-      setConversations(prev =>
-        prev.map(c =>
-          c.id === convId
-            ? {
-                ...c,
-                title: c.messages.length === 0 ? text.slice(0, 42) : c.title,
-                messages: [...c.messages, userMsg],
-              }
-            : c
-        )
-      );
-      setActiveConvId(convId);
-      setInputValue('');
-      if (inputRef.current) inputRef.current.style.height = 'auto';
-      setIsTyping(true);
-
-      replyTimer.current = setTimeout(() => {
-        const assistantMsg: Message = {
-          id: generateId(),
-          role: 'assistant',
-          content: `Got it — **"${text.slice(0, 60)}${text.length > 60 ? '…' : ''}"**\n\nI'm still a UI prototype, so I'm not connected to your data yet. Once the backend is wired up I'll be able to create, update and query your applications, tasks, companies and events straight from this chat.\n\n- Ask me about upcoming interviews\n- Create a follow-up task\n- Summarize your pipeline`,
-          timestamp: new Date(),
-        };
-        setConversations(prev =>
-          prev.map(c =>
-            c.id === convId ? { ...c, messages: [...c.messages, assistantMsg] } : c
-          )
-        );
-        setIsTyping(false);
-      }, 1100);
-    },
-    [activeConvId, conversations, inputValue, isTyping]
-  );
-
-  const regenerateLast = useCallback(() => {
-    const last = activeConv?.messages[activeConv.messages.length - 1];
-    if (!last || last.role !== 'assistant' || !activeConv) return;
-    setConversations(prev =>
-      prev.map(c =>
-        c.id === activeConv.id
-          ? { ...c, messages: c.messages.slice(0, -1) }
-          : c
-      )
-    );
-    setIsTyping(true);
-    replyTimer.current = setTimeout(() => {
-      const assistantMsg: Message = {
-        id: generateId(),
-        role: 'assistant',
-        content: `Here is a fresh take:\n\n- **Pipeline:** 8 applications tracked\n- **Interviews:** 2 upcoming\n- **Open follow-ups:** 3\n\nLet me know which part you want me to expand on.`,
-        timestamp: new Date(),
-      };
-      setConversations(prev =>
-        prev.map(c =>
-          c.id === activeConv.id
-            ? { ...c, messages: [...c.messages, assistantMsg] }
-            : c
-        )
-      );
-      setIsTyping(false);
-    }, 900);
-  }, [activeConv]);
-
-  const copyMessage = useCallback(async (msg: Message) => {
+  const refreshConversations = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(msg.content);
-      setCopiedId(msg.id);
-      setTimeout(() => setCopiedId(null), 1800);
-    } catch {
-      /* clipboard unavailable */
+      setConversations(await listAgentConversations());
+    } catch (error) {
+      console.error('Could not load the conversations', error);
     }
   }, []);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
+  useEffect(() => {
+    void refreshConversations();
+  }, [refreshConversations]);
+
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport({
+        api: '/api/agent',
+        body: () => ({ conversationId: activeIdRef.current }),
+        fetch: async (input, init) => {
+          const response = await fetch(input, init);
+          const newId = response.headers.get('x-conversation-id');
+          if (newId && newId !== activeIdRef.current) {
+            activeIdRef.current = newId;
+            setConversationId(newId);
+          }
+          return response;
+        },
+      }),
+    []
+  );
+
+  const { messages, sendMessage, setMessages, status, stop, regenerate, error } = useChat({
+    transport,
+    onFinish: () => {
+      void refreshConversations();
+    },
+  });
+
+  const isBusy = status === 'submitted' || status === 'streaming';
+  const hasMessages = messages.length > 0;
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, status]);
+
+  const openConversation = async (conversation: AgentConversation) => {
+    if (isBusy || conversation.id === activeIdRef.current) return;
+    setLoadingConversation(true);
+    try {
+      const rows = await listAgentMessages(conversation.id);
+      activeIdRef.current = conversation.id;
+      setConversationId(conversation.id);
+      setMessages(toUIMessages(rows));
+    } catch (loadError) {
+      alert(loadError instanceof Error ? loadError.message : 'Could not load the conversation');
+    } finally {
+      setLoadingConversation(false);
     }
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    setInputValue(e.target.value);
-    const ta = e.target;
-    ta.style.height = 'auto';
-    ta.style.height = Math.min(ta.scrollHeight, 180) + 'px';
-  };
-
-  const startFromSuggestion = (text: string) => {
-    setInputValue(text);
+  const startNewChat = () => {
+    if (isBusy) return;
+    activeIdRef.current = null;
+    setConversationId(null);
+    setMessages([]);
+    setInput('');
     inputRef.current?.focus();
   };
 
-  const selectConversation = (id: string) => {
-    setActiveConvId(id);
-    setMobilePanelOpen(false);
-    setIsAtBottom(true);
+  const submit = (text: string) => {
+    const value = text.trim();
+    if (!value || isBusy) return;
+    setInput('');
+    void sendMessage({ text: value });
   };
 
-  const userInitials = user ? getInitials(user.name) : 'U';
-  const hasMessages = !!activeConv && activeConv.messages.length > 0;
-  const lastAssistantIdx = hasMessages
-    ? activeConv!.messages.reduce(
-        (acc, m, i) => (m.role === 'assistant' ? i : acc),
-        -1
-      )
-    : -1;
+  const copyMessage = async (message: UIMessage) => {
+    const text = messageText(message);
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(message.id);
+      setTimeout(() => setCopiedId((current) => (current === message.id ? null : current)), 1500);
+    } catch {
+      // clipboard not available
+    }
+  };
 
-  /* --- Conversation list (shared desktop panel + mobile drawer) --- */
-  const conversationList = (
-    <div className="flex-1 overflow-y-auto p-2 space-y-0.5">
-      {conversations.length === 0 ? (
-        <p className="text-xs text-muted-foreground text-center py-8 px-2">
-          No conversations yet.
-          <br />Start one to see it here.
-        </p>
-      ) : (
-        conversations.map(conv => (
-          <div
-            key={conv.id}
-            role="button"
-            tabIndex={0}
-            onClick={() => selectConversation(conv.id)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                selectConversation(conv.id);
-              }
-            }}
-            className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors group cursor-pointer ${
-              activeConvId === conv.id
-                ? 'bg-primary/10 text-foreground'
-                : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
-            }`}
-          >
-            <MessageSquare className="w-3.5 h-3.5 shrink-0 opacity-60" />
-            <span className="flex-1 truncate">{conv.title}</span>
-            <button
-              onClick={e => {
-                e.stopPropagation();
-                setDeleteConvId(conv.id);
-              }}
-              aria-label="Delete conversation"
-              className="p-1 rounded opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-destructive/10 hover:text-destructive transition-all shrink-0"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ))
-      )}
-    </div>
-  );
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteAgentConversation(deleteTarget.id);
+      setConversations((prev) => prev.filter((conversation) => conversation.id !== deleteTarget.id));
+      if (activeIdRef.current === deleteTarget.id) startNewChat();
+      setDeleteTarget(null);
+    } catch (deleteError) {
+      alert(deleteError instanceof Error ? deleteError.message : 'Could not delete the conversation');
+    }
+  };
 
   return (
-    <DashboardLayout title="Agent" subtitle="Your AI career assistant">
-      <div className="flex gap-3 h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-6.5rem)] min-h-[440px]">
-        {/* Mobile drawer backdrop */}
-        {mobilePanelOpen && (
-          <div
-            className="fixed inset-0 z-[200] bg-background/80 backdrop-blur-sm lg:hidden"
-            onClick={() => setMobilePanelOpen(false)}
-          />
-        )}
-
-        {/* Conversation panel — drawer on mobile, inline on desktop */}
-        <aside
-          className={`fixed lg:static inset-y-0 left-0 z-[210] w-72 shrink-0 flex flex-col border border-border bg-card rounded-xl overflow-hidden transition-transform duration-300 ease-in-out ${
-            mobilePanelOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-          } ${panelOpen ? 'lg:flex' : 'lg:hidden'}`}
-        >
-          <div className="p-3 border-b border-border flex items-center justify-between gap-2 shrink-0">
-            <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Conversations
-            </span>
-            <button
-              onClick={() => setMobilePanelOpen(false)}
-              className="p-1 rounded-md hover:bg-muted transition-colors lg:hidden"
-              aria-label="Close conversations"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-          {conversationList}
-          <div className="p-3 border-t border-border shrink-0">
-            <button
-              onClick={newConversation}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-sm font-medium bg-primary text-white hover:bg-primary/90 transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              New chat
-            </button>
-          </div>
-        </aside>
-
-        {/* Chat column */}
-        <div className="flex-1 flex flex-col min-w-0">
-          <Card padding="none" className="flex-1 flex flex-col overflow-hidden min-h-0">
-            {/* Chat header */}
-            <div className="flex items-center gap-2 px-3 py-2.5 border-b border-border shrink-0">
-              <button
-                onClick={() => {
-                  if (window.innerWidth < 1024) setMobilePanelOpen(true);
-                  else setPanelOpen(!panelOpen);
-                }}
-                className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground shrink-0"
-                aria-label="Toggle conversations"
-              >
-                {panelOpen ? (
-                  <PanelLeftClose className="w-4 h-4" />
-                ) : (
-                  <PanelLeftOpen className="w-4 h-4" />
-                )}
-              </button>
-
-              <div className="flex items-center gap-2 min-w-0 flex-1">
-                <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Bot className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate leading-tight">
-                    {activeConv?.title || 'CareerOS Agent'}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground leading-tight flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-success inline-block" />
-                    {isTyping ? 'Thinking…' : 'Ready'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={newConversation}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">New</span>
-              </button>
+    <DashboardLayout
+      title="AI Agent"
+      subtitle="Your career copilot, connected to your real data"
+    >
+      <div className="flex h-[calc(100vh-11rem)] min-h-[520px] gap-4">
+        {sidebarOpen && (
+          <Card padding="none" className="hidden md:flex w-64 shrink-0 flex-col overflow-hidden">
+            <div className="p-3 border-b border-border">
+              <Button className="w-full" onClick={startNewChat} disabled={isBusy}>
+                <Plus className="w-4 h-4" /> New chat
+              </Button>
             </div>
-
-            {/* Messages */}
-            <div ref={scrollRef} onScroll={handleScroll} className="flex-1 overflow-y-auto min-h-0">
-              <div className="max-w-3xl mx-auto">
-                {!hasMessages ? (
-                  /* Empty state */
-                  <div className="flex flex-col items-center justify-center py-14 px-4">
-                    <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
-                      <Sparkles className="w-7 h-7 text-primary" />
-                    </div>
-                    <h1 className="text-xl font-semibold text-foreground mb-1 text-center">
-                      {getGreeting()}, {user?.name?.split(' ')[0] || 'there'}
-                    </h1>
-                    <p className="text-sm text-muted-foreground mb-7 text-center max-w-md">
-                      Ask me anything about your job search. I can read and update your
-                      applications, tasks, companies and events.
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-xl mb-8">
-                      {SUGGESTIONS.map(s => (
-                        <button
-                          key={s.label}
-                          onClick={() => startFromSuggestion(s.label)}
-                          className="group flex items-center gap-2.5 text-left text-sm px-4 py-3 rounded-xl border border-border bg-card hover:bg-muted/50 hover:border-primary/40 transition-all"
-                        >
-                          <s.icon className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                          <span className="text-muted-foreground group-hover:text-foreground transition-colors">
-                            {s.label}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      {CAPABILITIES.map(c => (
-                        <span
-                          key={c.label}
-                          className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full bg-muted text-muted-foreground"
-                        >
-                          <c.icon className="w-3 h-3" />
-                          {c.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ) : (
-                  /* Message thread */
-                  <div className="py-4">
-                    {activeConv!.messages.map((msg, idx) => {
-                      const isUser = msg.role === 'user';
-                      const isLast = idx === lastAssistantIdx;
-                      const showDay =
-                        idx === 0 ||
-                        formatDay(activeConv!.messages[idx - 1].timestamp) !==
-                          formatDay(msg.timestamp);
-
-                      return (
-                        <React.Fragment key={msg.id}>
-                          {showDay && (
-                            <div className="flex justify-center py-3">
-                              <span className="text-[11px] font-medium text-muted-foreground px-2.5 py-1 rounded-full bg-muted">
-                                {formatDay(msg.timestamp)}
-                              </span>
-                            </div>
-                          )}
-
-                          <div
-                            className={`group flex gap-3 px-4 py-2.5 ${
-                              isUser ? 'bg-muted/30' : ''
-                            }`}
-                          >
-                            {/* Avatar */}
-                            {isUser ? (
-                              <div className="w-7 h-7 rounded-lg bg-muted text-muted-foreground flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold">
-                                {userInitials}
-                              </div>
-                            ) : (
-                              <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                                <Bot className="w-4 h-4" />
-                              </div>
-                            )}
-
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-[13px] font-semibold text-foreground">
-                                  {isUser ? 'You' : 'Agent'}
-                                </span>
-                                <span className="text-[11px] text-muted-foreground">
-                                  {formatTime(msg.timestamp)}
-                                </span>
-                              </div>
-
-                              <MessageContent content={msg.content} />
-
-                              {/* Message actions */}
-                              <div className="flex items-center gap-1 mt-1.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                                <button
-                                  onClick={() => copyMessage(msg)}
-                                  className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                                  aria-label="Copy message"
-                                >
-                                  {copiedId === msg.id ? (
-                                    <Check className="w-3.5 h-3.5 text-success" />
-                                  ) : (
-                                    <Copy className="w-3.5 h-3.5" />
-                                  )}
-                                </button>
-                                {!isUser && isLast && (
-                                  <button
-                                    onClick={regenerateLast}
-                                    className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                                    aria-label="Regenerate response"
-                                  >
-                                    <RefreshCw className="w-3.5 h-3.5" />
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </React.Fragment>
-                      );
-                    })}
-
-                    {isTyping && (
-                      <div className="flex gap-3 px-4 py-2.5">
-                        <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                          <Bot className="w-4 h-4" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <span className="text-[13px] font-semibold text-foreground">Agent</span>
-                          <div className="mt-1.5">
-                            <TypingDots />
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    <div ref={messagesEndRef} />
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Composer */}
-            <div className="border-t border-border shrink-0 bg-card">
-              <div className="max-w-3xl mx-auto px-4 py-3">
-                <div className="flex items-end gap-2 rounded-xl border border-input bg-muted px-3 py-2 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all">
-                  <textarea
-                    ref={inputRef}
-                    value={inputValue}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    placeholder="Ask me anything about your career…"
-                    rows={1}
-                    className="flex-1 bg-transparent text-sm text-foreground placeholder-muted-foreground/70 resize-none outline-none py-1.5 max-h-[180px] leading-relaxed"
-                  />
-                  {isTyping ? (
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              {conversations.length === 0 ? (
+                <p className="px-2 py-4 text-xs text-muted-foreground">No conversations yet.</p>
+              ) : (
+                conversations.map((conversation) => (
+                  <div
+                    key={conversation.id}
+                    className={`group flex items-start gap-2 rounded-lg px-2 py-2 transition-colors ${
+                      conversation.id === conversationId
+                        ? 'bg-primary/10 text-primary'
+                        : 'hover:bg-muted/60 text-foreground'
+                    }`}
+                  >
                     <button
-                      onClick={() => {
-                        if (replyTimer.current) clearTimeout(replyTimer.current);
-                        setIsTyping(false);
-                      }}
-                      className="p-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors shrink-0"
-                      aria-label="Stop generating"
+                      onClick={() => void openConversation(conversation)}
+                      className="flex-1 min-w-0 text-left"
                     >
-                      <Square className="w-3.5 h-3.5 fill-current" />
+                      <span className="flex items-center gap-2 text-xs font-medium truncate">
+                        <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                        {conversation.title}
+                      </span>
+                      <span className="block pl-5.5 text-[10px] text-muted-foreground mt-0.5">
+                        {formatRelativeDate(conversation.updated_at)}
+                      </span>
                     </button>
-                  ) : (
                     <button
-                      onClick={() => sendMessage()}
-                      disabled={!inputValue.trim()}
-                      className="p-2 rounded-lg bg-primary text-white disabled:opacity-30 disabled:cursor-not-allowed transition-all hover:bg-primary/90 shrink-0"
-                      aria-label="Send message"
+                      onClick={() => setDeleteTarget(conversation)}
+                      title="Delete conversation"
+                      className="p-1 rounded text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-destructive/15 hover:text-destructive transition"
                     >
-                      <Send className="w-4 h-4" />
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                  )}
-                </div>
-                <p className="text-[11px] text-center text-muted-foreground mt-2">
-                  <kbd className="px-1 py-0.5 rounded border border-border bg-muted font-mono text-[10px]">
-                    Enter
-                  </kbd>{' '}
-                  to send ·{' '}
-                  <kbd className="px-1 py-0.5 rounded border border-border bg-muted font-mono text-[10px]">
-                    Shift + Enter
-                  </kbd>{' '}
-                  for a new line
-                </p>
-              </div>
+                  </div>
+                ))
+              )}
             </div>
           </Card>
-        </div>
+        )}
+
+        <Card padding="none" className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setSidebarOpen((open) => !open)}
+                title={sidebarOpen ? 'Hide conversations' : 'Show conversations'}
+                className="hidden md:flex p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+              >
+                {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+              </button>
+              <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                <Bot className="w-4 h-4 text-primary" />
+                CareerOS Copilot
+              </span>
+              {loadingConversation && <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+            </div>
+            <Button variant="ghost" size="sm" onClick={startNewChat} disabled={isBusy} className="md:hidden">
+              <Plus className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
+            {!hasMessages && (
+              <div className="h-full flex flex-col items-center justify-center gap-6 text-center">
+                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
+                  <Sparkles className="w-7 h-7" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-foreground">
+                    Hi{user?.name ? ` ${user.name.split(' ')[0]}` : ''}, what should we tackle?
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    I can read and update your applications, tasks, events and goals.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
+                  {SUGGESTIONS.map((suggestion) => (
+                    <button
+                      key={suggestion.label}
+                      onClick={() => submit(suggestion.label)}
+                      className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-xs font-medium text-foreground hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                    >
+                      <suggestion.icon className="w-4 h-4 text-primary shrink-0" />
+                      {suggestion.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {messages.map((message) => {
+              const isUser = message.role === 'user';
+              return (
+                <div
+                  key={message.id}
+                  className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
+                >
+                  {!isUser && (
+                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <Bot className="w-4 h-4" />
+                    </div>
+                  )}
+                  <div className={`max-w-[85%] ${isUser ? 'items-end' : ''}`}>
+                    <div
+                      className={`rounded-2xl px-4 py-2.5 space-y-2 ${
+                        isUser
+                          ? 'bg-primary text-primary-foreground'
+                          : 'bg-muted/40 border border-border'
+                      }`}
+                    >
+                      {message.parts.map((part, index) => (
+                        <MessagePart key={`${message.id}-${index}`} part={part} isUser={isUser} />
+                      ))}
+                    </div>
+                    {!isUser && (
+                      <div className="mt-1 flex items-center gap-1">
+                        <button
+                          onClick={() => void copyMessage(message)}
+                          className="p-1 rounded text-muted-foreground hover:bg-muted transition-colors"
+                          title="Copy"
+                        >
+                          {copiedId === message.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        </button>
+                        {message.id === messages[messages.length - 1]?.id && !isBusy && (
+                          <button
+                            onClick={() => void regenerate()}
+                            className="p-1 rounded text-muted-foreground hover:bg-muted transition-colors"
+                            title="Regenerate"
+                          >
+                            <RefreshCw className="w-3 h-3" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {isUser && (
+                    <div className="w-8 h-8 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-bold shrink-0">
+                      {getInitials(user?.name ?? 'Me')}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            {status === 'submitted' && (
+              <div className="flex gap-3">
+                <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div className="rounded-2xl bg-muted/40 border border-border px-4 py-3 flex gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:120ms]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:240ms]" />
+                </div>
+              </div>
+            )}
+
+            {error && (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+                {error.message || 'The agent failed to answer. Check your OpenRouter key and try again.'}
+              </div>
+            )}
+
+            <div ref={bottomRef} />
+          </div>
+
+          <div className="border-t border-border p-3">
+            <div className="flex items-end gap-2">
+              <textarea
+                ref={inputRef}
+                value={input}
+                onChange={(event) => setInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    submit(input);
+                  }
+                }}
+                rows={1}
+                placeholder="Ask about your applications, tasks, events or goals..."
+                className="flex-1 max-h-40 min-h-[42px] resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+              />
+              {isBusy ? (
+                <Button variant="outline" onClick={stop} title="Stop">
+                  <Square className="w-4 h-4" />
+                </Button>
+              ) : (
+                <Button onClick={() => submit(input)} disabled={!input.trim()}>
+                  <Send className="w-4 h-4" />
+                </Button>
+              )}
+            </div>
+            <p className="mt-2 px-1 text-[10px] text-muted-foreground">
+              The agent can create and update your data. Review important changes.
+            </p>
+          </div>
+        </Card>
       </div>
 
       <DeleteConfirmModal
-        isOpen={!!deleteConvId}
-        onClose={() => setDeleteConvId(null)}
-        onConfirm={() => deleteConvId && deleteConversation(deleteConvId)}
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={confirmDelete}
         title="Delete conversation"
-        description="This will permanently remove this conversation and all its messages. This action cannot be undone."
+        description={`Are you sure you want to delete "${deleteTarget?.title ?? 'this conversation'}"? This action cannot be undone.`}
       />
     </DashboardLayout>
   );

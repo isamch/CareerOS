@@ -23,6 +23,7 @@ Instead of scattered spreadsheets and forgotten follow-ups, CareerOS gives you a
 - **Smart Notifications** — reminders, insights, and motivation alerts
 - **Analytics Dashboard** — charts and stats for your full job search activity
 - **Admin Panel** — user management and system statistics
+- **AI Agent** — chat copilot (OpenRouter) that reads and updates your real data through tools
 - **Dark Mode** — full dark/light mode support
 - **Responsive** — works on mobile and desktop
 
@@ -39,8 +40,10 @@ Instead of scattered spreadsheets and forgotten follow-ups, CareerOS gives you a
 | Animations | Framer Motion |
 | Charts | Recharts |
 | Icons | Lucide React |
-| Auth | JWT + bcrypt |
-| Database | SQLite + Prisma ORM |
+| Auth | Supabase Auth (email + password) |
+| Database | Supabase Postgres + Row Level Security |
+| Storage | Supabase Storage (private `cvs` bucket) |
+| AI | OpenRouter via Vercel AI SDK (`ai`, `@ai-sdk/react`) |
 | Runtime | Node.js 22+ |
 
 ---
@@ -54,10 +57,18 @@ CareerOS/
     │   ├── app/
     │   │   ├── (auth)/         # login, register
     │   │   ├── (dashboard)/    # all main pages
-    │   │   └── admin/          # admin-only pages
+    │   │   ├── admin/          # admin-only pages
+    │   │   └── api/agent/      # streaming AI agent endpoint
     │   ├── components/         # reusable UI components
     │   ├── contexts/           # Auth, Theme global state
-    │   └── lib/                # types, utils, helpers
+    │   ├── lib/
+    │   │   ├── ai/             # OpenRouter provider + agent tools
+    │   │   ├── data/           # typed Supabase data layer
+    │   │   └── supabase/       # clients, session proxy, DB types
+    │   ├── proxy.ts            # session refresh + route guard
+    │   └── supabase/
+    │       ├── schema.sql      # tables, triggers, RLS, storage policies
+    │       └── seed.sql        # demo data
     ├── package.json
     └── tailwind.config.js
 ```
@@ -70,18 +81,36 @@ CareerOS/
 
 - [Node.js](https://nodejs.org/) 22 or newer installed on your machine
 - npm 10 or newer
+- a Supabase project (free tier is enough)
 
-### Run locally
+### 1. Configure environment
 
 ```bash
-# clone the repo
-git clone https://github.com/your-username/careeros.git
-cd careeros/CareerOS
+cd CareerOS
+cp .env.example .env.local
+```
 
-# install dependencies
+Fill in `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+(Supabase → Project Settings → API). Add `OPENROUTER_API_KEY` only if you want
+the AI agent.
+
+### 2. Create the database
+
+Open the Supabase SQL Editor and run, in order:
+
+1. `supabase/schema.sql` — tables, triggers, RLS policies and the private `cvs` bucket
+2. `supabase/seed.sql` — optional demo data (requires the auth user described inside the file)
+
+Then create your account from `/register` and promote it to admin:
+
+```sql
+update public.profiles set role = 'ADMIN' where email = 'you@example.com';
+```
+
+### 3. Run locally
+
+```bash
 npm install
-
-# start the dev server
 npm run dev
 ```
 
@@ -120,6 +149,7 @@ npm run typecheck  # tsc --noEmit
 - [x] Calendar & events
 - [x] Notifications
 - [x] Admin panel
+- [x] AI agent (OpenRouter tools over real data)
 - [ ] AI-powered CV analysis
 - [ ] Auto cover letter generation
 - [ ] LinkedIn / Indeed integration

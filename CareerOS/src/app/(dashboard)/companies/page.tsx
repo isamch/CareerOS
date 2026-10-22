@@ -10,7 +10,16 @@ import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { Company, CustomField } from '@/lib/types';
-import { mockCompanies, mockApplications, currentUser } from '@/lib/mockData';
+import {
+  createCompany,
+  deleteCompany,
+  listApplications,
+  listCompanies,
+  listCustomFields,
+  saveCustomFields,
+  updateCompany
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { generateId, getInitials } from '@/lib/utils';
 import {
   Building2,
@@ -31,7 +40,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 export default function CompaniesPage() {
   const router = useRouter();
-  const [companies, setCompanies] = useState<Company[]>(mockCompanies);
+  const { data: companiesData, setData: setCompanies } = useAsyncData(
+    () => listCompanies(),
+    []
+  );
+  const { data: applicationsData } = useAsyncData(() => listApplications(), []);
+  const companies = companiesData ?? [];
+  const applications = applicationsData ?? [];
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -67,7 +82,7 @@ export default function CompaniesPage() {
     setCustomFields([]);
     setIsModalOpen(true);
   };
-  const handleEdit = (company: Company) => {
+  const handleEdit = async (company: Company) => {
     setEditingCompany(company);
     setFormData({
       name: company.name,
@@ -78,56 +93,63 @@ export default function CompaniesPage() {
       linkedin: company.linkedin,
       notes: company.notes
     });
-    setCustomFields(company.custom_fields || []);
+    setCustomFields([]);
     setIsModalOpen(true);
+    try {
+      const fields = await listCustomFields('company', company.id);
+      setCustomFields(fields);
+    } catch (error) {
+      console.error('Could not load the custom fields', error);
+    }
   };
   const handleDeleteRequest = (company: Company) => {
     setCompanyToDelete(company);
     setIsDeleteModalOpen(true);
   };
-  const handleConfirmDelete = () => {
-    if (companyToDelete) {
-      setCompanies((prev) => prev.filter((c) => c.id !== companyToDelete.id));
+  const handleConfirmDelete = async () => {
+    if (!companyToDelete) return;
+    try {
+      await deleteCompany(companyToDelete.id);
+      setCompanies((prev) => (prev ?? []).filter((c) => c.id !== companyToDelete.id));
       setCompanyToDelete(null);
       setIsDeleteModalOpen(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the company');
     }
   };
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name) return;
-    if (editingCompany) {
-      setCompanies((prev) =>
-        prev.map((c) =>
-          c.id === editingCompany.id ?
-            {
-              ...c,
-              ...formData,
-              custom_fields: customFields,
-              updated_at: new Date().toISOString()
-            } as Company :
-            c
-        )
-      );
-    } else {
-      const newCompany: Company = {
-        id: generateId(),
-        user_id: currentUser.id,
+    try {
+      const payload = {
         name: formData.name,
-        description: formData.description,
-        location: formData.location,
-        website: formData.website,
-        hr_email: formData.hr_email,
-        linkedin: formData.linkedin,
-        notes: formData.notes,
-        custom_fields: customFields,
-        employees: [],
-        comments: [],
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
+        description: formData.description ?? null,
+        location: formData.location ?? null,
+        website: formData.website ?? null,
+        hr_email: formData.hr_email ?? null,
+        linkedin: formData.linkedin ?? null,
+        notes: formData.notes ?? null
       };
-      setCompanies((prev) => [newCompany, ...prev]);
+
+      if (editingCompany) {
+        const updated = await updateCompany(editingCompany.id, payload);
+        await saveCustomFields('company', editingCompany.id, customFields);
+        setCompanies((prev) =>
+          (prev ?? []).map((c) =>
+            c.id === editingCompany.id ? { ...updated, custom_fields: customFields } : c
+          )
+        );
+      } else {
+        const newCompany = await createCompany(payload);
+        if (customFields.length > 0) {
+          await saveCustomFields('company', newCompany.id, customFields);
+        }
+        setCompanies((prev) => [{ ...newCompany, custom_fields: customFields }, ...(prev ?? [])]);
+      }
+      setIsModalOpen(false);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the company');
     }
-    setIsModalOpen(false);
   };
   const handleAddCustomField = () => {
     setCustomFields([
@@ -158,7 +180,7 @@ export default function CompaniesPage() {
     setCustomFields((prev) => prev.filter((f) => f.id !== id));
   };
   const getApplicationCount = (companyId: string) => {
-    return mockApplications.filter((app) => app.company_id === companyId).length;
+    return applications.filter((app) => app.company_id === companyId).length;
   };
 
   // Company-specific Analytics Data

@@ -20,7 +20,20 @@ import {
   ContactMethod,
   ApplicationStatus
 } from '@/lib/types';
-import { mockCompanies, mockApplications, currentUser } from '@/lib/mockData';
+import {
+  createComment,
+  createCompanyEmployee,
+  deleteComment,
+  deleteCompany,
+  deleteCompanyEmployee,
+  getCompany,
+  listApplications,
+  listComments,
+  listCompanyEmployees,
+  updateCompany,
+  updateCompanyEmployee
+} from '@/lib/data';
+import { useAuth } from '@/contexts/AuthContext';
 import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
 import {
   ArrowLeft, Building2, ExternalLink, Users, Briefcase, 
@@ -185,6 +198,7 @@ export default function CompanyDetailPage() {
   const router = useRouter();
   const { isDark } = useTheme();
   
+  const { user } = useAuth();
   const [company, setCompany] = useState<Company | null>(null);
   const [companyApps, setCompanyApps] = useState<Application[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -205,24 +219,38 @@ export default function CompanyDetailPage() {
   const [openContactTypeDropdownId, setOpenContactTypeDropdownId] = useState<string | null>(null);
 
   useEffect(() => {
-    const foundCompany = mockCompanies.find((c) => c.id === id);
-    if (foundCompany) {
-      // Map old email/linkedin to the new methods array for backward compatibility
-      if (foundCompany.employees) {
-         foundCompany.employees = foundCompany.employees.map(emp => {
-            const mods = emp.methods || [];
-            if (!emp.methods && emp.email) mods.push({ id: generateId(), type: 'Email', value: emp.email });
-            if (!emp.methods && emp.linkedin) mods.push({ id: generateId(), type: 'LinkedIn', value: emp.linkedin });
-            return { ...emp, methods: mods };
-         });
-      }
+    let cancelled = false;
 
-      setCompany(foundCompany);
-      setComments(foundCompany.comments || []);
-      
-      const relatedApps = mockApplications.filter(a => a.company_id === id);
-      setCompanyApps(relatedApps);
-    }
+    Promise.all([
+      getCompany(id),
+      listCompanyEmployees(id),
+      listComments('company', id),
+      listApplications()
+    ])
+      .then(([loadedCompany, employees, loadedComments, applications]) => {
+        if (cancelled) return;
+        if (loadedCompany) {
+          setCompany({
+            ...loadedCompany,
+            employees: employees.map((employee) => {
+              if (employee.methods && employee.methods.length > 0) return employee;
+              const methods: ContactMethod[] = [];
+              if (employee.email) methods.push({ id: generateId(), type: 'Email', value: employee.email });
+              if (employee.linkedin) methods.push({ id: generateId(), type: 'LinkedIn', value: employee.linkedin });
+              return { ...employee, methods };
+            })
+          });
+          setCompanyApps(applications.filter((application) => application.company_id === id));
+        }
+        setComments(loadedComments);
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the company', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   if (!company) {
@@ -235,11 +263,32 @@ export default function CompanyDetailPage() {
     );
   }
 
-  const handleUpdateCompany = (updates: Partial<Company>) => {
+  const handleUpdateCompany = async (updates: Partial<Company>) => {
+    const previous = company;
     setCompany({ ...company, ...updates, updated_at: new Date().toISOString() });
+    try {
+      const patch: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(updates)) {
+        if (key === 'employees' || key === 'comments' || key === 'custom_fields') continue;
+        patch[key] = value === undefined ? null : value;
+      }
+      if (Object.keys(patch).length === 0) return;
+      const updated = await updateCompany(company.id, patch as never);
+      setCompany({ ...updated, employees: company.employees, custom_fields: company.custom_fields });
+    } catch (error) {
+      setCompany(previous);
+      alert(error instanceof Error ? error.message : 'Could not save the changes');
+    }
   };
 
-  const handleDelete = () => router.push('/companies');
+  const handleDelete = async () => {
+    try {
+      await deleteCompany(company.id);
+      router.push('/companies');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the company');
+    }
+  };
 
   // Contacts Handlers
   const openEditContact = (emp: Employee) => {
@@ -258,29 +307,42 @@ export default function CompanyDetailPage() {
     setNewContactMethods([{ id: generateId(), type: 'LinkedIn', value: '' }]);
   };
 
-  const handleSaveContact = () => {
+  const handleSaveContact = async () => {
     if (!newContactName) return;
     const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
-    
-    if (editingContactId) {
-      handleUpdateCompany({
-        employees: company.employees?.map(c => 
-          c.id === editingContactId 
-            ? { ...c, name: newContactName, role: newContactRole, methods: cleanedMethods } 
-            : c
-        )
-      });
-    } else {
-      const contact: Employee = {
-        id: generateId(),
-        company_id: company.id,
-        name: newContactName,
-        role: newContactRole,
-        methods: cleanedMethods
-      };
-      handleUpdateCompany({ employees: [...(company.employees || []), contact] });
+
+    try {
+      if (editingContactId) {
+        const updatedContact = await updateCompanyEmployee(editingContactId, {
+          name: newContactName,
+          role: newContactRole || undefined,
+          methods: cleanedMethods
+        });
+        setCompany({
+          ...company,
+          employees: (company.employees ?? []).map(c => c.id === editingContactId ? updatedContact : c)
+        });
+      } else {
+        const contact = await createCompanyEmployee(company.id, {
+          name: newContactName,
+          role: newContactRole || undefined,
+          methods: cleanedMethods
+        });
+        setCompany({ ...company, employees: [...(company.employees ?? []), contact] });
+      }
+      resetContactForm();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not save the contact');
     }
-    resetContactForm();
+  };
+
+  const handleDeleteContact = async (contactId: string) => {
+    try {
+      await deleteCompanyEmployee(contactId);
+      setCompany({ ...company, employees: (company.employees ?? []).filter(c => c.id !== contactId) });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the contact');
+    }
   };
 
   const addContactMethodField = () => {
@@ -303,20 +365,25 @@ export default function CompanyDetailPage() {
     : { backgroundColor: '#ffffff', borderColor: '#e2e8f0', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)' };
 
   // Comments Handlers
-  const handleAddComment = (e: React.FormEvent) => {
+  const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newComment.trim()) return;
-    const comment: Comment = {
-      id: generateId(),
-      user_id: currentUser.id,
-      user_name: currentUser.name,
-      text: newComment,
-      created_at: new Date().toISOString()
-    };
-    setComments([...comments, comment]);
-    setNewComment('');
+    try {
+      const comment = await createComment('company', company.id, newComment.trim(), user?.name ?? 'Me');
+      setComments([...comments, comment]);
+      setNewComment('');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not add the comment');
+    }
   };
-  const handleDeleteComment = (commentId: string) => setComments(comments.filter((c) => c.id !== commentId));
+  const handleDeleteComment = async (commentId: string) => {
+    try {
+      await deleteComment(commentId);
+      setComments(comments.filter((c) => c.id !== commentId));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+    }
+  };
 
 
   const tabs: { id: TabType, label: string, icon: any, count?: number }[] = [
@@ -514,9 +581,14 @@ export default function CompanyDetailPage() {
                                   <p className="font-semibold text-foreground text-sm">{contact.name}</p>
                                   {contact.role && <p className="text-xs text-muted-foreground">{contact.role}</p>}
                                 </div>
-                                <button onClick={() => openEditContact(contact)} className="opacity-0 group-hover:opacity-100 p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all">
-                                  <Edit2 className="w-4 h-4" />
-                                </button>
+                                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                  <button onClick={() => openEditContact(contact)} className="p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary">
+                                    <Edit2 className="w-4 h-4" />
+                                  </button>
+                                  <button onClick={() => handleDeleteContact(contact.id)} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
                               </div>
                               <div className="flex flex-col gap-2 border-t border-border pt-3">
                                 {contact.methods && contact.methods.map(m => {
@@ -610,7 +682,7 @@ export default function CompanyDetailPage() {
                     </div>
 
                     <form onSubmit={handleAddComment} className="mt-8 pt-6 border-t border-border flex gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(currentUser.name)}</div>
+                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(user?.name ?? 'Me')}</div>
                       <div className="flex-1 relative">
                         <Textarea placeholder="Add a research note, event, or comment..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
                         <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>

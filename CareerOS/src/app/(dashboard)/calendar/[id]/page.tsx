@@ -32,8 +32,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { mockEvents, mockApplications } from '@/lib/mockData';
-import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
+import { deleteEvent, getApplication, getEvent, updateEvent as saveEvent } from '@/lib/data';
+import { EventType, EventPriority, Event as CalEvent, type Application } from '@/lib/types';
 
 // ── InlineEdit ───────────────────────────────────────────────────────────────
 interface InlineEditProps {
@@ -224,11 +224,38 @@ export default function EventDetailPage() {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
-  const found = mockEvents.find((e) => e.id === id);
-  const [event, setEvent] = useState<CalEvent | undefined>(found);
+  const [event, setEvent] = useState<CalEvent | undefined>(undefined);
+  const [linkedApp, setLinkedApp] = useState<Application | undefined>(undefined);
 
-  const updateEvent = (updates: Partial<CalEvent>) =>
+  useEffect(() => {
+    let cancelled = false;
+    getEvent(id)
+      .then(async (loadedEvent) => {
+        if (cancelled || !loadedEvent) return;
+        setEvent(loadedEvent);
+        if (loadedEvent.application_id) {
+          const application = await getApplication(loadedEvent.application_id);
+          if (!cancelled && application) setLinkedApp(application);
+        }
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the event', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  const updateEvent = (updates: Partial<CalEvent>) => {
     setEvent(prev => prev ? { ...prev, ...updates } : prev);
+    const patch: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(updates)) {
+      patch[key] = value === undefined ? null : value;
+    }
+    saveEvent(id, patch as never).catch((error: unknown) => {
+      alert(error instanceof Error ? error.message : 'Could not save the event');
+    });
+  };
 
   if (!event) {
     return (
@@ -243,9 +270,7 @@ export default function EventDetailPage() {
     );
   }
 
-  const linkedApp = event.application_id
-    ? mockApplications.find(a => a.id === event.application_id)
-    : null;
+
 
   const eventDate = new Date(event.date);
   const endDate = event.end_date ? new Date(event.end_date) : null;
@@ -660,7 +685,15 @@ export default function EventDetailPage() {
       <DeleteConfirmModal
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
-        onConfirm={() => { setDeleteModalOpen(false); router.push('/calendar'); }}
+        onConfirm={async () => {
+          try {
+            await deleteEvent(id);
+            setDeleteModalOpen(false);
+            router.push('/calendar');
+          } catch (error) {
+            alert(error instanceof Error ? error.message : 'Could not delete the event');
+          }
+        }}
         title="Delete Event"
         description={`Are you sure you want to delete "${event.title}"? This action cannot be undone.`}
       />

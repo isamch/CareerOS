@@ -19,13 +19,22 @@ import { Badge } from '@/components/ui/Badge';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { useTheme } from '@/contexts/ThemeContext';
-import { mockNotifications } from '@/lib/mockData';
-import { NotificationType, Notification } from '@/lib/types';
+import {
+  deleteNotification,
+  listNotifications,
+  markAllNotificationsRead,
+  setNotificationRead
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { NotificationType } from '@/lib/types';
 import { formatRelativeDate } from '@/lib/utils';
 type FilterTab = 'ALL' | 'UNREAD' | 'READ';
 export default function NotificationsPage() {
-  const [notifications, setNotifications] =
-  useState<Notification[]>(mockNotifications);
+  const { data: notificationsData, setData: setNotifications } = useAsyncData(
+    () => listNotifications(),
+    []
+  );
+  const notifications = notificationsData ?? [];
   const [activeTab, setActiveTab] = useState<FilterTab>('ALL');
   const [typeFilter, setTypeFilter] = useState<NotificationType | 'ALL'>('ALL');
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -65,64 +74,53 @@ export default function NotificationsPage() {
       return matchTab && matchType;
     });
   }, [notifications, activeTab, typeFilter]);
+  const persistRead = async (ids: string[], isRead: boolean) => {
+    setNotifications((prev) => (prev ?? []).map((n) => (ids.includes(n.id) ? { ...n, is_read: isRead } : n)));
+    try {
+      await Promise.all(ids.map((id) => setNotificationRead(id, isRead)));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update the notification');
+    }
+  };
   const handleMarkRead = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setNotifications((prev) =>
-    prev.map((n) =>
-    n.id === id ?
-    {
-      ...n,
-      is_read: true
-    } :
-    n
-    )
-    );
+    void persistRead([id], true);
   };
   const handleMarkUnread = (id: string, e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
-    setNotifications((prev) =>
-    prev.map((n) =>
-    n.id === id ?
-    {
-      ...n,
-      is_read: false
-    } :
-    n
-    )
-    );
+    void persistRead([id], false);
   };
-  const handleMarkAllRead = () => {
-    setNotifications((prev) =>
-    prev.map((n) => ({
-      ...n,
-      is_read: true
-    }))
-    );
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => (prev ?? []).map((n) => ({ ...n, is_read: true })));
+    try {
+      await markAllNotificationsRead();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update the notifications');
+    }
   };
   const handleMarkSelectedRead = () => {
-    setNotifications((prev) =>
-    prev.map((n) =>
-    selectedIds.has(n.id) ?
-    {
-      ...n,
-      is_read: true
-    } :
-    n
-    )
-    );
+    const ids = [...selectedIds];
     setSelectedIds(new Set());
+    void persistRead(ids, true);
   };
-  const handleDeleteConfirm = () => {
+  const handleDeleteConfirm = async () => {
+    let ids: string[] = [];
     if (deleteTarget === 'ALL_READ') {
-      setNotifications((prev) => prev.filter((n) => !n.is_read));
+      ids = notifications.filter((n) => n.is_read).map((n) => n.id);
     } else if (deleteTarget === 'SELECTED') {
-      setNotifications((prev) => prev.filter((n) => !selectedIds.has(n.id)));
+      ids = notifications.filter((n) => selectedIds.has(n.id)).map((n) => n.id);
       setSelectedIds(new Set());
     } else if (typeof deleteTarget === 'string') {
-      setNotifications((prev) => prev.filter((n) => n.id !== deleteTarget));
+      ids = [deleteTarget];
     }
+    setNotifications((prev) => (prev ?? []).filter((n) => !ids.includes(n.id)));
     setDeleteModalOpen(false);
     setDeleteTarget(null);
+    try {
+      await Promise.all(ids.map((id) => deleteNotification(id)));
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the notifications');
+    }
   };
   const toggleSelection = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();

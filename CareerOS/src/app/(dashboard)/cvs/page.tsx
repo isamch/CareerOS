@@ -21,14 +21,24 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { mockCVs, mockApplications } from '@/lib/mockData';
+import {
+  deleteCV,
+  getCVDownloadUrl,
+  listApplications,
+  listCVs,
+  updateCV
+} from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { CV } from '@/lib/types';
-import { formatDate } from '@/lib/utils';
+import { formatDate, formatFileSize } from '@/lib/utils';
 
 export default function CVsPage() {
-  const [cvs, setCvs] = useState<CV[]>(mockCVs);
+  const { data: cvsData, setData: setCvs } = useAsyncData(() => listCVs(), []);
+  const { data: applicationsData } = useAsyncData(() => listApplications(), []);
+  const cvs = cvsData ?? [];
+  const applications = applicationsData ?? [];
   const [searchQuery, setSearchQuery] = useState('');
-  const [defaultCvId, setDefaultCvId] = useState<string | null>(mockCVs[0]?.id || null);
+  const [defaultCvId, setDefaultCvId] = useState<string | null>(null);
   const [editingCvId, setEditingCvId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [selectedCv, setSelectedCv] = useState<CV | null>(null);
@@ -45,17 +55,21 @@ export default function CVsPage() {
     }
   };
 
-  const confirmDelete = () => {
-    if (cvToDelete) {
-      setCvs(cvs.filter((cv) => cv.id !== cvToDelete.id));
+  const confirmDelete = async () => {
+    if (!cvToDelete) return;
+    try {
+      await deleteCV(cvToDelete.id);
+      setCvs((prev) => (prev ?? []).filter((cv) => cv.id !== cvToDelete.id));
       if (selectedCv?.id === cvToDelete.id) setSelectedCv(null);
       setDeleteModalOpen(false);
       setCvToDelete(null);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the CV');
     }
   };
 
   const getUsageCount = (cvId: string) => {
-    return mockApplications.filter((app) => app.cv_id === cvId).length;
+    return applications.filter((app) => app.cv_id === cvId).length;
   };
 
   const filteredCvs = cvs.filter(cv =>
@@ -66,27 +80,35 @@ export default function CVsPage() {
     setDefaultCvId(id);
   };
 
-  const handleDownload = (cv: CV, e?: React.MouseEvent) => {
+  const handleDownload = async (cv: CV, e?: React.MouseEvent) => {
     e?.stopPropagation();
-    const link = document.createElement('a');
-    link.href = '#';
-    link.setAttribute('download', cv.name);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    try {
+      const url = await getCVDownloadUrl(cv.file_path);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not open the CV');
+    }
   };
 
-  const handleRename = (id: string, newName: string) => {
-    setCvs(cvs.map(cv => cv.id === id ? { ...cv, name: newName } : cv));
+  const handleRename = async (id: string, newName: string) => {
+    const trimmed = newName.trim();
     setEditingCvId(null);
+    if (!trimmed) return;
+    setCvs((prev) => (prev ?? []).map((cv) => (cv.id === id ? { ...cv, name: trimmed } : cv)));
+    try {
+      await updateCV(id, { name: trimmed });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not rename the CV');
+    }
   };
 
+  const effectiveDefaultCvId = defaultCvId ?? cvs[0]?.id ?? null;
   const mostUsedCv = [...cvs].sort(
     (a, b) => getUsageCount(b.id) - getUsageCount(a.id)
   )[0];
 
   const linkedApps = selectedCv
-    ? mockApplications.filter((app) => app.cv_id === selectedCv.id)
+    ? applications.filter((app) => app.cv_id === selectedCv.id)
     : [];
 
   return (
@@ -161,7 +183,7 @@ export default function CVsPage() {
               <tbody className="divide-y divide-border">
                 {filteredCvs.map((cv) => {
                   const usage = getUsageCount(cv.id);
-                  const isDefault = defaultCvId === cv.id;
+                  const isDefault = effectiveDefaultCvId === cv.id;
                   return (
                     <tr
                       key={cv.id}
@@ -209,7 +231,7 @@ export default function CVsPage() {
                         </Badge>
                       </td>
                       <td className="px-5 py-3 text-sm text-muted-foreground">
-                        {Math.floor(Math.random() * 500 + 100)} KB
+                        {formatFileSize(cv.file_size)}
                       </td>
                       <td className="px-5 py-3 text-right">
                         <div className="flex justify-end gap-1">
@@ -290,12 +312,12 @@ export default function CVsPage() {
                     <p className="text-sm font-bold text-foreground">{getUsageCount(selectedCv.id)} jobs</p>
                   </div>
                   <div className="p-3 rounded-xl bg-muted/30 border border-border">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">ATS Score</p>
-                    <p className="text-sm font-bold text-emerald-500">89%</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">File Size</p>
+                    <p className="text-sm font-bold text-foreground">{formatFileSize(selectedCv.file_size)}</p>
                   </div>
                   <div className="p-3 rounded-xl bg-muted/30 border border-border">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Response</p>
-                    <p className="text-sm font-bold text-primary">+12.4%</p>
+                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mb-1">Applicants</p>
+                    <p className="text-sm font-bold text-primary">{linkedApps.length}</p>
                   </div>
                 </div>
 
@@ -303,12 +325,12 @@ export default function CVsPage() {
                 <button
                   onClick={() => handleSetDefault(selectedCv.id)}
                   className={`w-full h-10 rounded-xl border text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-                    defaultCvId === selectedCv.id
+                    effectiveDefaultCvId === selectedCv.id
                       ? 'border-primary/30 bg-primary/5 text-primary cursor-default'
                       : 'border-border hover:border-primary/40 hover:bg-primary/5 text-muted-foreground hover:text-foreground cursor-pointer'
                   }`}
                 >
-                  {defaultCvId === selectedCv.id ? (
+                  {effectiveDefaultCvId === selectedCv.id ? (
                     <>
                       <CheckCircle2 className="w-4 h-4" /> Default CV
                     </>

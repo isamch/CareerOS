@@ -1,13 +1,15 @@
 import React from 'react';
 import { Card } from '../ui/Card';
-import { mockApplications } from '@/lib/mockData';
+import { listApplications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { formatRelativeDate, getStatusColor } from '@/lib/utils';
 import { Building2, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function RecentApplications() {
+  const { data: applications } = useAsyncData(() => listApplications(), []);
   // Get 5 most recent applications
-  const recentApps = [...mockApplications].
+  const recentApps = [...(applications ?? [])].
   sort(
     (a, b) =>
     new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime()

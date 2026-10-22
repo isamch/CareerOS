@@ -28,7 +28,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
-import { mockApplications } from '@/lib/mockData';
+import { createEvent, listApplications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { EventType, EventPriority } from '@/lib/types';
 
 const TYPE_CONFIG = {
@@ -104,10 +105,31 @@ export default function NewEventPage() {
     return () => document.removeEventListener('mousedown', handleMouseDown);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const { data: applicationsData } = useAsyncData(() => listApplications(), []);
+  const applications = applicationsData ?? [];
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title) return;
-    router.push('/calendar');
+    if (!title || !date) return;
+    try {
+      await createEvent({
+        title,
+        type,
+        priority,
+        organizer: organizer || null,
+        date: new Date(date).toISOString(),
+        end_date: endDate ? new Date(endDate).toISOString() : null,
+        duration_minutes: durationMinutes ? parseInt(durationMinutes, 10) : null,
+        location: location || null,
+        meeting_url: meetingUrl || null,
+        description: description || null,
+        preparation_notes: preparationNotes || null,
+        application_id: applicationId || null
+      });
+      router.push('/calendar');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not create the event');
+    }
   };
 
   const tabs = [
@@ -484,7 +506,7 @@ export default function NewEventPage() {
                             <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
                             <span className={`truncate ${applicationId ? '' : 'text-muted-foreground'}`}>
                               {applicationId
-                                ? (() => { const a = mockApplications.find(a => a.id === applicationId); return a ? `${a.company?.name} — ${a.position}` : 'Linked'; })()
+                                ? (() => { const a = applications.find(a => a.id === applicationId); return a ? `${a.company?.name} — ${a.position}` : 'Linked'; })()
                                 : 'No application linked'}
                             </span>
                           </div>
@@ -495,7 +517,7 @@ export default function NewEventPage() {
                             className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-primary/10 transition-colors ${!applicationId ? 'text-primary font-medium' : 'text-foreground'}`}>
                             No application linked
                           </button>
-                          {mockApplications.map(app => (
+                          {applications.map(app => (
                             <button key={app.id} type="button" onClick={() => { setApplicationId(app.id); setAppOpen(false); }}
                               className={`w-full flex items-center gap-2 px-3 py-2 text-sm hover:bg-primary/10 transition-colors ${applicationId === app.id ? 'text-primary font-medium' : 'text-foreground'}`}>
                               {app.company?.name} — {app.position}

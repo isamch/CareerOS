@@ -17,7 +17,7 @@ import {
   Application,
   ApplicationStatus
 } from '@/lib/types';
-import { mockUsers, mockApplications } from '@/lib/mockData';
+import { deleteUser, getProfile, listApplications, updateUserProfile } from '@/lib/data';
 import { getInitials, formatDate, formatRelativeDate } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -123,18 +123,38 @@ export default function AdminUserDetail() {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   useEffect(() => {
-    const found = mockUsers.find(u => u.id === params.id);
-    setUser(found || null);
-    setUserApps(mockApplications.filter(a => a.user_id === params.id));
+    let cancelled = false;
+    Promise.all([getProfile(params.id), listApplications(params.id)])
+      .then(([profile, applications]) => {
+        if (cancelled) return;
+        setUser(profile);
+        setUserApps(applications);
+      })
+      .catch((error: unknown) => {
+        console.error('Could not load the user', error);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [params.id]);
 
-  const updateUser = (field: keyof User, value: string) => {
+  const updateUser = async (field: 'name' | 'career_field' | 'bio', value: string) => {
     setUser(prev => prev ? { ...prev, [field]: value } : prev);
+    try {
+      await updateUserProfile(params.id, { [field]: value });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not update the user');
+    }
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     setShowDeleteModal(false);
-    router.push('/admin');
+    try {
+      await deleteUser(params.id);
+      router.push('/admin');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the user');
+    }
   };
 
   if (!user) {
@@ -208,7 +228,7 @@ export default function AdminUserDetail() {
             <div className="text-sm text-muted-foreground flex items-center gap-4 flex-wrap">
               <span className="flex items-center gap-1.5">
                 <Mail className="w-3.5 h-3.5" />
-                <InlineEdit value={user.email} onSave={v => updateUser('email', v)} placeholder="Email" />
+                <span className="text-sm text-muted-foreground">{user.email}</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5" />

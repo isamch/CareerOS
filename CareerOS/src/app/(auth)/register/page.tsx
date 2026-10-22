@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -8,19 +9,25 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Rocket, Mail, Lock, User, Briefcase } from 'lucide-react';
 export default function RegisterPage() {
   const { register } = useAuth();
+  const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [careerField, setCareerField] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    // Simulate network request
-    setTimeout(() => {
-      register(name, email, password);
+    setError(null);
+    try {
+      await register(name, email, password, careerField);
+      router.push('/dashboard');
+    } catch (registerError) {
+      setError(registerError instanceof Error ? registerError.message : 'Could not create the account');
+    } finally {
       setIsLoading(false);
-    }, 800);
+    }
   };
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-muted/30 p-4 py-12">
@@ -116,6 +123,12 @@ export default function RegisterPage() {
                 Must be at least 8 characters
               </p>
             </div>
+
+            {error && (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {error}
+              </div>
+            )}
 
             <Button type="submit" className="w-full mt-4" loading={isLoading}>
               Create Account

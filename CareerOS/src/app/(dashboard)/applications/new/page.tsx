@@ -7,9 +7,11 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
-import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe, ChevronDown } from 'lucide-react';
-import { ApplicationStatus, Company } from '@/lib/types';
-import { mockCompanies, currentUser } from '@/lib/mockData';
+import Link from 'next/link';
+import { ArrowLeft, Save, Building2, Briefcase, MapPin, Link as LinkIcon, DollarSign, Calendar, Target, Globe, ChevronDown, FileText, Plus, X } from 'lucide-react';
+import { ApplicationStatus, type CustomField } from '@/lib/types';
+import { createApplication, createCompany, listCompanies, listCVs, saveCustomFields } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { generateId, getInitials } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/Badge';
@@ -30,7 +32,10 @@ export default function NewApplicationPage() {
   const router = useRouter();
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
-  const [companies] = useState<Company[]>(mockCompanies);
+  const { data: companiesData } = useAsyncData(() => listCompanies(), []);
+  const companies = companiesData ?? [];
+  const { data: cvsData } = useAsyncData(() => listCVs(), []);
+  const cvs = cvsData ?? [];
   const [activeTab, setActiveTab] = useState<'core' | 'details' | 'context'>('core');
   
   // Dropdown states
@@ -38,11 +43,13 @@ export default function NewApplicationPage() {
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isWorkModelDropdownOpen, setIsWorkModelDropdownOpen] = useState(false);
   const [isDateDropdownOpen, setIsDateDropdownOpen] = useState(false);
+  const [isCvDropdownOpen, setIsCvDropdownOpen] = useState(false);
   const [dateCalendarDate, setDateCalendarDate] = useState(new Date());
   const companyDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
   const workModelDropdownRef = useRef<HTMLDivElement>(null);
   const dateDropdownRef = useRef<HTMLDivElement>(null);
+  const cvDropdownRef = useRef<HTMLDivElement>(null);
   
   // Base Form Data
   const [position, setPosition] = useState('');
@@ -56,6 +63,19 @@ export default function NewApplicationPage() {
   const [appliedDate, setAppliedDate] = useState(new Date().toISOString().split('T')[0]);
   const [notes, setNotes] = useState('');
   const [jobDescription, setJobDescription] = useState('');
+  const [cvId, setCvId] = useState('');
+
+  // Custom Fields
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const addCustomField = () => {
+    setCustomFields((prev) => [...prev, { id: generateId(), key: '', value: '' }]);
+  };
+  const updateCustomField = (id: string, key: string, value: string) => {
+    setCustomFields((prev) => prev.map((field) => (field.id === id ? { ...field, key, value } : field)));
+  };
+  const removeCustomField = (id: string) => {
+    setCustomFields((prev) => prev.filter((field) => field.id !== id));
+  };
 
   // New Company Data
   const [newCompanyData, setNewCompanyData] = useState({ name: '', location: '', website: '' });
@@ -74,37 +94,64 @@ export default function NewApplicationPage() {
       if (dateDropdownRef.current && !dateDropdownRef.current.contains(e.target as Node)) {
         setIsDateDropdownOpen(false);
       }
+      if (cvDropdownRef.current && !cvDropdownRef.current.contains(e.target as Node)) {
+        setIsCvDropdownOpen(false);
+      }
     };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!position || !companyId) return;
 
-    let finalCompanyId = companyId;
-    
-    // Simulate creating a new company if 'new' is selected
-    if (finalCompanyId === 'new') {
-      const newComp: Company = {
-        id: generateId(),
-        user_id: currentUser.id,
-        name: newCompanyData.name || 'Unknown Company',
-        location: newCompanyData.location,
-        website: newCompanyData.website,
-        industry: 'Unknown',
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      };
-      // normally you would dispatch to global store here
-      finalCompanyId = newComp.id;
-    } else if (finalCompanyId === 'unknown') {
-      finalCompanyId = 'unknown';
-    }
+    try {
+      let finalCompanyId = companyId;
 
-    // Route back to applications list
-    router.push('/applications');
+      if (finalCompanyId === 'new') {
+        const newCompany = await createCompany({
+          name: newCompanyData.name || 'Unknown Company',
+          location: newCompanyData.location || null,
+          website: newCompanyData.website || null
+        });
+        finalCompanyId = newCompany.id;
+      } else if (finalCompanyId === 'unknown') {
+        const existing = companies.find((company) => company.name === 'Unknown Company');
+        const unknownCompany = existing ?? (await createCompany({ name: 'Unknown Company' }));
+        finalCompanyId = unknownCompany.id;
+      }
+
+      const created = await createApplication({
+        company_id: finalCompanyId,
+        position: position.trim(),
+        status,
+        source: source.trim() || null,
+        work_model: workModel || null,
+        salary_range: salaryRange.trim() || null,
+        applied_at: new Date(`${appliedDate}T12:00:00`).toISOString(),
+        notes: notes.trim() || null,
+        job_description: jobDescription.trim() || null,
+        cv_id: cvId || null
+      });
+
+      const fieldsToSave = customFields.filter((field) => field.key.trim());
+      if (fieldsToSave.length > 0) {
+        await saveCustomFields(
+          'application',
+          created.id,
+          fieldsToSave.map((field) => ({
+            ...field,
+            key: field.key.trim(),
+            value: field.value.trim()
+          }))
+        );
+      }
+
+      router.push('/applications');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not create the application');
+    }
   };
 
   const getCompanyPreviewName = () => {
@@ -377,7 +424,7 @@ export default function NewApplicationPage() {
                 {/* TAB 2: Application Details */}
                 {activeTab === 'details' && (
                   <div className="space-y-6">
-                    <Card padding="lg" className={`border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible ${isWorkModelDropdownOpen ? 'z-[90]' : ''}`}>
+                    <Card padding="lg" className={`border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible ${isWorkModelDropdownOpen || isCvDropdownOpen ? 'z-[90]' : ''}`}>
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Source</label>
                         <Input
@@ -593,6 +640,78 @@ export default function NewApplicationPage() {
                           )}
                         </div>
                       </div>
+
+                      <div className="col-span-1 sm:col-span-2 space-y-1.5 relative" ref={cvDropdownRef}>
+                        <label className="text-sm font-medium text-foreground">CV Used (Optional)</label>
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsCvDropdownOpen(!isCvDropdownOpen);
+                              setIsCompanyDropdownOpen(false);
+                              setIsStatusDropdownOpen(false);
+                              setIsWorkModelDropdownOpen(false);
+                              setIsDateDropdownOpen(false);
+                            }}
+                            className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 transition-all"
+                            style={selectStyle}
+                          >
+                            <span className={`flex items-center gap-2 ${!cvId ? 'text-muted-foreground' : ''}`}>
+                              <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                              {cvId ? cvs.find((cv) => cv.id === cvId)?.name || 'Selected CV' : 'None selected'}
+                            </span>
+                            <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCvDropdownOpen ? 'rotate-180' : ''}`} />
+                          </button>
+
+                          {isCvDropdownOpen && (
+                            <div
+                              className="absolute z-[100] w-full mt-1 rounded-lg border border-border shadow-xl py-1 max-h-60 overflow-y-auto"
+                              style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' }}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCvId('');
+                                  setIsCvDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors text-muted-foreground flex items-center"
+                                style={{ color: isDark ? '#94a3b8' : '#64748b' }}
+                              >
+                                None selected
+                                {!cvId && <span className="ml-auto text-xs text-primary">✓</span>}
+                              </button>
+                              {cvs.length > 0 && <div className="border-t border-border my-1" />}
+                              {cvs.map((cv) => (
+                                <button
+                                  key={cv.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setCvId(cv.id);
+                                    setIsCvDropdownOpen(false);
+                                  }}
+                                  className="w-full text-left px-3 py-2 text-sm hover:bg-primary/10 transition-colors flex items-center gap-2"
+                                  style={{ color: isDark ? '#f8fafc' : '#0f172a' }}
+                                >
+                                  <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                                  <span className="truncate">{cv.name}</span>
+                                  {cvId === cv.id && <span className="ml-auto text-xs text-primary">✓</span>}
+                                </button>
+                              ))}
+                              {cvs.length === 0 && (
+                                <div className="px-3 py-2 text-xs text-muted-foreground">
+                                  No CVs uploaded yet.{' '}
+                                  <Link href="/cvs/new" className="text-primary hover:underline font-medium">
+                                    Upload one
+                                  </Link>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          Link the resume version you submitted with this application.
+                        </p>
+                      </div>
                     </Card>
 
                     <div className="flex justify-end gap-3 p-2 pb-8">
@@ -624,6 +743,69 @@ export default function NewApplicationPage() {
                           className="min-h-[350px] bg-transparent focus:bg-background transition-colors resize-y text-foreground shadow-sm"
                         />
                       </div>
+                    </Card>
+
+                    <Card padding="lg" className="border-border space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                            <Plus className="w-4 h-4 text-primary" /> Custom Fields
+                          </h3>
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Track anything extra — referral contact, recruiter name, interview round, portfolio link…
+                          </p>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={addCustomField}
+                          icon={<Plus className="w-3.5 h-3.5" />}
+                        >
+                          Add Field
+                        </Button>
+                      </div>
+
+                      {customFields.length === 0 ? (
+                        <button
+                          type="button"
+                          onClick={addCustomField}
+                          className="w-full rounded-xl border border-dashed border-border px-4 py-6 text-sm text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/20 transition-colors"
+                        >
+                          No custom fields added yet — click to add your first one.
+                        </button>
+                      ) : (
+                        <div className="space-y-3">
+                          {customFields.map((field) => (
+                            <div key={field.id} className="flex items-center gap-2 sm:gap-3">
+                              <input
+                                type="text"
+                                placeholder="Field name (e.g. Referral)"
+                                value={field.key}
+                                onChange={(e) => updateCustomField(field.id, e.target.value, field.value)}
+                                className="w-2/5 sm:w-1/3 h-10 px-3 rounded-lg border border-input text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+                                style={selectStyle}
+                              />
+                              <input
+                                type="text"
+                                placeholder="Value"
+                                value={field.value}
+                                onChange={(e) => updateCustomField(field.id, field.key, e.target.value)}
+                                className="flex-1 h-10 px-3 rounded-lg border border-input text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary transition-all"
+                                style={selectStyle}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => removeCustomField(field.id)}
+                                aria-label={`Remove ${field.key || 'custom field'}`}
+                                className="p-2.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </Card>
 
                     <div className="flex justify-end gap-3 p-2 pb-8">

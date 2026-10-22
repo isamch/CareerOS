@@ -30,9 +30,9 @@ import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { mockEvents, currentUser } from '@/lib/mockData';
+import { createEvent, deleteEvent, listEvents } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
-import { generateId } from '@/lib/utils';
 
 type ViewMode = 'calendar' | 'list';
 
@@ -40,7 +40,8 @@ export default function CalendarPage() {
   const router = useRouter();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [events, setEvents] = useState<CalEvent[]>(mockEvents);
+  const { data: eventsData, setData: setEvents } = useAsyncData(() => listEvents(), []);
+  const events = eventsData ?? [];
   const [activeFilters, setActiveFilters] = useState<Set<EventType | 'ALL'>>(new Set(['ALL']));
   const [viewMode, setViewMode] = useState<ViewMode>('calendar');
   const [searchQuery, setSearchQuery] = useState('');
@@ -185,33 +186,38 @@ export default function CalendarPage() {
   };
 
   // Quick Add
-  const handleQuickAdd = (e: React.FormEvent) => {
+  const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!quickEvent.title || !quickEvent.date) return;
     const eventDate = new Date(quickEvent.date);
-    const event: CalEvent = {
-      id: generateId(),
-      user_id: currentUser.id,
-      title: quickEvent.title,
-      type: quickEvent.type as EventType,
-      date: eventDate.toISOString(),
-      description: quickEvent.description,
-      created_at: new Date().toISOString(),
-    };
-    setEvents([...events, event]);
-    setIsQuickAddOpen(false);
-    setTypeDropdownOpen(false);
-    setDateDropdownOpen(false);
-    setQuickEvent({ type: EventType.INTERVIEW, date: new Date().toISOString().slice(0, 16) });
-    setCurrentDate(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
-    setSelectedDate(eventDate);
+    try {
+      const event = await createEvent({
+        title: quickEvent.title,
+        type: (quickEvent.type as EventType) ?? EventType.INTERVIEW,
+        date: eventDate.toISOString(),
+        description: quickEvent.description ?? null
+      });
+      setEvents((prev) => [...(prev ?? []), event]);
+      setIsQuickAddOpen(false);
+      setTypeDropdownOpen(false);
+      setDateDropdownOpen(false);
+      setQuickEvent({ type: EventType.INTERVIEW, date: new Date().toISOString().slice(0, 16) });
+      setCurrentDate(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
+      setSelectedDate(eventDate);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not create the event');
+    }
   };
 
-  const handleDeleteEvent = () => {
-    if (eventToDelete) {
-      setEvents(events.filter((e) => e.id !== eventToDelete.id));
+  const handleDeleteEvent = async () => {
+    if (!eventToDelete) return;
+    try {
+      await deleteEvent(eventToDelete.id);
+      setEvents((prev) => (prev ?? []).filter((e) => e.id !== eventToDelete.id));
       setDeleteModalOpen(false);
       setEventToDelete(null);
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Could not delete the event');
     }
   };
 

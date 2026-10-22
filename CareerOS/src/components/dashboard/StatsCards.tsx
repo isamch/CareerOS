@@ -1,14 +1,17 @@
 import React from 'react';
 import { Card } from '../ui/Card';
 import { Briefcase, Calendar, CheckCircle, TrendingUp } from 'lucide-react';
-import { mockApplications } from '@/lib/mockData';
+import { listApplications } from '@/lib/data';
+import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { ApplicationStatus } from '@/lib/types';
 export function StatsCards() {
-  const totalApps = mockApplications.length;
-  const interviews = mockApplications.filter(
+  const { data: applications, loading } = useAsyncData(() => listApplications(), []);
+  const applicationsList = applications ?? [];
+  const totalApps = applicationsList.length;
+  const interviews = applicationsList.filter(
     (app) => app.status === ApplicationStatus.INTERVIEW
   ).length;
-  const offers = mockApplications.filter(
+  const offers = applicationsList.filter(
     (app) =>
     app.status === ApplicationStatus.OFFER ||
     app.status === ApplicationStatus.ACCEPTED
@@ -18,7 +21,7 @@ export function StatsCards() {
   const stats = [
   {
     title: 'Total Applications',
-    value: totalApps.toString(),
+    value: loading ? '…' : totalApps.toString(),
     icon: Briefcase,
     trend: '+12% this month',
     trendUp: true,
@@ -27,7 +30,7 @@ export function StatsCards() {
   },
   {
     title: 'Interviews',
-    value: interviews.toString(),
+    value: loading ? '…' : interviews.toString(),
     icon: Calendar,
     trend: '+2 this week',
     trendUp: true,
@@ -36,7 +39,7 @@ export function StatsCards() {
   },
   {
     title: 'Offers',
-    value: offers.toString(),
+    value: loading ? '…' : offers.toString(),
     icon: CheckCircle,
     trend: '1 pending',
     trendUp: true,
@@ -45,7 +48,7 @@ export function StatsCards() {
   },
   {
     title: 'Success Rate',
-    value: `${successRate}%`,
+    value: loading ? '…' : `${successRate}%`,
     icon: TrendingUp,
     trend: '+2.4% overall',
     trendUp: true,
