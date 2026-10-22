@@ -15,15 +15,21 @@ export function AuthProvider({ children }: {children: React.ReactNode;}) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   useEffect(() => {
-    const storedUser = localStorage.getItem('careeros-user');
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error('Failed to parse stored user', e);
+    try {
+      const storedUser = localStorage.getItem('careeros-user');
+      if (storedUser) {
+        try {
+          setUser(JSON.parse(storedUser));
+        } catch (e) {
+          console.error('Failed to parse stored user', e);
+        }
       }
+    } catch (e) {
+      // storage can be unavailable (private mode, blocked cookies) -> never stay stuck on Loading...
+      console.error('Failed to read stored user', e);
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
   }, []);
   const login = (email: string) => {
     // Mock login logic: if email matches admin, log in as admin. Otherwise, mock a regular user.
@@ -42,7 +48,11 @@ export function AuthProvider({ children }: {children: React.ReactNode;}) {
       };
     }
     setUser(loggedInUser);
-    localStorage.setItem('careeros-user', JSON.stringify(loggedInUser));
+    try {
+      localStorage.setItem('careeros-user', JSON.stringify(loggedInUser));
+    } catch (e) {
+      console.error('Failed to persist user', e);
+    }
   };
   const register = (name: string, email: string) => {
     const newUser: User = {
@@ -55,7 +65,11 @@ export function AuthProvider({ children }: {children: React.ReactNode;}) {
       updated_at: new Date().toISOString()
     };
     setUser(newUser);
-    localStorage.setItem('careeros-user', JSON.stringify(newUser));
+    try {
+      localStorage.setItem('careeros-user', JSON.stringify(newUser));
+    } catch (e) {
+      console.error('Failed to persist user', e);
+    }
   };
   const logout = () => {
     setUser(null);
