@@ -6,9 +6,10 @@ import { EventType } from '@/lib/types';
 import { Calendar, Clock, Video, AlertCircle } from 'lucide-react';
 import { formatDate } from '@/lib/utils';
 import Link from 'next/link';
+import { Skeleton } from '../ui/Skeleton';
 
 export function UpcomingEvents() {
-  const { data: events } = useAsyncData(() => listEvents(), []);
+  const { data: events, loading } = useAsyncData(() => listEvents(), []);
   // Sort events by date, closest first
   const upcomingEvents = [...(events ?? [])].
   sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).
@@ -49,7 +50,17 @@ export function UpcomingEvents() {
       </div>
 
       <div className="space-y-2 flex-1">
-        {upcomingEvents.length > 0 ?
+        {loading ? (
+          Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="flex items-center gap-2 p-2">
+              <Skeleton className="h-7 w-7 rounded-lg" />
+              <div className="flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-2/3" />
+                <Skeleton className="h-2.5 w-1/3" />
+              </div>
+            </div>
+          ))
+        ) : upcomingEvents.length > 0 ?
         upcomingEvents.map((event) => {
           const eventDate = new Date(event.date);
           const isToday =

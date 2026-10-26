@@ -6,9 +6,10 @@ import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { GoalStatus } from '@/lib/types';
 import { Target, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import { Skeleton } from '../ui/Skeleton';
 
 export function GoalsProgress() {
-  const { data: goals } = useAsyncData(() => listGoals(), []);
+  const { data: goals, loading } = useAsyncData(() => listGoals(), []);
   const activeGoals = (goals ?? []).
   filter((g) => g.status === GoalStatus.ACTIVE).
   slice(0, 3);
@@ -32,7 +33,17 @@ export function GoalsProgress() {
       </div>
 
       <div className="space-y-3 flex-1">
-        {activeGoals.length > 0 ?
+        {loading ? (
+          Array.from({ length: 3 }).map((_, index) => (
+            <div key={index} className="space-y-2">
+              <div className="flex justify-between">
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-2.5 w-10" />
+              </div>
+              <Skeleton className="h-1.5 w-full rounded-full" />
+            </div>
+          ))
+        ) : activeGoals.length > 0 ?
         activeGoals.map((goal) => {
           const progress = Math.min(
             100,

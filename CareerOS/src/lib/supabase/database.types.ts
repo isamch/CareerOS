@@ -77,7 +77,7 @@ export type CompanyEmployeeRow = {
 export type ApplicationRow = {
   id: string;
   user_id: string;
-  company_id: string;
+  company_id: string | null;
   cv_id: string | null;
   position: string;
   status: ApplicationStatus;

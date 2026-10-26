@@ -25,6 +25,9 @@ import {
 } from 'lucide-react';
 import { deleteCV, getCV, getCVDownloadUrl, listApplications } from '@/lib/data';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { DetailSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { CV, Application } from '@/lib/types';
 import { formatDate, formatRelativeDate } from '@/lib/utils';
 
@@ -33,7 +36,11 @@ type TabType = 'overview' | 'applications' | 'notes';
 export default function CvDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
   
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
   const [cv, setCv] = useState<CV | null>(null);
   const [linkedApps, setLinkedApps] = useState<Application[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -42,12 +49,15 @@ export default function CvDetailPage() {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const openSignedUrl = async () => {
-    if (!cv) return;
+    if (!cv || isOpening) return;
+    setIsOpening(true);
     try {
       const url = await getCVDownloadUrl(cv.file_path);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not open the CV');
+      toast.error(error instanceof Error ? error.message : 'Could not open the CV');
+    } finally {
+      setIsOpening(false);
     }
   };
 
@@ -64,21 +74,30 @@ export default function CvDetailPage() {
       })
       .catch((error: unknown) => {
         console.error('Could not load the CV', error);
+        toast.error('Could not load the CV.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, toast]);
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Loading..." subtitle="">
+        <DetailSkeleton />
+      </DashboardLayout>
+    );
+  }
 
   if (!cv) {
     return (
-      <DashboardLayout title="Loading..." subtitle="">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-pulse flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-muted-foreground">Loading CV details...</p>
-          </div>
-        </div>
+      <DashboardLayout title="CV Not Found" subtitle="">
+        <EmptyState icon={FileText} title="CV not found" description="This CV may have been deleted.">
+          <Button variant="outline" onClick={() => router.push('/cvs')}>Back to CVs</Button>
+        </EmptyState>
       </DashboardLayout>
     );
   }
@@ -124,7 +143,7 @@ export default function CvDetailPage() {
             </div>
 
             <div className="flex items-center gap-3">
-              <Button variant="outline" icon={<Download className="w-4 h-4" />} onClick={handleDownload}>Download PDF</Button>
+              <Button variant="outline" icon={<Download className="w-4 h-4" />} onClick={handleDownload} loading={isOpening} disabled={isOpening}>Download PDF</Button>
               <Button onClick={() => setIsDefault(true)} disabled={isDefault}>
                 {isDefault ? 'Current Default' : 'Set as Default'}
               </Button>
@@ -204,7 +223,7 @@ export default function CvDetailPage() {
                     <Card padding="md" className="space-y-4">
                       <h3 className="text-xs font-semibold text-muted-foreground uppercase">File Handling</h3>
                       <div className="space-y-2">
-                        <Button variant="outline" className="w-full justify-start h-10" icon={<ExternalLink className="w-4 h-4" />} onClick={handleOpenOriginal}>Open Original</Button>
+                        <Button variant="outline" className="w-full justify-start h-10" icon={<ExternalLink className="w-4 h-4" />} onClick={handleOpenOriginal} loading={isOpening} disabled={isOpening}>Open Original</Button>
                         <Button variant="outline" className="w-full justify-start h-10 text-destructive hover:bg-destructive/15 border-transparent shadow-none" icon={<Trash2 className="w-4 h-4" />} onClick={() => setDeleteModalOpen(true)}>Destroy Version</Button>
                       </div>
                     </Card>
@@ -289,13 +308,19 @@ export default function CvDetailPage() {
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={async () => {
+          if (isDeleting) return;
+          setIsDeleting(true);
           try {
             await deleteCV(id);
+            toast.success('CV deleted.');
             router.push('/cvs');
           } catch (error) {
-            alert(error instanceof Error ? error.message : 'Could not delete the CV');
+            toast.error(error instanceof Error ? error.message : 'Could not delete the CV');
+          } finally {
+            setIsDeleting(false);
           }
         }}
+        loading={isDeleting}
         title="Delete CV"
         description={`Are you sure you want to permanently delete "${cv.name}"? This action cannot be undone.`}
       />

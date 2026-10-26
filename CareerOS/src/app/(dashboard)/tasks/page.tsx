@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { CardsSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
@@ -65,11 +67,12 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 export default function TasksPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const { data: projectsData, setData: setProjects } = useAsyncData(
     () => listProjects(),
     []
   );
-  const { data: tasksData, setData: setTasks } = useAsyncData(() => listTasks(), []);
+  const { data: tasksData, setData: setTasks, loading: tasksLoading } = useAsyncData(() => listTasks(), []);
   const projects = projectsData ?? [];
   const tasks = tasksData ?? [];
   const [activeProjectId, setActiveProjectId] = useState<string | null>(
@@ -79,6 +82,13 @@ export default function TasksPage() {
   // Project Modal State
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [isSavingProject, setIsSavingProject] = useState(false);
+  const [isSavingTask, setIsSavingTask] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingComment, setIsSavingComment] = useState(false);
+  const [isSavingField, setIsSavingField] = useState(false);
+  const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
+  const [busyFieldId, setBusyFieldId] = useState<string | null>(null);
   // Task Modal State (for quick add)
   const [isTaskModalOpen, setIsTaskModalOpen] = useState(false);
   const [defaultStatus, setDefaultStatus] = useState<TaskStatus>(
@@ -213,6 +223,8 @@ export default function TasksPage() {
   // --- Project Handlers ---
   const handleSaveProject = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingProject) return;
+    setIsSavingProject(true);
     const formData = new FormData(e.currentTarget);
     const name = formData.get('name') as string;
     const description = formData.get('description') as string;
@@ -235,12 +247,16 @@ export default function TasksPage() {
         setActiveProjectId(newProject.id);
       }
       setIsProjectModalOpen(false);
+      toast.success(editingProject ? 'Project updated.' : 'Project created.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the project');
+      toast.error(error instanceof Error ? error.message : 'Could not save the project');
+    } finally {
+      setIsSavingProject(false);
     }
   };
   const handleDeleteProject = async () => {
-    if (!deleteModal.id) return;
+    if (!deleteModal.id || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteProject(deleteModal.id);
       setProjects((prev) => (prev ?? []).filter((p) => p.id !== deleteModal.id));
@@ -257,8 +273,11 @@ export default function TasksPage() {
         type: 'project',
         id: null
       });
+      toast.success('Project deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the project');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the project');
+    } finally {
+      setIsDeleting(false);
     }
   };
   // --- Task Handlers ---
@@ -269,6 +288,8 @@ export default function TasksPage() {
   };
   const handleSaveTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingTask) return;
+    setIsSavingTask(true);
     const formData = new FormData(e.currentTarget);
     try {
       const newTask = await createTask({
@@ -287,8 +308,11 @@ export default function TasksPage() {
       setModalPriorityValue(TaskPriority.MEDIUM);
       setModalStatusValue(defaultStatus);
       setModalDueDate('');
+      toast.success('Task created.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not create the task');
+      toast.error(error instanceof Error ? error.message : 'Could not create the task');
+    } finally {
+      setIsSavingTask(false);
     }
   };
   const handleTaskClick = async (task: Task) => {
@@ -307,7 +331,8 @@ export default function TasksPage() {
     }
   };
   const handleDeleteTask = async () => {
-    if (!deleteModal.id) return;
+    if (!deleteModal.id || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteTask(deleteModal.id);
       setTasks((prev) => (prev ?? []).filter((t) => t.id !== deleteModal.id));
@@ -317,8 +342,11 @@ export default function TasksPage() {
         type: 'task',
         id: null
       });
+      toast.success('Task deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the task');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the task');
+    } finally {
+      setIsDeleting(false);
     }
   };
   const updateTaskInState = (
@@ -355,7 +383,7 @@ export default function TasksPage() {
     }
     if (Object.keys(patch).length === 0) return;
     updateTask(taskId, patch as never).catch((error: unknown) => {
-      alert(error instanceof Error ? error.message : 'Could not save the task');
+      toast.error(error instanceof Error ? error.message : 'Could not save the task');
     });
   };
   const handleStatusChange = (taskId: string, newStatus: TaskStatus, targetTaskId?: string, position?: 'top' | 'bottom') => {
@@ -368,7 +396,7 @@ export default function TasksPage() {
       draggedTask.status = newStatus;
       draggedTask.updated_at = new Date().toISOString();
       updateTask(taskId, { status: newStatus }).catch((error: unknown) => {
-        alert(error instanceof Error ? error.message : 'Could not update the status');
+        toast.error(error instanceof Error ? error.message : 'Could not update the status');
       });
 
       if (targetTaskId) {
@@ -386,30 +414,39 @@ export default function TasksPage() {
   };
   // --- Detail Panel Handlers ---
   const handleAddComment = async () => {
-    if (!newComment.trim() || !selectedTask) return;
+    if (!newComment.trim() || !selectedTask || isSavingComment) return;
+    setIsSavingComment(true);
     try {
       const comment = await createComment('task', selectedTask.id, newComment.trim(), user?.name ?? 'Me');
       updateTaskInState(selectedTask.id, {
         comments: [...(selectedTask.comments || []), comment]
       }, false);
       setNewComment('');
+      toast.success('Comment added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not add the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not add the comment');
+    } finally {
+      setIsSavingComment(false);
     }
   };
   const handleDeleteComment = async (commentId: string) => {
-    if (!selectedTask) return;
+    if (!selectedTask || busyCommentId) return;
+    setBusyCommentId(commentId);
     try {
       await deleteComment(commentId);
       updateTaskInState(selectedTask.id, {
         comments: (selectedTask.comments || []).filter((c) => c.id !== commentId)
       }, false);
+      toast.success('Comment deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the comment');
+    } finally {
+      setBusyCommentId(null);
     }
   };
   const handleAddCustomField = async () => {
-    if (!newFieldKey.trim() || !newFieldValue.trim() || !selectedTask) return;
+    if (!newFieldKey.trim() || !newFieldValue.trim() || !selectedTask || isSavingField) return;
+    setIsSavingField(true);
     const field: CustomField = {
       id: generateId(),
       key: newFieldKey,
@@ -423,12 +460,16 @@ export default function TasksPage() {
       setNewFieldKey('');
       setNewFieldValue('');
       setIsAddingField(false);
+      toast.success('Custom field added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the field');
+      toast.error(error instanceof Error ? error.message : 'Could not save the field');
+    } finally {
+      setIsSavingField(false);
     }
   };
   const handleDeleteCustomField = async (fieldId: string) => {
-    if (!selectedTask) return;
+    if (!selectedTask || busyFieldId) return;
+    setBusyFieldId(fieldId);
     const updatedFields = (selectedTask.custom_fields || []).filter(
       (f) => f.id !== fieldId
     );
@@ -436,8 +477,11 @@ export default function TasksPage() {
     try {
       const saved = await saveCustomFields('task', selectedTask.id, updatedFields);
       updateTaskInState(selectedTask.id, { custom_fields: saved }, false);
+      toast.success('Custom field removed.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not remove the field');
+      toast.error(error instanceof Error ? error.message : 'Could not remove the field');
+    } finally {
+      setBusyFieldId(null);
     }
   };
   // --- Configs ---
@@ -695,7 +739,9 @@ export default function TasksPage() {
 
               {/* Task Views */}
               <div className="flex-1 overflow-hidden p-4">
-                {viewMode === 'board' ?
+                {tasksLoading ? (
+                  <CardsSkeleton count={4} />
+                ) : viewMode === 'board' ?
               <TaskBoard
                 tasks={projectTasks}
                 onTaskClick={handleTaskClick}
@@ -1232,7 +1278,8 @@ export default function TasksPage() {
                           </div>
                           <button
                         onClick={() => handleDeleteCustomField(field.id)}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all">
+                        disabled={busyFieldId === field.id}
+                        className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all disabled:opacity-40">
                         
                             <X className="w-3 h-3" />
                           </button>
@@ -1262,7 +1309,8 @@ export default function TasksPage() {
                           <div className="flex flex-col gap-1">
                             <button
                           onClick={handleAddCustomField}
-                          className="p-1 bg-primary text-white rounded hover:bg-primary/90">
+                          disabled={isSavingField}
+                          className="p-1 bg-primary text-white rounded hover:bg-primary/90 disabled:opacity-50">
                           
                               <CheckSquare className="w-3 h-3" />
                             </button>
@@ -1316,7 +1364,8 @@ export default function TasksPage() {
                           </div>
                           <button
                             onClick={() => handleDeleteComment(comment.id)}
-                            className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors shrink-0"
+                            disabled={busyCommentId === comment.id}
+                            className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors shrink-0 disabled:opacity-40"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -1362,7 +1411,7 @@ export default function TasksPage() {
                       
                         <button
                         onClick={handleAddComment}
-                        disabled={!newComment.trim()}
+                        disabled={!newComment.trim() || isSavingComment}
                         className="absolute bottom-3 right-3 p-1.5 bg-primary text-white rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors">
                         
                           <Send className="w-3.5 h-3.5" />
@@ -1437,12 +1486,13 @@ export default function TasksPage() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setIsProjectModalOpen(false)}>
+              onClick={() => setIsProjectModalOpen(false)}
+              disabled={isSavingProject}>
               
               Cancel
             </Button>
-            <Button type="submit">
-              {editingProject ? 'Save Changes' : 'Create Project'}
+            <Button type="submit" loading={isSavingProject} disabled={isSavingProject}>
+              {isSavingProject ? 'Saving…' : editingProject ? 'Save Changes' : 'Create Project'}
             </Button>
           </div>
         </form>
@@ -1693,7 +1743,7 @@ export default function TasksPage() {
               
               Cancel
             </Button>
-            <Button type="submit">Create Task</Button>
+            <Button type="submit" loading={isSavingTask} disabled={isSavingTask}>{isSavingTask ? 'Creating…' : 'Create Task'}</Button>
           </div>
         </form>
       </Modal>
@@ -1708,6 +1758,7 @@ export default function TasksPage() {
           id: null
         })
         }
+        loading={isDeleting}
         onConfirm={
         deleteModal.type === 'project' ?
         handleDeleteProject :

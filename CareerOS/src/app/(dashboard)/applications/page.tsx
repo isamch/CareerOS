@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useState, useRef, Suspense } from 'react';
+import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
@@ -26,7 +26,9 @@ import {
   updateApplication
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
-import { generateId, formatRelativeDate, getInitials } from '@/lib/utils';
+import { TableSkeleton, CardsSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
+import { generateId, formatRelativeDate, getInitials, toExternalUrl } from '@/lib/utils';
 import {
   Briefcase,
   Plus,
@@ -78,12 +80,28 @@ const SOURCES = [
   'Company Website',
   'Referral',
   'Direct'];
+const VALID_STATUSES = new Set<string>(['ALL', ...Object.values(ApplicationStatus)]);
 
-export default function ApplicationsPage() {
+function ApplicationsPageContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const statusParam = searchParams.get('status');
+  const activeTab = statusParam && VALID_STATUSES.has(statusParam) ? statusParam : 'ALL';
+  const setActiveTab = (nextStatus: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextStatus === 'ALL') {
+      params.delete('status');
+    } else {
+      params.set('status', nextStatus);
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
   const { isDark } = useTheme();
+  const toast = useToast();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
-  const { data: applicationsData, setData: setApplications } = useAsyncData(
+  const { data: applicationsData, setData: setApplications, loading: applicationsLoading } = useAsyncData(
     () => listApplications(),
     []
   );
@@ -96,7 +114,6 @@ export default function ApplicationsPage() {
   const companies = companiesData ?? [];
   const cvs = cvsData ?? [];
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeTab, setActiveTab] = useState<string>('ALL');
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   // Dropdown states
   const [openStatusDropdownId, setOpenStatusDropdownId] = useState<
@@ -117,6 +134,9 @@ export default function ApplicationsPage() {
   // Edit/Create Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<Application | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [busyStatusId, setBusyStatusId] = useState<string | null>(null);
   // Form State
   const [formData, setFormData] = useState<Partial<Application>>({
     status: ApplicationStatus.APPLIED,
@@ -207,31 +227,42 @@ export default function ApplicationsPage() {
     setOpenActionDropdownId(null);
   };
   const handleDelete = async () => {
-    if (!appToDelete) return;
+    if (!appToDelete || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteApplication(appToDelete);
       setApplications((prev) => (prev ?? []).filter((app) => app.id !== appToDelete));
       setDeleteModalOpen(false);
       setAppToDelete(null);
+      toast.success('Application deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the application');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the application');
+    } finally {
+      setIsDeleting(false);
     }
   };
   const handleStatusChange = async (id: string, newStatus: ApplicationStatus) => {
+    if (busyStatusId === id) return;
     setOpenStatusDropdownId(null);
+    setBusyStatusId(id);
     try {
       const updated = await updateApplication(id, { status: newStatus });
       setApplications((prev) => (prev ?? []).map((app) => (app.id === id ? updated : app)));
+      toast.success(`Status changed to ${newStatus}.`);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update the status');
+      toast.error(error instanceof Error ? error.message : 'Could not update the status');
+    } finally {
+      setBusyStatusId(null);
     }
   };
   const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!formData.position?.trim()) {
-      alert('Please enter a position title.');
+      toast.error('Please enter a position title.');
       return;
     }
+    setIsSubmitting(true);
     let finalCompanyId = formData.company_id || 'unknown';
     let finalCompany: Company | undefined;
     try {
@@ -282,8 +313,11 @@ export default function ApplicationsPage() {
         setApplications((prev) => [created, ...(prev ?? [])]);
       }
       setIsModalOpen(false);
+      toast.success(editingApp ? 'Application updated.' : 'Application created.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the application');
+      toast.error(error instanceof Error ? error.message : 'Could not save the application');
+    } finally {
+      setIsSubmitting(false);
     }
   };
   const addCustomField = () => {
@@ -475,7 +509,13 @@ export default function ApplicationsPage() {
       </div>
 
       {/* Data Table */}
-      {filteredApplications.length > 0 ? (
+      {applicationsLoading ? (
+        viewMode === 'table' ? (
+          <TableSkeleton rows={6} columns={6} />
+        ) : (
+          <CardsSkeleton count={6} />
+        )
+      ) : filteredApplications.length > 0 ? (
         viewMode === 'table' ? (
           <div className="bg-card border border-border rounded-xl shadow-sm">
             <div className="w-full">
@@ -569,13 +609,14 @@ export default function ApplicationsPage() {
                                   ([status, config]) =>
                                     <button
                                       key={status}
+                                      disabled={busyStatusId === app.id}
                                       onClick={() =>
                                         handleStatusChange(
                                           app.id,
                                           status as ApplicationStatus
                                         )
                                       }
-                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors">
+                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
 
                                       <span
                                         className={`w-2 h-2 rounded-full ${config.color}`} />
@@ -595,11 +636,25 @@ export default function ApplicationsPage() {
                         </td>
 
                         <td className="px-5 py-4 hidden md:table-cell text-sm text-muted-foreground">
-                          {app.source ?
-                            <div className="flex items-center gap-1.5 truncate">
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              {app.source}
-                            </div> : '-'
+                          {app.source ? (
+                            toExternalUrl(app.source) ? (
+                              <a
+                                href={toExternalUrl(app.source)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Open source link in a new tab"
+                                className="flex items-center gap-1.5 truncate hover:text-primary hover:underline transition-colors"
+                              >
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                                {app.source}
+                              </a>
+                            ) : (
+                              <div className="flex items-center gap-1.5 truncate">
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                {app.source}
+                              </div>
+                            )
+                          ) : '-'
                           }
                         </td>
 
@@ -770,8 +825,9 @@ export default function ApplicationsPage() {
                                   {Object.entries(STATUS_CONFIG).map(([status, config]) =>
                                     <button
                                       key={status}
+                                      disabled={busyStatusId === app.id}
                                       onClick={() => handleStatusChange(app.id, status as ApplicationStatus)}
-                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors">
+                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
                                       <span className={`w-2 h-2 rounded-full ${config.color}`} />
                                       <span className="font-medium">{config.label}</span>
                                       {app.status === status && <span className="ml-auto text-xs text-primary font-bold">✓</span>}
@@ -1208,12 +1264,13 @@ export default function ApplicationsPage() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setIsModalOpen(false)}>
+              onClick={() => setIsModalOpen(false)}
+              disabled={isSubmitting}>
 
               Cancel
             </Button>
-            <Button type="submit">
-              {editingApp ? 'Save Changes' : 'Create Application'}
+            <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : editingApp ? 'Save Changes' : 'Create Application'}
             </Button>
           </div>
         </form>
@@ -1223,9 +1280,18 @@ export default function ApplicationsPage() {
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={handleDelete}
+        loading={isDeleting}
         title="Delete Application"
         description="Are you sure you want to delete this application? This action cannot be undone and will remove all associated notes and custom fields." />
 
     </DashboardLayout>);
 
+}
+
+export default function ApplicationsPage() {
+  return (
+    <Suspense fallback={null}>
+      <ApplicationsPageContent />
+    </Suspense>
+  );
 }

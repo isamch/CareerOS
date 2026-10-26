@@ -12,6 +12,7 @@ import {
 import { listApplications } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { useTheme } from '@/contexts/ThemeContext';
+import { Skeleton } from '../ui/Skeleton';
 export function ApplicationsChart() {
   const { isDark } = useTheme();
   const { data: applications, loading } = useAsyncData(() => listApplications(), []);
@@ -62,6 +63,9 @@ export function ApplicationsChart() {
       </div>
 
       <div className="flex-1 w-full min-h-0">
+        {loading ? (
+          <Skeleton className="h-full w-full" />
+        ) : (
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}
@@ -129,6 +133,7 @@ export function ApplicationsChart() {
             
           </AreaChart>
         </ResponsiveContainer>
+        )}
       </div>
     </Card>);
 

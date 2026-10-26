@@ -8,6 +8,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { useToast } from '@/components/ui/Toast';
 import {
   deleteAgentConversation,
   listAgentConversations,
@@ -91,6 +92,7 @@ function MessagePart({ part, isUser }: { part: UIMessage['parts'][number]; isUse
 
 export default function AgentPage() {
   const { user } = useAuth();
+  const toast = useToast();
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -98,6 +100,7 @@ export default function AgentPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AgentConversation | null>(null);
   const [loadingConversation, setLoadingConversation] = useState(false);
+  const [isDeletingConversation, setIsDeletingConversation] = useState(false);
 
   const activeIdRef = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -156,7 +159,7 @@ export default function AgentPage() {
       setConversationId(conversation.id);
       setMessages(toUIMessages(rows));
     } catch (loadError) {
-      alert(loadError instanceof Error ? loadError.message : 'Could not load the conversation');
+      toast.error(loadError instanceof Error ? loadError.message : 'Could not load the conversation');
     } finally {
       setLoadingConversation(false);
     }
@@ -191,14 +194,18 @@ export default function AgentPage() {
   };
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || isDeletingConversation) return;
+    setIsDeletingConversation(true);
     try {
       await deleteAgentConversation(deleteTarget.id);
       setConversations((prev) => prev.filter((conversation) => conversation.id !== deleteTarget.id));
       if (activeIdRef.current === deleteTarget.id) startNewChat();
       setDeleteTarget(null);
+      toast.success('Conversation deleted.');
     } catch (deleteError) {
-      alert(deleteError instanceof Error ? deleteError.message : 'Could not delete the conversation');
+      toast.error(deleteError instanceof Error ? deleteError.message : 'Could not delete the conversation');
+    } finally {
+      setIsDeletingConversation(false);
     }
   };
 
@@ -417,6 +424,7 @@ export default function AgentPage() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={confirmDelete}
+        loading={isDeletingConversation}
         title="Delete conversation"
         description={`Are you sure you want to delete "${deleteTarget?.title ?? 'this conversation'}"? This action cannot be undone.`}
       />

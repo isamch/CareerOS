@@ -4,6 +4,7 @@ import { Briefcase, Calendar, CheckCircle, TrendingUp } from 'lucide-react';
 import { listApplications } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { ApplicationStatus } from '@/lib/types';
+import { Skeleton } from '../ui/Skeleton';
 export function StatsCards() {
   const { data: applications, loading } = useAsyncData(() => listApplications(), []);
   const applicationsList = applications ?? [];
@@ -69,9 +70,13 @@ export function StatsCards() {
             </div>
           </div>
           <div className="mt-3 flex items-baseline gap-2">
-            <span className="text-2xl font-bold text-foreground">
-              {stat.value}
-            </span>
+            {loading ? (
+              <Skeleton className="h-7 w-12" />
+            ) : (
+              <span className="text-2xl font-bold text-foreground">
+                {stat.value}
+              </span>
+            )}
           </div>
           <div className="mt-1 flex items-center text-xs">
             <span

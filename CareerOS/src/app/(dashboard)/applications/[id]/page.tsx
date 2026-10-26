@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useState, useRef } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -12,6 +12,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { DetailSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 
 import {
   Application,
@@ -46,7 +48,7 @@ import {
   updateApplicationContact,
 } from '@/lib/data';
 import { useAuth } from '@/contexts/AuthContext';
-import { getInitials, formatDate, formatRelativeDate, generateId } from '@/lib/utils';
+import { getInitials, formatDate, formatRelativeDate, generateId, toExternalUrl } from '@/lib/utils';
 import {
   ArrowLeft, Building2, ExternalLink, Calendar, DollarSign,
   FileText, Clock, Plus, X, MessageSquare, Send, Edit2, 
@@ -56,6 +58,8 @@ import {
 import { useTheme } from '@/contexts/ThemeContext';
 
 type TabType = 'overview' | 'company' | 'interviews' | 'activity';
+
+const TAB_IDS: TabType[] = ['overview', 'company', 'interviews', 'activity'];
 
 const PIPELINE_STEPS = [
   { id: ApplicationStatus.APPLIED, label: 'Applied', color: 'bg-blue-500' },
@@ -329,20 +333,46 @@ function InlineEdit({ value, displayValue, onSave, type = 'text', options, place
     </div>
   );
 }
+
 // ------------------------------
 
-export default function ApplicationDetailPage() {
+function ApplicationDetailPageContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
   const dropdownStyle = { backgroundColor: isDark ? '#1e293b' : '#ffffff', boxShadow: isDark ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4)' : '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)' };
   
   const { user } = useAuth();
+  const toast = useToast();
   const [app, setApp] = useState<Application | null>(null);
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const tabParam = searchParams.get('tab');
+  const activeTab: TabType = TAB_IDS.includes(tabParam as TabType)
+    ? (tabParam as TabType)
+    : 'overview';
+  const setActiveTab = (tab: TabType) => {
+    if (tab === activeTab) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === 'overview') {
+      params.delete('tab');
+    } else {
+      params.set('tab', tab);
+    }
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
   const [companies, setCompanies] = useState<Company[]>([]);
   const [cvs, setCvs] = useState<CV[]>([]);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingContact, setIsSavingContact] = useState(false);
+  const [isUnlinkingCompany, setIsUnlinkingCompany] = useState(false);
+  const [isSavingStage, setIsSavingStage] = useState(false);
+  const [isSavingComment, setIsSavingComment] = useState(false);
+  const [busyContactId, setBusyContactId] = useState<string | null>(null);
+  const [busyStageId, setBusyStageId] = useState<string | null>(null);
+  const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
 
   // Custom fields editing state
   const [isAddingField, setIsAddingField] = useState(false);
@@ -445,12 +475,7 @@ export default function ApplicationDetailPage() {
   if (!app) {
     return (
       <DashboardLayout title="Loading..." subtitle="">
-        <div className="flex items-center justify-center h-64">
-          <div className="animate-pulse flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="text-muted-foreground">Loading application details...</p>
-          </div>
-        </div>
+        <DetailSkeleton />
       </DashboardLayout>
     );
   }
@@ -470,9 +495,10 @@ export default function ApplicationDetailPage() {
       if (Object.keys(patch).length === 0) return;
       const updated = await updateApplication(app.id, patch as never);
       setApp({ ...updated, contacts: app.contacts, custom_fields: app.custom_fields });
+      toast.success('Changes saved.');
     } catch (error) {
       setApp(previous);
-      alert(error instanceof Error ? error.message : 'Could not save the changes');
+      toast.error(error instanceof Error ? error.message : 'Could not save the changes');
     }
   };
 
@@ -488,8 +514,9 @@ export default function ApplicationDetailPage() {
     try {
       const saved = await saveCustomFields('application', app.id, fields);
       setApp((prev) => (prev ? { ...prev, custom_fields: saved } : prev));
+      toast.success('Custom fields saved.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the custom fields');
+      toast.error(error instanceof Error ? error.message : 'Could not save the custom fields');
     } finally {
       setIsSavingFields(false);
     }
@@ -518,12 +545,16 @@ export default function ApplicationDetailPage() {
   };
 
   const handleDelete = async () => {
-    if (!app) return;
+    if (!app || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteApplication(app.id);
+      toast.success('Application deleted.');
       router.push('/applications');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the application');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the application');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -550,8 +581,27 @@ export default function ApplicationDetailPage() {
       setIsFastAddingCompany(false);
       setIsLinkingCompany(false);
       setNewCompanyData({ name: '', location: '', website: '' });
+      toast.success('Company created and linked.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not create the company');
+      toast.error(error instanceof Error ? error.message : 'Could not create the company');
+    }
+  };
+
+  const handleUnlinkCompany = async () => {
+    if (!app?.company || isUnlinkingCompany) return;
+    setIsUnlinkingCompany(true);
+    const previousCompany = app.company;
+    setApp({ ...app, company_id: '', company: undefined });
+    try {
+      const updated = await updateApplication(app.id, { company_id: null } as never);
+      setApp({ ...updated, contacts: app.contacts, custom_fields: app.custom_fields });
+      setSelectedCompanyId('');
+      toast.success('Company unlinked.');
+    } catch (error) {
+      setApp((prev) => (prev ? { ...prev, company_id: previousCompany.id, company: previousCompany } : prev));
+      toast.error(error instanceof Error ? error.message : 'Could not unlink the company');
+    } finally {
+      setIsUnlinkingCompany(false);
     }
   };
 
@@ -573,8 +623,9 @@ export default function ApplicationDetailPage() {
   };
 
   const handleSaveContact = async () => {
-    if (!newContactName || !app) return;
+    if (!newContactName || !app || isSavingContact) return;
     const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
+    setIsSavingContact(true);
     try {
       if (editingContactId) {
         const updatedContact = await updateApplicationContact(editingContactId, {
@@ -596,18 +647,25 @@ export default function ApplicationDetailPage() {
         setApp({ ...app, contacts: [...(app.contacts ?? []), contact] });
       }
       resetContactForm();
+      toast.success(editingContactId ? 'Contact updated.' : 'Contact added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the contact');
+      toast.error(error instanceof Error ? error.message : 'Could not save the contact');
+    } finally {
+      setIsSavingContact(false);
     }
   };
 
   const handleDeleteContact = async (contactId: string) => {
-    if (!app) return;
+    if (!app || busyContactId) return;
+    setBusyContactId(contactId);
     try {
       await deleteApplicationContact(contactId);
       setApp({ ...app, contacts: (app.contacts ?? []).filter(c => c.id !== contactId) });
+      toast.success('Contact removed.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the contact');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the contact');
+    } finally {
+      setBusyContactId(null);
     }
   };
 
@@ -624,7 +682,8 @@ export default function ApplicationDetailPage() {
 
   // Stage Handlers
   const handleAddStage = async () => {
-    if (!app || !newStage.title || !newStage.date) return;
+    if (!app || !newStage.title || !newStage.date || isSavingStage) return;
+    setIsSavingStage(true);
     try {
       const stage = await createEvent({
         application_id: app.id,
@@ -638,24 +697,33 @@ export default function ApplicationDetailPage() {
       );
       setIsAddingStage(false);
       setNewStage({ type: EventType.INTERVIEW });
+      toast.success('Stage added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not add the stage');
+      toast.error(error instanceof Error ? error.message : 'Could not add the stage');
+    } finally {
+      setIsSavingStage(false);
     }
   };
 
   const handleDeleteStage = async (stageId: string) => {
+    if (busyStageId) return;
+    setBusyStageId(stageId);
     try {
       await deleteEvent(stageId);
       setAppEvents(appEvents.filter((stage) => stage.id !== stageId));
+      toast.success('Stage removed.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the stage');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the stage');
+    } finally {
+      setBusyStageId(null);
     }
   };
 
   // Comments Handlers
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim() || !app) return;
+    if (!newComment.trim() || !app || isSavingComment) return;
+    setIsSavingComment(true);
     try {
       const comment = await createComment(
         'application',
@@ -665,16 +733,24 @@ export default function ApplicationDetailPage() {
       );
       setComments([...comments, comment]);
       setNewComment('');
+      toast.success('Comment added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not add the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not add the comment');
+    } finally {
+      setIsSavingComment(false);
     }
   };
   const handleDeleteComment = async (commentId: string) => {
+    if (busyCommentId) return;
+    setBusyCommentId(commentId);
     try {
       await deleteComment(commentId);
       setComments(comments.filter((c) => c.id !== commentId));
+      toast.success('Comment deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the comment');
+    } finally {
+      setBusyCommentId(null);
     }
   };
 
@@ -805,7 +881,41 @@ export default function ApplicationDetailPage() {
                           </div>
                           <div className="flex flex-col">
                             <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">Source Link</p>
-                            <InlineEdit value={app.source || ''} placeholder="URL to job exact post" onSave={(val) => handleUpdateApp({ source: val })} prefixIcon={<ExternalLink className="w-3.5 h-3.5 text-primary" />} />
+                            <div className="flex items-center gap-2">
+                              <div className="min-w-0 flex-1">
+                                <InlineEdit
+                                  value={app.source || ''}
+                                  placeholder="URL to job exact post"
+                                  onSave={(val) => handleUpdateApp({ source: val })}
+                                  prefixIcon={
+                                    toExternalUrl(app.source) ? (
+                                      <a
+                                        href={toExternalUrl(app.source)!}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        title="Open source link in a new tab"
+                                        className="shrink-0 text-primary hover:text-primary/80 transition-colors"
+                                      >
+                                        <ExternalLink className="w-3.5 h-3.5" />
+                                      </a>
+                                    ) : (
+                                      <ExternalLink className="w-3.5 h-3.5 text-primary" />
+                                    )
+                                  }
+                                />
+                              </div>
+                              {toExternalUrl(app.source) && (
+                                <a
+                                  href={toExternalUrl(app.source)!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] font-semibold text-primary hover:underline shrink-0"
+                                >
+                                  Open
+                                </a>
+                              )}
+                            </div>
                           </div>
                           <div className="flex flex-col">
                             <p className="text-[13px] font-semibold text-muted-foreground uppercase mb-1">CV Used</p>
@@ -963,11 +1073,11 @@ export default function ApplicationDetailPage() {
                   <div className="flex h-full flex-col gap-4">
                     <Card padding="none" className="flex flex-1 flex-col p-5">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 mb-4 gap-4">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Link</h3>
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Linked Company</h3>
                         <div className="flex gap-2">
                           {app.company && (
                             <Link href={`/companies/${app.company.id}`}>
-                              <Button variant="outline" size="sm" icon={<ExternalLink className="w-4 h-4"/>}>Profile</Button>
+                              <Button variant="outline" size="sm" icon={<ExternalLink className="w-4 h-4" />}>View Company</Button>
                             </Link>
                           )}
                           <Button variant="outline" size="sm" onClick={() => setIsLinkingCompany(!isLinkingCompany)}>
@@ -1060,16 +1170,73 @@ export default function ApplicationDetailPage() {
                       )}
 
                       {app.company ? (
-                        <div className="space-y-4">
-                           {app.company.description && <p className="text-sm text-foreground/80">{app.company.description}</p>}
-                           <div className="flex flex-wrap gap-4 pt-2">
-                             {app.company.location && <Badge variant="outline"><MapPin className="w-3 h-3 mr-1"/> {app.company.location}</Badge>}
-                             {app.company.website && <a href={app.company.website} target="_blank" rel="noreferrer" className="inline-flex items-center text-xs font-semibold text-blue-500 hover:underline"><Globe className="w-3 h-3 mr-1"/> Website</a>}
+                        <div className="space-y-5">
+                           <div className="flex items-start gap-3">
+                             <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center text-sm font-bold shrink-0">
+                               {getInitials(app.company.name)}
+                             </div>
+                             <div className="min-w-0 flex-1">
+                               <h4 className="text-base font-bold text-foreground">{app.company.name}</h4>
+                               <div className="mt-1 flex flex-wrap items-center gap-2">
+                                 {app.company.industry && <Badge variant="outline"><Briefcase className="w-3 h-3 mr-1" /> {app.company.industry}</Badge>}
+                                 {app.company.size && <Badge variant="outline"><Users className="w-3 h-3 mr-1" /> {app.company.size}</Badge>}
+                                 {app.company.location && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="w-3 h-3" /> {app.company.location}</span>}
+                               </div>
+                             </div>
                            </div>
-                           <Button variant="ghost" size="sm" className="w-full mt-4 text-xs text-muted-foreground hover:bg-destructive/15 hover:text-destructive" onClick={() => { setApp({...app, company_id: '', company: undefined}); setSelectedCompanyId(''); }}>Unlink Company</Button>
+
+                           {app.company.description && (
+                             <p className="text-sm text-foreground/80 leading-relaxed">{app.company.description}</p>
+                           )}
+
+                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                             {app.company.website && (
+                               <a href={toExternalUrl(app.company.website) ?? undefined} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-muted/10 p-3 hover:border-primary/40 transition-colors">
+                                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">Website</p>
+                                 <p className="flex items-center gap-2 text-sm font-medium text-foreground truncate"><Globe className="w-3.5 h-3.5 text-primary shrink-0" /> {app.company.website} <ExternalLink className="w-3 h-3 text-primary shrink-0" /></p>
+                               </a>
+                             )}
+                             {app.company.linkedin && (
+                               <a href={toExternalUrl(app.company.linkedin) ?? undefined} target="_blank" rel="noreferrer" className="rounded-lg border border-border bg-muted/10 p-3 hover:border-primary/40 transition-colors">
+                                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">LinkedIn</p>
+                                 <p className="flex items-center gap-2 text-sm font-medium text-foreground truncate"><Linkedin className="w-3.5 h-3.5 text-primary shrink-0" /> {app.company.linkedin} <ExternalLink className="w-3 h-3 text-primary shrink-0" /></p>
+                               </a>
+                             )}
+                             {app.company.email && (
+                               <a href={`mailto:${app.company.email}`} className="rounded-lg border border-border bg-muted/10 p-3 hover:border-primary/40 transition-colors">
+                                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">Email</p>
+                                 <p className="flex items-center gap-2 text-sm font-medium text-foreground truncate"><Mail className="w-3.5 h-3.5 text-primary shrink-0" /> {app.company.email}</p>
+                               </a>
+                             )}
+                             {app.company.hr_email && (
+                               <a href={`mailto:${app.company.hr_email}`} className="rounded-lg border border-border bg-muted/10 p-3 hover:border-primary/40 transition-colors">
+                                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">HR Email</p>
+                                 <p className="flex items-center gap-2 text-sm font-medium text-foreground truncate"><Mail className="w-3.5 h-3.5 text-primary shrink-0" /> {app.company.hr_email}</p>
+                               </a>
+                             )}
+                             {app.company.phone && (
+                               <a href={`tel:${app.company.phone}`} className="rounded-lg border border-border bg-muted/10 p-3 hover:border-primary/40 transition-colors">
+                                 <p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground mb-1">Phone</p>
+                                 <p className="flex items-center gap-2 text-sm font-medium text-foreground truncate"><Phone className="w-3.5 h-3.5 text-primary shrink-0" /> {app.company.phone}</p>
+                               </a>
+                             )}
+                           </div>
+
+                           <div className="pt-4 border-t border-border">
+                             <Button
+                               variant="ghost"
+                               size="sm"
+                               className="w-full text-destructive hover:bg-destructive/15 hover:text-destructive"
+                               icon={<Trash2 className="w-4 h-4" />}
+                               loading={isUnlinkingCompany}
+                               onClick={handleUnlinkCompany}
+                             >
+                               Unlink Company
+                             </Button>
+                           </div>
                         </div>
                       ) : (
-                        !isLinkingCompany && <EmptyState icon={Building2} title="No Company Linked" description="You haven't linked this application to a company profile. Link one to organize your data." />
+                        !isLinkingCompany && <EmptyState icon={Building2} title="No Company Linked" description="Link this application to a company profile. You can change or unlink it at any time." />
                       )}
                       </div>
                     </Card>
@@ -1078,7 +1245,15 @@ export default function ApplicationDetailPage() {
                   <div className="flex h-full flex-col gap-4">
                     <Card padding="none" className="flex flex-1 flex-col p-5">
                       <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
-                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Building2 className="w-4 h-4 text-muted-foreground" /> Company Details</h3>
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> People &amp; Contacts</h3>
+                        <div className="flex items-center gap-2">
+                          {app.contacts && app.contacts.length > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">{app.contacts.length}</span>
+                          )}
+                          <Button variant="outline" size="sm" icon={<Plus className="w-4 h-4" />} onClick={() => { resetContactForm(); setIsAddingContact(true); }} disabled={isAddingContact}>
+                            Add Contact
+                          </Button>
+                        </div>
                       </div>
                       <div className="flex-1">
 
@@ -1139,8 +1314,8 @@ export default function ApplicationDetailPage() {
                                <button onClick={addContactMethodField} className="text-xs text-primary font-medium hover:underline flex items-center gap-1"><Plus className="w-3 h-3"/> Add another method</button>
                             </div>
                             <div className="pt-4 border-t border-border flex justify-end gap-2">
-                              <Button variant="outline" onClick={resetContactForm}>Cancel</Button>
-                              <Button onClick={handleSaveContact} disabled={!newContactName}>{editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
+                              <Button variant="outline" onClick={resetContactForm} disabled={isSavingContact}>Cancel</Button>
+                              <Button onClick={handleSaveContact} loading={isSavingContact} disabled={!newContactName || isSavingContact}>{isSavingContact ? 'Saving…' : editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
                             </div>
                          </div>
                       )}
@@ -1159,7 +1334,7 @@ export default function ApplicationDetailPage() {
                                   <button onClick={() => openEditContact(contact)} className="p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary">
                                     <Edit2 className="w-4 h-4" />
                                   </button>
-                                  <button onClick={() => handleDeleteContact(contact.id)} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
+                                  <button onClick={() => handleDeleteContact(contact.id)} disabled={busyContactId === contact.id} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive disabled:opacity-40">
                                     <Trash2 className="w-4 h-4" />
                                   </button>
                                 </div>
@@ -1184,7 +1359,12 @@ export default function ApplicationDetailPage() {
                           ))}
                         </div>
                       ) : (
-                         !isAddingContact && <p className="text-sm text-muted-foreground italic text-center py-4">Track the people you network with or apply to directly.</p>
+                         !isAddingContact && (
+                           <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
+                             <p className="text-sm text-muted-foreground italic">No contacts yet.</p>
+                             <p className="text-xs text-muted-foreground">Add the people you network with or apply to directly.</p>
+                           </div>
+                         )
                       )}
                       </div>
                     </Card>
@@ -1363,7 +1543,7 @@ export default function ApplicationDetailPage() {
                            <Input placeholder="Title (e.g. HR Screening, System Design Round)" value={newStage.title||''} onChange={(e)=>setNewStage({...newStage, title: e.target.value})} className="bg-background" />
                            <Textarea className="min-h-[80px] bg-background text-foreground" placeholder="Notes, questions asked, performance..." value={newStage.description||''} onChange={(e)=>setNewStage({...newStage, description: e.target.value})} />
                            <div className="flex justify-end pt-2 border-t border-border mt-2">
-                             <Button onClick={handleAddStage}>Save Stage Log</Button>
+                             <Button onClick={handleAddStage} loading={isSavingStage} disabled={isSavingStage}>{isSavingStage ? 'Saving…' : 'Save Stage Log'}</Button>
                            </div>
                          </div>
                       )}
@@ -1383,7 +1563,7 @@ export default function ApplicationDetailPage() {
                                   </div>
                                   <div className="flex items-center gap-2">
                                     <Badge variant="outline" className="bg-background">{evt.type}</Badge>
-                                    <button onClick={() => handleDeleteStage(evt.id)} className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors">
+                                    <button onClick={() => handleDeleteStage(evt.id)} disabled={busyStageId === evt.id} className="p-1 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive transition-colors disabled:opacity-40">
                                       <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
@@ -1422,7 +1602,7 @@ export default function ApplicationDetailPage() {
                                 <span className="font-semibold text-sm text-foreground">{comment.user_name}</span>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[10px] text-muted-foreground bg-background px-2 py-0.5 rounded-full border border-border">{formatDate(comment.created_at)}</span>
-                                  <button onClick={() => handleDeleteComment(comment.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
+                                  <button onClick={() => handleDeleteComment(comment.id)} disabled={busyCommentId === comment.id} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
                                 </div>
                               </div>
                               <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
@@ -1442,7 +1622,7 @@ export default function ApplicationDetailPage() {
                       <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(user?.name ?? 'Me')}</div>
                       <div className="flex-1 relative">
                         <Textarea placeholder="Add a comment or personal note..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
-                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>
+                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" loading={isSavingComment} disabled={!newComment.trim() || isSavingComment} icon={<Send className="w-4 h-4" />}>{isSavingComment ? 'Posting…' : 'Post Note'}</Button>
                       </div>
                     </form>
                   </Card>
@@ -1453,7 +1633,15 @@ export default function ApplicationDetailPage() {
         </div>
       </div>
 
-      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} title="Delete Application" description="Are you sure you want to delete this application? All data will be permanently lost." />
+      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} loading={isDeleting} title="Delete Application" description="Are you sure you want to delete this application? All data will be permanently lost." />
     </DashboardLayout>
+  );
+}
+
+export default function ApplicationDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <ApplicationDetailPageContent />
+    </Suspense>
   );
 }

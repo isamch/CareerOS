@@ -118,7 +118,7 @@ create table company_employees (
 create table applications (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references profiles(id) on delete cascade,
-  company_id uuid not null references companies(id) on delete cascade,
+  company_id uuid references companies(id) on delete set null,
   cv_id uuid references cvs(id) on delete set null,
   position text not null,
   status application_status not null default 'APPLIED',

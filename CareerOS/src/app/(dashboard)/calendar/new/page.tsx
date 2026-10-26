@@ -28,6 +28,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Badge } from '@/components/ui/Badge';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
+import { useToast } from '@/components/ui/Toast';
 import { createEvent, listApplications } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { EventType, EventPriority } from '@/lib/types';
@@ -59,6 +60,8 @@ export default function NewEventPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'core' | 'schedule' | 'details'>('core');
 
+  const toast = useToast();
+  const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState('');
   const [type, setType] = useState<EventType>(EventType.INTERVIEW);
   const [priority, setPriority] = useState<EventPriority>(EventPriority.MEDIUM);
@@ -110,7 +113,12 @@ export default function NewEventPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !date) return;
+    if (isSaving) return;
+    if (!title.trim() || !date) {
+      toast.error('Please add an event title and date.');
+      return;
+    }
+    setIsSaving(true);
     try {
       await createEvent({
         title,
@@ -126,9 +134,12 @@ export default function NewEventPage() {
         preparation_notes: preparationNotes || null,
         application_id: applicationId || null
       });
+      toast.success('Event created.');
       router.push('/calendar');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not create the event');
+      toast.error(error instanceof Error ? error.message : 'Could not create the event');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -230,9 +241,9 @@ export default function NewEventPage() {
             <ArrowLeft className="w-4 h-4" /> Back to Calendar
           </button>
           <div className="flex items-center gap-3">
-            <Button variant="ghost" type="button" onClick={() => router.push('/calendar')}>Cancel</Button>
-            <Button type="submit" form="new-event-form" icon={<Save className="w-4 h-4" />} disabled={!title}>
-              Save Event
+            <Button variant="ghost" type="button" onClick={() => router.push('/calendar')} disabled={isSaving}>Cancel</Button>
+            <Button type="submit" form="new-event-form" icon={<Save className="w-4 h-4" />} loading={isSaving} disabled={!title || isSaving}>
+              {isSaving ? 'Saving…' : 'Save Event'}
             </Button>
           </div>
         </div>
@@ -530,7 +541,7 @@ export default function NewEventPage() {
 
                     <div className="flex justify-end gap-3 p-2 pb-8">
                       <Button type="button" variant="ghost" onClick={() => setActiveTab('schedule')}>← Back to Schedule</Button>
-                      <Button type="submit" icon={<Save className="w-4 h-4" />} disabled={!title}>Save Event</Button>
+                      <Button type="submit" icon={<Save className="w-4 h-4" />} loading={isSaving} disabled={!title || isSaving}>{isSaving ? 'Saving…' : 'Save Event'}</Button>
                     </div>
                   </div>
                 )}

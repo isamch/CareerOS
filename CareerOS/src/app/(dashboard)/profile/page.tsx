@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Badge } from '@/components/ui/Badge';
+import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateProfile } from '@/lib/data';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -53,6 +54,7 @@ const Toggle = ({
 };
 export default function ProfilePage() {
   const { user } = useAuth();
+  const toast = useToast();
   const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<
     'general' | 'notifications' | 'security' | 'appearance'>(
@@ -89,14 +91,15 @@ export default function ProfilePage() {
       });
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
+      toast.success('Profile settings saved.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the settings');
+      toast.error(error instanceof Error ? error.message : 'Could not save the settings');
     } finally {
       setIsSaving(false);
     }
   };
   const handlePreferencesNotice = () => {
-    alert('Notification and security preferences are not stored yet.');
+    toast.info('Notification and security preferences are not stored yet.');
   };
   if (!user) return null;
   const tabs = [

@@ -106,7 +106,7 @@ export function toApplication(row: ApplicationRow, company?: Company): Applicati
   return {
     id: row.id,
     user_id: row.user_id,
-    company_id: row.company_id,
+    company_id: row.company_id ?? '',
     cv_id: row.cv_id ?? undefined,
     position: row.position,
     status: row.status as ApplicationStatus,

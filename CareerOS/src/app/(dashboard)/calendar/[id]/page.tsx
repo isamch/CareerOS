@@ -32,6 +32,8 @@ import { Textarea } from '@/components/ui/Textarea';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { DetailSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { deleteEvent, getApplication, getEvent, updateEvent as saveEvent } from '@/lib/data';
 import { EventType, EventPriority, Event as CalEvent, type Application } from '@/lib/types';
 
@@ -221,8 +223,11 @@ type TabType = 'overview' | 'schedule' | 'notes';
 export default function EventDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [event, setEvent] = useState<CalEvent | undefined>(undefined);
   const [linkedApp, setLinkedApp] = useState<Application | undefined>(undefined);
@@ -240,11 +245,15 @@ export default function EventDetailPage() {
       })
       .catch((error: unknown) => {
         console.error('Could not load the event', error);
+        toast.error('Could not load the event.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, toast]);
 
   const updateEvent = (updates: Partial<CalEvent>) => {
     setEvent(prev => prev ? { ...prev, ...updates } : prev);
@@ -252,10 +261,20 @@ export default function EventDetailPage() {
     for (const [key, value] of Object.entries(updates)) {
       patch[key] = value === undefined ? null : value;
     }
-    saveEvent(id, patch as never).catch((error: unknown) => {
-      alert(error instanceof Error ? error.message : 'Could not save the event');
-    });
+    saveEvent(id, patch as never)
+      .then(() => toast.success('Changes saved.'))
+      .catch((error: unknown) => {
+        toast.error(error instanceof Error ? error.message : 'Could not save the event');
+      });
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Loading…" subtitle="">
+        <DetailSkeleton />
+      </DashboardLayout>
+    );
+  }
 
   if (!event) {
     return (
@@ -686,14 +705,20 @@ export default function EventDetailPage() {
         isOpen={deleteModalOpen}
         onClose={() => setDeleteModalOpen(false)}
         onConfirm={async () => {
+          if (isDeleting) return;
+          setIsDeleting(true);
           try {
             await deleteEvent(id);
             setDeleteModalOpen(false);
+            toast.success('Event deleted.');
             router.push('/calendar');
           } catch (error) {
-            alert(error instanceof Error ? error.message : 'Could not delete the event');
+            toast.error(error instanceof Error ? error.message : 'Could not delete the event');
+          } finally {
+            setIsDeleting(false);
           }
         }}
+        loading={isDeleting}
         title="Delete Event"
         description={`Are you sure you want to delete "${event.title}"? This action cannot be undone.`}
       />

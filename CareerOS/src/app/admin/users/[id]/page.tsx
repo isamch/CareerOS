@@ -11,6 +11,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { DetailSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 
 import {
   User,
@@ -116,7 +118,10 @@ function InlineEdit({ value, onSave, type = 'text', placeholder }: {
 export default function AdminUserDetail() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const toast = useToast();
 
+  const [isLoading, setIsLoading] = useState(true);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [userApps, setUserApps] = useState<Application[]>([]);
   const [activeTab, setActiveTab] = useState<TabType>('overview');
@@ -132,30 +137,48 @@ export default function AdminUserDetail() {
       })
       .catch((error: unknown) => {
         console.error('Could not load the user', error);
+        toast.error('Could not load the user.');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [params.id]);
+  }, [params.id, toast]);
 
   const updateUser = async (field: 'name' | 'career_field' | 'bio', value: string) => {
     setUser(prev => prev ? { ...prev, [field]: value } : prev);
     try {
       await updateUserProfile(params.id, { [field]: value });
+      toast.success('User updated.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update the user');
+      toast.error(error instanceof Error ? error.message : 'Could not update the user');
     }
   };
 
   const handleDelete = async () => {
-    setShowDeleteModal(false);
+    if (isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteUser(params.id);
+      setShowDeleteModal(false);
+      toast.success('User deleted.');
       router.push('/admin');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the user');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the user');
+    } finally {
+      setIsDeleting(false);
     }
   };
+
+  if (isLoading) {
+    return (
+      <DashboardLayout title="Loading…" subtitle="Admin panel">
+        <DetailSkeleton />
+      </DashboardLayout>
+    );
+  }
 
   if (!user) {
     return (
@@ -176,7 +199,7 @@ export default function AdminUserDetail() {
 
   const userStats = [
     { label: 'Applications', value: userApps.length, icon: FileText, color: 'text-primary', bg: 'bg-primary/10' },
-    { label: 'Companies', value: [...new Set(userApps.map(a => a.company_id))].length, icon: Building2, color: 'text-warning', bg: 'bg-warning/10' },
+    { label: 'Companies', value: [...new Set(userApps.map(a => a.company_id).filter(Boolean))].length, icon: Building2, color: 'text-warning', bg: 'bg-warning/10' },
     { label: 'Joined', value: formatDate(user.created_at), icon: Calendar, color: 'text-success', bg: 'bg-success/10' },
     { label: 'Role', value: user.role === 'ADMIN' ? 'Admin' : 'User', icon: Shield, color: 'text-accent', bg: 'bg-accent/10' }
   ];
@@ -394,6 +417,7 @@ export default function AdminUserDetail() {
         isOpen={showDeleteModal}
         onClose={() => setShowDeleteModal(false)}
         onConfirm={handleDelete}
+        loading={isDeleting}
         title="Delete User"
         description={`Are you sure you want to delete ${user.name}? This action cannot be undone.`}
       />

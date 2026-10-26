@@ -23,6 +23,8 @@ import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Modal } from '@/components/ui/Modal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { CardsSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { Input } from '@/components/ui/Input';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import {
@@ -57,14 +59,20 @@ const CircularProgress = ({ progress, colorClass }: { progress: number; colorCla
 
 export default function GoalsPage() {
   const { isDark } = useTheme();
+  const toast = useToast();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
 
-  const { data: goalsData, setData: setGoals } = useAsyncData(() => listGoals(), []);
+  const { data: goalsData, setData: setGoals, loading: goalsLoading } = useAsyncData(() => listGoals(), []);
   const goals = goalsData ?? [];
   const [activeFilter, setActiveFilter] = useState<'ALL' | GoalStatus>('ALL');
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [isSavingGoal, setIsSavingGoal] = useState(false);
+  const [isDeletingGoal, setIsDeletingGoal] = useState(false);
+  const [busyProgressId, setBusyProgressId] = useState<string | null>(null);
+  const [isAddingNote, setIsAddingNote] = useState(false);
+  const [busyNoteId, setBusyNoteId] = useState<string | null>(null);
 
   // Notes state
   const [newNoteText, setNewNoteText] = useState('');
@@ -108,7 +116,9 @@ export default function GoalsPage() {
 
   const handleSaveGoal = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSavingGoal) return;
     const formData = new FormData(e.currentTarget);
+    setIsSavingGoal(true);
     const newGoalData = {
       title: formData.get('title') as string,
       target_value: Number(formData.get('target_value')),
@@ -126,9 +136,12 @@ export default function GoalsPage() {
         setGoals((prev) => [{ ...created, notes: [] }, ...(prev ?? [])]);
       }
       setIsModalOpen(false);
+      toast.success(editingGoal ? 'Goal updated.' : 'Goal created.');
       resetModalState();
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the goal');
+      toast.error(error instanceof Error ? error.message : 'Could not save the goal');
+    } finally {
+      setIsSavingGoal(false);
     }
   };
 
@@ -152,9 +165,10 @@ export default function GoalsPage() {
 
   const updateProgress = async (id: string, increment: number) => {
     const goal = goals.find((g) => g.id === id);
-    if (!goal) return;
+    if (!goal || busyProgressId) return;
     const newValue = Math.max(0, Math.min(goal.target_value, goal.current_value + increment));
     const newStatus = newValue >= goal.target_value ? GoalStatus.COMPLETED : goal.status;
+    setBusyProgressId(id);
     setGoals((prev) =>
       (prev ?? []).map((g) =>
         g.id === id ? { ...g, current_value: newValue, status: newStatus } : g
@@ -163,12 +177,20 @@ export default function GoalsPage() {
     try {
       await updateGoal(id, { current_value: newValue, status: newStatus });
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update the progress');
+      setGoals((prev) =>
+        (prev ?? []).map((g) =>
+          g.id === id ? { ...g, current_value: goal.current_value, status: goal.status } : g
+        )
+      );
+      toast.error(error instanceof Error ? error.message : 'Could not update the progress');
+    } finally {
+      setBusyProgressId(null);
     }
   };
 
   const addNote = async (goalId: string) => {
-    if (!newNoteText.trim()) return;
+    if (!newNoteText.trim() || isAddingNote) return;
+    setIsAddingNote(true);
     try {
       const note = await createGoalNote(goalId, newNoteText.trim());
       setGoals((prev) =>
@@ -177,12 +199,17 @@ export default function GoalsPage() {
         )
       );
       setNewNoteText('');
+      toast.success('Note added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not add the note');
+      toast.error(error instanceof Error ? error.message : 'Could not add the note');
+    } finally {
+      setIsAddingNote(false);
     }
   };
 
   const deleteNote = async (goalId: string, noteId: string) => {
+    if (busyNoteId) return;
+    setBusyNoteId(noteId);
     try {
       await deleteGoalNote(noteId);
       setGoals((prev) =>
@@ -190,19 +217,26 @@ export default function GoalsPage() {
           g.id === goalId ? { ...g, notes: (g.notes || []).filter((n) => n.id !== noteId) } : g
         )
       );
+      toast.success('Note deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the note');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the note');
+    } finally {
+      setBusyNoteId(null);
     }
   };
 
   const handleDeleteGoal = async () => {
-    if (!deleteModal.id) return;
+    if (!deleteModal.id || isDeletingGoal) return;
+    setIsDeletingGoal(true);
     try {
       await deleteGoal(deleteModal.id);
       setGoals((prev) => (prev ?? []).filter((g) => g.id !== deleteModal.id));
       setDeleteModal({ isOpen: false, id: null });
+      toast.success('Goal deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the goal');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the goal');
+    } finally {
+      setIsDeletingGoal(false);
     }
   };
 
@@ -288,7 +322,8 @@ export default function GoalsPage() {
         </div>
 
         {/* Goals List */}
-        <div className="space-y-4">
+        {goalsLoading && <CardsSkeleton count={3} />}
+        <div className={goalsLoading ? 'hidden' : 'space-y-4'}>
           <AnimatePresence>
             {filteredGoals.map((goal) => {
               const progress = Math.min(100, Math.round(goal.current_value / goal.target_value * 100));
@@ -370,13 +405,13 @@ export default function GoalsPage() {
                               <ProgressBar value={progress} color={barColor} className="flex-1" />
                               <div className="flex items-center gap-1 bg-background border border-border rounded-lg p-1 shadow-sm">
                                 <button onClick={(e) => { e.stopPropagation(); updateProgress(goal.id, -1); }}
-                                  disabled={goal.current_value <= 0 || isCompleted}
+                                  disabled={busyProgressId === goal.id || goal.current_value <= 0 || isCompleted}
                                   className="p-1.5 hover:bg-primary/10 rounded text-muted-foreground disabled:opacity-50 transition-colors">
                                   <Minus className="w-4 h-4" />
                                 </button>
                                 <span className="w-8 text-center font-medium text-sm">{goal.current_value}</span>
                                 <button onClick={(e) => { e.stopPropagation(); updateProgress(goal.id, 1); }}
-                                  disabled={goal.current_value >= goal.target_value || isCompleted}
+                                  disabled={busyProgressId === goal.id || goal.current_value >= goal.target_value || isCompleted}
                                   className="p-1.5 hover:bg-primary/10 rounded text-muted-foreground disabled:opacity-50 transition-colors">
                                   <PlusIcon className="w-4 h-4" />
                                 </button>
@@ -400,7 +435,7 @@ export default function GoalsPage() {
                                         <p className="text-sm text-foreground">{note.text}</p>
                                         <p className="text-[10px] text-muted-foreground mt-1">{formatDate(note.created_at)}</p>
                                       </div>
-                                      <button onClick={() => deleteNote(goal.id, note.id)}
+                                      <button disabled={busyNoteId === note.id} onClick={() => deleteNote(goal.id, note.id)}
                                         className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-destructive transition-all shrink-0">
                                         <Trash2 className="w-3 h-3" />
                                       </button>
@@ -418,7 +453,7 @@ export default function GoalsPage() {
                                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addNote(goal.id); } }}
                                     placeholder="Add a note about your progress..."
                                     className="flex-1 h-9 px-3 rounded-lg border border-border bg-background text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors" />
-                                  <Button onClick={() => addNote(goal.id)} disabled={!newNoteText.trim()} size="sm" className="h-9 px-3">
+                                  <Button onClick={() => addNote(goal.id)} loading={isAddingNote} disabled={!newNoteText.trim() || isAddingNote} size="sm" className="h-9 px-3">
                                     <Send className="w-3.5 h-3.5" />
                                   </Button>
                                 </div>
@@ -638,15 +673,15 @@ export default function GoalsPage() {
             )}
 
             <div className="flex justify-end gap-3 mt-6 pt-4 border-t border-border">
-              <Button type="button" variant="ghost" onClick={() => { setIsModalOpen(false); resetModalState(); }}>Cancel</Button>
-              <Button type="submit">{editingGoal ? 'Save Changes' : 'Create Goal'}</Button>
+              <Button type="button" variant="ghost" onClick={() => { setIsModalOpen(false); resetModalState(); }} disabled={isSavingGoal}>Cancel</Button>
+              <Button type="submit" loading={isSavingGoal} disabled={isSavingGoal}>{isSavingGoal ? 'Saving…' : editingGoal ? 'Save Changes' : 'Create Goal'}</Button>
             </div>
           </form>
         </Modal>
 
         {/* Delete Confirmation Modal */}
         <DeleteConfirmModal isOpen={deleteModal.isOpen} onClose={() => setDeleteModal({ isOpen: false, id: null })}
-          onConfirm={handleDeleteGoal} title="Delete Goal" description="Are you sure you want to delete this goal? This action cannot be undone." />
+          onConfirm={handleDeleteGoal} loading={isDeletingGoal} title="Delete Goal" description="Are you sure you want to delete this goal? This action cannot be undone." />
       </div>
     </DashboardLayout>
   );

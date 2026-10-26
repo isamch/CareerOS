@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { TableSkeleton, CardsSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { Company, CustomField } from '@/lib/types';
 import {
   createCompany,
@@ -40,7 +42,8 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 export default function CompaniesPage() {
   const router = useRouter();
-  const { data: companiesData, setData: setCompanies } = useAsyncData(
+  const toast = useToast();
+  const { data: companiesData, setData: setCompanies, loading: companiesLoading } = useAsyncData(
     () => listCompanies(),
     []
   );
@@ -58,6 +61,8 @@ export default function CompaniesPage() {
       null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [companyToDelete, setCompanyToDelete] = useState<Company | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   // Form State
   const [formData, setFormData] = useState<Partial<Company>>({});
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
@@ -107,19 +112,28 @@ export default function CompaniesPage() {
     setIsDeleteModalOpen(true);
   };
   const handleConfirmDelete = async () => {
-    if (!companyToDelete) return;
+    if (!companyToDelete || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteCompany(companyToDelete.id);
       setCompanies((prev) => (prev ?? []).filter((c) => c.id !== companyToDelete.id));
       setCompanyToDelete(null);
       setIsDeleteModalOpen(false);
+      toast.success('Company deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the company');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the company');
+    } finally {
+      setIsDeleting(false);
     }
   };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formData.name) return;
+    if (isSubmitting) return;
+    if (!formData.name) {
+      toast.error('Please enter a company name.');
+      return;
+    }
+    setIsSubmitting(true);
     try {
       const payload = {
         name: formData.name,
@@ -147,8 +161,11 @@ export default function CompaniesPage() {
         setCompanies((prev) => [{ ...newCompany, custom_fields: customFields }, ...(prev ?? [])]);
       }
       setIsModalOpen(false);
+      toast.success(editingCompany ? 'Company updated.' : 'Company added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the company');
+      toast.error(error instanceof Error ? error.message : 'Could not save the company');
+    } finally {
+      setIsSubmitting(false);
     }
   };
   const handleAddCustomField = () => {
@@ -293,7 +310,9 @@ export default function CompaniesPage() {
         </div>
       </div>
 
-      {filteredCompanies.length > 0 ?
+      {companiesLoading ? (
+        viewMode === 'table' ? <TableSkeleton rows={6} columns={4} /> : <CardsSkeleton count={6} />
+      ) : filteredCompanies.length > 0 ?
         viewMode === 'table' ?
           <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
@@ -750,12 +769,13 @@ export default function CompaniesPage() {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setIsModalOpen(false)}>
+              onClick={() => setIsModalOpen(false)}
+              disabled={isSubmitting}>
 
               Cancel
             </Button>
-            <Button type="submit">
-              {editingCompany ? 'Save Changes' : 'Add Company'}
+            <Button type="submit" loading={isSubmitting} disabled={isSubmitting}>
+              {isSubmitting ? 'Saving…' : editingCompany ? 'Save Changes' : 'Add Company'}
             </Button>
           </div>
         </form>
@@ -768,6 +788,7 @@ export default function CompaniesPage() {
           setCompanyToDelete(null);
         }}
         onConfirm={handleConfirmDelete}
+        loading={isDeleting}
         title="Delete Company"
         description={`Are you sure you want to delete ${companyToDelete?.name}? This will remove all associated contacts and notes. Linked applications will remain but lose their company association.`} />
 

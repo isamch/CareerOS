@@ -26,11 +26,14 @@ import {
   setNotificationRead
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { CardsSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { NotificationType } from '@/lib/types';
 import { formatRelativeDate } from '@/lib/utils';
 type FilterTab = 'ALL' | 'UNREAD' | 'READ';
 export default function NotificationsPage() {
-  const { data: notificationsData, setData: setNotifications } = useAsyncData(
+  const toast = useToast();
+  const { data: notificationsData, setData: setNotifications, loading: notificationsLoading } = useAsyncData(
     () => listNotifications(),
     []
   );
@@ -43,6 +46,7 @@ export default function NotificationsPage() {
   const [deleteTarget, setDeleteTarget] = useState<
     'ALL_READ' | 'SELECTED' | string | null>(
     null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
@@ -79,7 +83,7 @@ export default function NotificationsPage() {
     try {
       await Promise.all(ids.map((id) => setNotificationRead(id, isRead)));
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update the notification');
+      toast.error(error instanceof Error ? error.message : 'Could not update the notification');
     }
   };
   const handleMarkRead = (id: string, e?: React.MouseEvent) => {
@@ -94,8 +98,9 @@ export default function NotificationsPage() {
     setNotifications((prev) => (prev ?? []).map((n) => ({ ...n, is_read: true })));
     try {
       await markAllNotificationsRead();
+      toast.success('All notifications marked as read.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not update the notifications');
+      toast.error(error instanceof Error ? error.message : 'Could not update the notifications');
     }
   };
   const handleMarkSelectedRead = () => {
@@ -104,6 +109,8 @@ export default function NotificationsPage() {
     void persistRead(ids, true);
   };
   const handleDeleteConfirm = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
     let ids: string[] = [];
     if (deleteTarget === 'ALL_READ') {
       ids = notifications.filter((n) => n.is_read).map((n) => n.id);
@@ -118,8 +125,11 @@ export default function NotificationsPage() {
     setDeleteTarget(null);
     try {
       await Promise.all(ids.map((id) => deleteNotification(id)));
+      toast.success(ids.length > 1 ? 'Notifications deleted.' : 'Notification deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the notifications');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the notifications');
+    } finally {
+      setIsDeleting(false);
     }
   };
   const toggleSelection = (id: string, e: React.MouseEvent) => {
@@ -295,7 +305,8 @@ export default function NotificationsPage() {
         }
 
         {/* Notification List */}
-        <div className="space-y-3">
+        {notificationsLoading && <CardsSkeleton count={4} />}
+        <div className={notificationsLoading ? 'hidden' : 'space-y-3'}>
           <AnimatePresence mode="popLayout">
             {filteredNotifications.map((notification, index) => {
               const isSelected = selectedIds.has(notification.id);
@@ -440,7 +451,7 @@ export default function NotificationsPage() {
             })}
           </AnimatePresence>
 
-          {filteredNotifications.length === 0 &&
+          {!notificationsLoading && filteredNotifications.length === 0 &&
           <motion.div
             initial={{
               opacity: 0
@@ -541,6 +552,7 @@ export default function NotificationsPage() {
           setDeleteTarget(null);
         }}
         onConfirm={handleDeleteConfirm}
+        loading={isDeleting}
         title={getDeleteModalDetails().title}
         description={getDeleteModalDetails().desc} />
       

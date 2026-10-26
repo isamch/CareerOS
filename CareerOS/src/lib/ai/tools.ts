@@ -92,7 +92,7 @@ export function createAgentTools(supabase: Client) {
         const { data, error } = await query;
         if (error) return fail(error.message);
 
-        const companyIds = [...new Set((data ?? []).map((row) => row.company_id))];
+        const companyIds = [...new Set((data ?? []).map((row) => row.company_id).filter((id): id is string => Boolean(id)))];
         const { data: companies, error: companyError } = companyIds.length
           ? await supabase.from('companies').select('id, name, industry, location, website').in('id', companyIds)
           : { data: [], error: null };
@@ -100,7 +100,7 @@ export function createAgentTools(supabase: Client) {
 
         const byId = new Map((companies ?? []).map((row) => [row.id, row]));
         const rows = (data ?? [])
-          .map((row) => ({ ...row, company: byId.get(row.company_id) ?? null }))
+          .map((row) => ({ ...row, company: row.company_id ? byId.get(row.company_id) ?? null : null }))
           .filter((row) => !company || row.company?.name?.toLowerCase().includes(company.toLowerCase()));
 
         return { ok: true as const, count: rows.length, applications: rows };
@@ -121,7 +121,9 @@ export function createAgentTools(supabase: Client) {
         if (!application) return fail('Application not found.');
 
         const [company, contacts, comments, events] = await Promise.all([
-          supabase.from('companies').select('*').eq('id', application.company_id).maybeSingle(),
+          application.company_id
+            ? supabase.from('companies').select('*').eq('id', application.company_id).maybeSingle()
+            : Promise.resolve({ data: null, error: null }),
           supabase.from('application_contacts').select('*').eq('application_id', application_id),
           supabase
             .from('comments')

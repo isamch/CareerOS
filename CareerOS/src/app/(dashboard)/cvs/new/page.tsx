@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/Textarea';
 import { Card } from '@/components/ui/Card';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { useTheme } from '@/contexts/ThemeContext';
+import { useToast } from '@/components/ui/Toast';
 import { 
   ArrowLeft, 
   Save, 
@@ -29,6 +30,7 @@ const EXPERIENCE_LEVELS = ['Junior', 'Mid-level', 'Senior', 'Lead', 'Principal',
 
 export default function NewCvPage() {
   const router = useRouter();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<'upload' | 'details'>('upload');
   
   // Form State
@@ -61,15 +63,16 @@ export default function NewCvPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !uploadedFile) {
-      alert('Please choose a PDF file and give it a name.');
+      toast.error('Please choose a PDF file and give it a name.');
       return;
     }
     setIsSaving(true);
     try {
       await uploadCVFile(uploadedFile, name);
+      toast.success('CV uploaded.');
       router.push('/cvs');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not upload the CV');
+      toast.error(error instanceof Error ? error.message : 'Could not upload the CV');
     } finally {
       setIsSaving(false);
     }
@@ -121,7 +124,7 @@ export default function NewCvPage() {
           
           <div className="flex items-center gap-3">
             <Button variant="ghost" type="button" onClick={() => router.push('/cvs')}>Cancel</Button>
-            <Button type="submit" form="new-cv-form" icon={<Save className="w-4 h-4" />} disabled={!name || isSaving}>
+            <Button type="submit" form="new-cv-form" icon={<Save className="w-4 h-4" />} loading={isSaving} disabled={!name || isSaving}>
               {isSaving ? 'Uploading...' : 'Save CV'}
             </Button>
           </div>
@@ -369,7 +372,7 @@ export default function NewCvPage() {
 
                     <div className="lg:col-span-2 flex justify-end gap-3 p-2">
                        <Button type="button" variant="ghost" onClick={() => setActiveTab('upload')}>← Back to Upload</Button>
-                       <Button type="submit" icon={<Save className="w-4 h-4" />} disabled={!name || isSaving}>
+                       <Button type="submit" icon={<Save className="w-4 h-4" />} loading={isSaving} disabled={!name || isSaving}>
                          {isSaving ? 'Uploading...' : 'Save Portfolio Version'}
                        </Button>
                     </div>

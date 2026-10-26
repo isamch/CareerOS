@@ -5,26 +5,29 @@ import { Button } from './Button';
 interface DeleteConfirmModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<void>;
   title: string;
   description: string;
+  loading?: boolean;
 }
 export function DeleteConfirmModal({
   isOpen,
   onClose,
   onConfirm,
   title,
-  description
+  description,
+  loading = false
 }: DeleteConfirmModalProps) {
   const [confirmText, setConfirmText] = useState('');
   const isValid = confirmText.toLowerCase() === 'delete';
-  const handleConfirm = () => {
-    if (isValid) {
-      onConfirm();
+  const handleConfirm = async () => {
+    if (isValid && !loading) {
       setConfirmText('');
+      await onConfirm();
     }
   };
   const handleClose = () => {
+    if (loading) return;
     setConfirmText('');
     onClose();
   };
@@ -81,7 +84,8 @@ export function DeleteConfirmModal({
                       </h3>
                       <button
                       onClick={handleClose}
-                      className="p-1 rounded-md hover:bg-primary/10 text-muted-foreground">
+                      disabled={loading}
+                      className="p-1 rounded-md hover:bg-primary/10 text-muted-foreground disabled:opacity-40">
                       
                         <X className="w-4 h-4" />
                       </button>
@@ -114,16 +118,17 @@ export function DeleteConfirmModal({
                 </div>
 
                 <div className="flex justify-end gap-3 mt-6">
-                  <Button variant="ghost" onClick={handleClose}>
+                  <Button variant="ghost" onClick={handleClose} disabled={loading}>
                     Cancel
                   </Button>
                   <Button
                   variant="destructive"
                   onClick={handleConfirm}
-                  disabled={!isValid}
+                  loading={loading}
+                  disabled={!isValid || loading}
                   className={!isValid ? 'opacity-50 cursor-not-allowed' : ''}>
                   
-                    Delete Permanently
+                    {loading ? 'Deleting…' : 'Delete Permanently'}
                   </Button>
                 </div>
               </div>

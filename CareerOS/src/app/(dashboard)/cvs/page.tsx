@@ -21,6 +21,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import {
   deleteCV,
   getCVDownloadUrl,
@@ -33,7 +35,8 @@ import { CV } from '@/lib/types';
 import { formatDate, formatFileSize } from '@/lib/utils';
 
 export default function CVsPage() {
-  const { data: cvsData, setData: setCvs } = useAsyncData(() => listCVs(), []);
+  const toast = useToast();
+  const { data: cvsData, setData: setCvs, loading: cvsLoading } = useAsyncData(() => listCVs(), []);
   const { data: applicationsData } = useAsyncData(() => listApplications(), []);
   const cvs = cvsData ?? [];
   const applications = applicationsData ?? [];
@@ -44,6 +47,8 @@ export default function CVsPage() {
   const [selectedCv, setSelectedCv] = useState<CV | null>(null);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [cvToDelete, setCvToDelete] = useState<CV | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [busyDownloadId, setBusyDownloadId] = useState<string | null>(null);
   const router = useRouter();
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
@@ -56,15 +61,19 @@ export default function CVsPage() {
   };
 
   const confirmDelete = async () => {
-    if (!cvToDelete) return;
+    if (!cvToDelete || isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteCV(cvToDelete.id);
       setCvs((prev) => (prev ?? []).filter((cv) => cv.id !== cvToDelete.id));
       if (selectedCv?.id === cvToDelete.id) setSelectedCv(null);
       setDeleteModalOpen(false);
       setCvToDelete(null);
+      toast.success('CV deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the CV');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the CV');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -82,11 +91,15 @@ export default function CVsPage() {
 
   const handleDownload = async (cv: CV, e?: React.MouseEvent) => {
     e?.stopPropagation();
+    if (busyDownloadId) return;
+    setBusyDownloadId(cv.id);
     try {
       const url = await getCVDownloadUrl(cv.file_path);
       window.open(url, '_blank', 'noopener,noreferrer');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not open the CV');
+      toast.error(error instanceof Error ? error.message : 'Could not open the CV');
+    } finally {
+      setBusyDownloadId(null);
     }
   };
 
@@ -97,8 +110,9 @@ export default function CVsPage() {
     setCvs((prev) => (prev ?? []).map((cv) => (cv.id === id ? { ...cv, name: trimmed } : cv)));
     try {
       await updateCV(id, { name: trimmed });
+      toast.success('CV renamed.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not rename the CV');
+      toast.error(error instanceof Error ? error.message : 'Could not rename the CV');
     }
   };
 
@@ -168,6 +182,9 @@ export default function CVsPage() {
         </div>
 
         {/* CV Table */}
+        {cvsLoading ? (
+          <TableSkeleton rows={4} columns={5} />
+        ) : (
         <Card padding="none" className="overflow-hidden border-border/50 shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-left">
@@ -247,6 +264,7 @@ export default function CVsPage() {
                             variant="ghost"
                             size="sm"
                             onClick={(e) => handleDownload(cv, e)}
+                            disabled={busyDownloadId === cv.id}
                             title="Download"
                           >
                             <Download className="w-4 h-4" />
@@ -276,6 +294,7 @@ export default function CVsPage() {
             </table>
           </div>
         </Card>
+        )}
       </div>
 
       {/* CV Detail Modal */}
@@ -400,6 +419,7 @@ export default function CVsPage() {
         isOpen={deleteModalOpen}
         onClose={() => { setDeleteModalOpen(false); setCvToDelete(null); }}
         onConfirm={confirmDelete}
+        loading={isDeleting}
         title="Delete CV"
         description={`Are you sure you want to delete "${cvToDelete?.name}"? This action cannot be undone.`}
       />

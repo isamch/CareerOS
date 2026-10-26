@@ -30,6 +30,8 @@ import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TimePicker } from '@/components/ui/TimePicker';
 import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { useToast } from '@/components/ui/Toast';
+import { CardsSkeleton } from '@/components/ui/Skeleton';
 import { createEvent, deleteEvent, listEvents } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
@@ -38,9 +40,10 @@ type ViewMode = 'calendar' | 'list';
 
 export default function CalendarPage() {
   const router = useRouter();
+  const toast = useToast();
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const { data: eventsData, setData: setEvents } = useAsyncData(() => listEvents(), []);
+  const { data: eventsData, setData: setEvents, loading: eventsLoading } = useAsyncData(() => listEvents(), []);
   const events = eventsData ?? [];
   const [activeFilters, setActiveFilters] = useState<Set<EventType | 'ALL'>>(new Set(['ALL']));
   const [viewMode, setViewMode] = useState<ViewMode>('calendar');
@@ -70,6 +73,8 @@ export default function CalendarPage() {
   // Delete Modal
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [eventToDelete, setEventToDelete] = useState<CalEvent | null>(null);
+  const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+  const [isDeletingEvent, setIsDeletingEvent] = useState(false);
 
   // Close dropdowns on outside click
   useEffect(() => {
@@ -188,7 +193,12 @@ export default function CalendarPage() {
   // Quick Add
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quickEvent.title || !quickEvent.date) return;
+    if (isCreatingEvent) return;
+    if (!quickEvent.title || !quickEvent.date) {
+      toast.error('Please add an event title and date.');
+      return;
+    }
+    setIsCreatingEvent(true);
     const eventDate = new Date(quickEvent.date);
     try {
       const event = await createEvent({
@@ -204,20 +214,27 @@ export default function CalendarPage() {
       setQuickEvent({ type: EventType.INTERVIEW, date: new Date().toISOString().slice(0, 16) });
       setCurrentDate(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
       setSelectedDate(eventDate);
+      toast.success('Event created.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not create the event');
+      toast.error(error instanceof Error ? error.message : 'Could not create the event');
+    } finally {
+      setIsCreatingEvent(false);
     }
   };
 
   const handleDeleteEvent = async () => {
-    if (!eventToDelete) return;
+    if (!eventToDelete || isDeletingEvent) return;
+    setIsDeletingEvent(true);
     try {
       await deleteEvent(eventToDelete.id);
       setEvents((prev) => (prev ?? []).filter((e) => e.id !== eventToDelete.id));
       setDeleteModalOpen(false);
       setEventToDelete(null);
+      toast.success('Event deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the event');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the event');
+    } finally {
+      setIsDeletingEvent(false);
     }
   };
 
@@ -363,6 +380,9 @@ export default function CalendarPage() {
         </div>
       </div>
 
+      {eventsLoading ? (
+        <div className="pt-2"><CardsSkeleton count={6} /></div>
+      ) : (
       <AnimatePresence mode="wait">
         {viewMode === 'calendar' ? (
           /* ======================== CALENDAR VIEW ======================== */
@@ -772,6 +792,7 @@ export default function CalendarPage() {
           </motion.div>
         )}
       </AnimatePresence>
+      )}
 
       {/* Quick Add Modal */}
       <Modal
@@ -967,8 +988,8 @@ export default function CalendarPage() {
               Full Form →
             </Button>
             <div className="flex gap-2">
-              <Button type="button" variant="ghost" onClick={() => setIsQuickAddOpen(false)}>Cancel</Button>
-              <Button type="submit">Save Event</Button>
+              <Button type="button" variant="ghost" onClick={() => setIsQuickAddOpen(false)} disabled={isCreatingEvent}>Cancel</Button>
+              <Button type="submit" loading={isCreatingEvent} disabled={isCreatingEvent}>{isCreatingEvent ? 'Saving…' : 'Save Event'}</Button>
             </div>
           </div>
         </form>
@@ -979,6 +1000,7 @@ export default function CalendarPage() {
         isOpen={deleteModalOpen}
         onClose={() => { setDeleteModalOpen(false); setEventToDelete(null); }}
         onConfirm={handleDeleteEvent}
+        loading={isDeletingEvent}
         title="Delete Event"
         description={`Are you sure you want to delete "${eventToDelete?.title}"? This action cannot be undone.`}
       />

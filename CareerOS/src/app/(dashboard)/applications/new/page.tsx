@@ -15,6 +15,7 @@ import { useAsyncData } from '@/lib/hooks/useAsyncData';
 import { generateId, getInitials } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Badge } from '@/components/ui/Badge';
+import { useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/contexts/ThemeContext';
 
 const STATUS_CONFIG = {
@@ -31,11 +32,13 @@ const WORK_MODELS = ['Remote', 'Hybrid', 'On-site'];
 export default function NewApplicationPage() {
   const router = useRouter();
   const { isDark } = useTheme();
+  const toast = useToast();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
-  const { data: companiesData } = useAsyncData(() => listCompanies(), []);
+  const { data: companiesData, loading: companiesLoading } = useAsyncData(() => listCompanies(), []);
   const companies = companiesData ?? [];
-  const { data: cvsData } = useAsyncData(() => listCVs(), []);
+  const { data: cvsData, loading: cvsLoading } = useAsyncData(() => listCVs(), []);
   const cvs = cvsData ?? [];
+  const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'core' | 'details' | 'context'>('core');
   
   // Dropdown states
@@ -104,8 +107,13 @@ export default function NewApplicationPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!position || !companyId) return;
+    if (isSaving) return;
+    if (!position.trim() || !companyId) {
+      toast.error('Please fill in the position title and company.');
+      return;
+    }
 
+    setIsSaving(true);
     try {
       let finalCompanyId = companyId;
 
@@ -148,9 +156,12 @@ export default function NewApplicationPage() {
         );
       }
 
-      router.push('/applications');
+      toast.success('Application created successfully.');
+      router.push(`/applications/${created.id}`);
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not create the application');
+      toast.error(error instanceof Error ? error.message : 'Could not create the application');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -181,8 +192,15 @@ export default function NewApplicationPage() {
           </button>
           
           <div className="flex items-center gap-3">
-            <Button variant="ghost" type="button" onClick={() => router.push('/applications')}>Cancel</Button>
-            <Button type="submit" form="new-app-form" icon={<Save className="w-4 h-4" />} disabled={!position || !companyId}>Save Application</Button>
+            <Button variant="ghost" type="button" onClick={() => router.push('/applications')} disabled={isSaving}>Cancel</Button>
+            <Button
+              type="submit"
+              form="new-app-form"
+              icon={<Save className="w-4 h-4" />}
+              loading={isSaving}
+              disabled={!position || !companyId || isSaving}>
+              {isSaving ? 'Saving…' : 'Save Application'}
+            </Button>
           </div>
         </div>
 
@@ -268,6 +286,8 @@ export default function NewApplicationPage() {
                                 ? '+ Fast Add New Company'
                                 : companyId === 'unknown'
                                 ? 'Unknown Company'
+                                : companiesLoading
+                                ? 'Loading companies…'
                                 : companies.find(c => c.id === companyId)?.name || 'Select Company'}
                             </span>
                             <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCompanyDropdownOpen ? 'rotate-180' : ''}`} />
@@ -658,7 +678,7 @@ export default function NewApplicationPage() {
                           >
                             <span className={`flex items-center gap-2 ${!cvId ? 'text-muted-foreground' : ''}`}>
                               <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
-                              {cvId ? cvs.find((cv) => cv.id === cvId)?.name || 'Selected CV' : 'None selected'}
+                              {cvsLoading ? 'Loading CVs…' : cvId ? cvs.find((cv) => cv.id === cvId)?.name || 'Selected CV' : 'None selected'}
                             </span>
                             <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${isCvDropdownOpen ? 'rotate-180' : ''}`} />
                           </button>

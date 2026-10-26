@@ -29,6 +29,8 @@ import {
   setUserRole
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { TableSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { formatDate, getInitials } from '@/lib/utils';
 import { Role, type User } from '@/lib/types';
 
@@ -55,7 +57,8 @@ function exportUsersCSV(users: User[]) {
 export default function AdminDashboard() {
   const router = useRouter();
   const { isAdmin } = useAuth();
-  const { data: usersData, setData: setUsers } = useAsyncData(() => listUsers(), []);
+  const toast = useToast();
+  const { data: usersData, setData: setUsers, loading: usersLoading } = useAsyncData(() => listUsers(), []);
   const { data: applicationsData } = useAsyncData(() => listApplications(), []);
   const { data: companiesData } = useAsyncData(() => listCompanies(), []);
   const users = usersData ?? [];
@@ -64,6 +67,8 @@ export default function AdminDashboard() {
   const [actionUserId, setActionUserId] = useState<string | null>(null);
   const [roleMenuUserId, setRoleMenuUserId] = useState<string | null>(null);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
+  const [busyRoleUserId, setBusyRoleUserId] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const actionBtnRef = useRef<HTMLButtonElement>(null);
 
   const openActionMenu = useCallback((userId: string, btn: HTMLButtonElement) => {
@@ -74,32 +79,40 @@ export default function AdminDashboard() {
   const toggleRole = useCallback(
     async (userId: string) => {
       const user = users.find((u) => u.id === userId);
-      if (!user) return;
+      if (!user || busyRoleUserId) return;
       const nextRole = user.role === Role.ADMIN ? Role.USER : Role.ADMIN;
+      setBusyRoleUserId(userId);
       setRoleMenuUserId(null);
       setActionUserId(null);
       try {
         await setUserRole(userId, nextRole);
         setUsers((prev) => (prev ?? []).map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
+        toast.success(`Role updated to ${nextRole.toLowerCase()}.`);
       } catch (error) {
-        alert(error instanceof Error ? error.message : 'Could not update the role');
+        toast.error(error instanceof Error ? error.message : 'Could not update the role');
+      } finally {
+        setBusyRoleUserId(null);
       }
     },
-    [users, setUsers]
+    [users, setUsers, busyRoleUserId, toast]
   );
 
   const deleteUser = useCallback(async () => {
-    if (!deleteUserId) return;
+    if (!deleteUserId || isDeleting) return;
     const userId = deleteUserId;
-    setDeleteUserId(null);
+    setIsDeleting(true);
     setActionUserId(null);
     try {
       await removeUser(userId);
       setUsers((prev) => (prev ?? []).filter((u) => u.id !== userId));
+      setDeleteUserId(null);
+      toast.success('User deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the user');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the user');
+    } finally {
+      setIsDeleting(false);
     }
-  }, [deleteUserId, setUsers]);
+  }, [deleteUserId, setUsers, isDeleting, toast]);
 
   if (!isAdmin) {
     return null;
@@ -176,6 +189,9 @@ export default function AdminDashboard() {
           </Button>
         </div>
 
+        {usersLoading ? (
+          <div className="p-6"><TableSkeleton rows={5} columns={5} /></div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="text-xs text-muted-foreground uppercase bg-muted/50 border-b border-border">
@@ -238,6 +254,7 @@ export default function AdminDashboard() {
             </tbody>
           </table>
         </div>
+        )}
       </Card>
 
       <FloatingMenu
@@ -305,6 +322,7 @@ export default function AdminDashboard() {
         isOpen={!!deleteUserId}
         onClose={() => setDeleteUserId(null)}
         onConfirm={deleteUser}
+        loading={isDeleting}
         title="Delete User"
         description={`Are you sure you want to delete ${users.find(u => u.id === deleteUserId)?.name || 'this user'}? This action cannot be undone.`}
       />

@@ -22,7 +22,9 @@ export async function listApplications(userId?: string): Promise<Application[]> 
     (companyRows ?? []).map((row) => [row.id, toCompany(row)])
   );
 
-  return (rows ?? []).map((row) => toApplication(row, companies.get(row.company_id)));
+  return (rows ?? []).map((row) =>
+    toApplication(row, row.company_id ? companies.get(row.company_id) : undefined)
+  );
 }
 
 export async function getApplication(id: string): Promise<Application | null> {
@@ -48,7 +50,7 @@ export async function createApplication(input: ApplicationInput): Promise<Applic
     .single();
   handleError(error, 'Could not create the application');
   const row = required(data, 'Could not create the application');
-  return toApplication(row, await getCompanyById(row.company_id));
+  return toApplication(row, row.company_id ? await getCompanyById(row.company_id) : undefined);
 }
 
 export async function updateApplication(
@@ -63,7 +65,7 @@ export async function updateApplication(
     .single();
   handleError(error, 'Could not update the application');
   const row = required(data, 'Could not update the application');
-  return toApplication(row, await getCompanyById(row.company_id));
+  return toApplication(row, row.company_id ? await getCompanyById(row.company_id) : undefined);
 }
 
 export async function deleteApplication(id: string): Promise<void> {

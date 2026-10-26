@@ -10,6 +10,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Textarea } from '@/components/ui/Textarea';
 import { Input } from '@/components/ui/Input';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { DetailSkeleton } from '@/components/ui/Skeleton';
+import { useToast } from '@/components/ui/Toast';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 import {
@@ -199,6 +201,7 @@ export default function CompanyDetailPage() {
   const { isDark } = useTheme();
   
   const { user } = useAuth();
+  const toast = useToast();
   const [company, setCompany] = useState<Company | null>(null);
   const [companyApps, setCompanyApps] = useState<Application[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -206,6 +209,11 @@ export default function CompanyDetailPage() {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isSavingContact, setIsSavingContact] = useState(false);
+  const [isSavingComment, setIsSavingComment] = useState(false);
+  const [busyContactId, setBusyContactId] = useState<string | null>(null);
+  const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
   const [newComment, setNewComment] = useState('');
 
   // Add/Edit Contact State
@@ -256,9 +264,7 @@ export default function CompanyDetailPage() {
   if (!company) {
     return (
       <DashboardLayout title="Loading..." subtitle="">
-        <div className="flex items-center justify-center h-64">
-           <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-        </div>
+        <DetailSkeleton />
       </DashboardLayout>
     );
   }
@@ -275,18 +281,24 @@ export default function CompanyDetailPage() {
       if (Object.keys(patch).length === 0) return;
       const updated = await updateCompany(company.id, patch as never);
       setCompany({ ...updated, employees: company.employees, custom_fields: company.custom_fields });
+      toast.success('Changes saved.');
     } catch (error) {
       setCompany(previous);
-      alert(error instanceof Error ? error.message : 'Could not save the changes');
+      toast.error(error instanceof Error ? error.message : 'Could not save the changes');
     }
   };
 
   const handleDelete = async () => {
+    if (isDeleting) return;
+    setIsDeleting(true);
     try {
       await deleteCompany(company.id);
+      toast.success('Company deleted.');
       router.push('/companies');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the company');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the company');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -308,9 +320,9 @@ export default function CompanyDetailPage() {
   };
 
   const handleSaveContact = async () => {
-    if (!newContactName) return;
+    if (!newContactName || isSavingContact) return;
     const cleanedMethods = newContactMethods.filter(m => m.value.trim() !== '');
-
+    setIsSavingContact(true);
     try {
       if (editingContactId) {
         const updatedContact = await updateCompanyEmployee(editingContactId, {
@@ -331,17 +343,25 @@ export default function CompanyDetailPage() {
         setCompany({ ...company, employees: [...(company.employees ?? []), contact] });
       }
       resetContactForm();
+      toast.success(editingContactId ? 'Contact updated.' : 'Contact added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not save the contact');
+      toast.error(error instanceof Error ? error.message : 'Could not save the contact');
+    } finally {
+      setIsSavingContact(false);
     }
   };
 
   const handleDeleteContact = async (contactId: string) => {
+    if (busyContactId) return;
+    setBusyContactId(contactId);
     try {
       await deleteCompanyEmployee(contactId);
       setCompany({ ...company, employees: (company.employees ?? []).filter(c => c.id !== contactId) });
+      toast.success('Contact removed.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the contact');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the contact');
+    } finally {
+      setBusyContactId(null);
     }
   };
 
@@ -367,21 +387,30 @@ export default function CompanyDetailPage() {
   // Comments Handlers
   const handleAddComment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newComment.trim()) return;
+    if (!newComment.trim() || isSavingComment) return;
+    setIsSavingComment(true);
     try {
       const comment = await createComment('company', company.id, newComment.trim(), user?.name ?? 'Me');
       setComments([...comments, comment]);
       setNewComment('');
+      toast.success('Comment added.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not add the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not add the comment');
+    } finally {
+      setIsSavingComment(false);
     }
   };
   const handleDeleteComment = async (commentId: string) => {
+    if (busyCommentId) return;
+    setBusyCommentId(commentId);
     try {
       await deleteComment(commentId);
       setComments(comments.filter((c) => c.id !== commentId));
+      toast.success('Comment deleted.');
     } catch (error) {
-      alert(error instanceof Error ? error.message : 'Could not delete the comment');
+      toast.error(error instanceof Error ? error.message : 'Could not delete the comment');
+    } finally {
+      setBusyCommentId(null);
     }
   };
 
@@ -567,7 +596,7 @@ export default function CompanyDetailPage() {
                             </div>
                             <div className="pt-4 border-t border-border flex justify-end gap-2">
                               <Button variant="outline" onClick={resetContactForm}>Cancel</Button>
-                              <Button onClick={handleSaveContact} disabled={!newContactName}>{editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
+                              <Button onClick={handleSaveContact} loading={isSavingContact} disabled={!newContactName || isSavingContact}>{isSavingContact ? 'Saving…' : editingContactId ? 'Save Changes' : 'Save Contact'}</Button>
                             </div>
                          </div>
                       )}
@@ -585,7 +614,7 @@ export default function CompanyDetailPage() {
                                   <button onClick={() => openEditContact(contact)} className="p-1.5 rounded text-muted-foreground hover:bg-primary/10 hover:text-primary">
                                     <Edit2 className="w-4 h-4" />
                                   </button>
-                                  <button onClick={() => handleDeleteContact(contact.id)} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive">
+                                  <button onClick={() => handleDeleteContact(contact.id)} disabled={busyContactId === contact.id} className="p-1.5 rounded text-muted-foreground hover:bg-destructive/15 hover:text-destructive disabled:opacity-40">
                                     <Trash2 className="w-4 h-4" />
                                   </button>
                                 </div>
@@ -665,7 +694,7 @@ export default function CompanyDetailPage() {
                                 <span className="font-semibold text-sm text-foreground">{comment.user_name}</span>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[10px] text-muted-foreground bg-background px-2 py-0.5 rounded-full border border-border">{formatDate(comment.created_at)}</span>
-                                  <button onClick={() => handleDeleteComment(comment.id)} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all"><Trash2 className="w-3.5 h-3.5" /></button>
+                                  <button onClick={() => handleDeleteComment(comment.id)} disabled={busyCommentId === comment.id} className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition-all disabled:opacity-40"><Trash2 className="w-3.5 h-3.5" /></button>
                                 </div>
                               </div>
                               <p className="text-sm text-foreground/90 whitespace-pre-wrap">{comment.text}</p>
@@ -685,7 +714,7 @@ export default function CompanyDetailPage() {
                       <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(user?.name ?? 'Me')}</div>
                       <div className="flex-1 relative">
                         <Textarea placeholder="Add a research note, event, or comment..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
-                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" disabled={!newComment.trim()} icon={<Send className="w-4 h-4" />}>Post Note</Button>
+                        <Button type="submit" size="sm" className="absolute bottom-3 right-3" loading={isSavingComment} disabled={!newComment.trim() || isSavingComment} icon={<Send className="w-4 h-4" />}>{isSavingComment ? 'Posting…' : 'Post Note'}</Button>
                       </div>
                     </form>
                   </Card>
@@ -696,7 +725,7 @@ export default function CompanyDetailPage() {
         </div>
       </div>
 
-      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} title="Delete Company" description="Are you sure you want to delete this company?" />
+      <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} loading={isDeleting} title="Delete Company" description="Are you sure you want to delete this company?" />
     </DashboardLayout>
   );
 }
