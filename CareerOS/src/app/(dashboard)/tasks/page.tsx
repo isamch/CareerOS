@@ -443,6 +443,7 @@ function TasksPageContent() {
   const handleAddTask = (status: TaskStatus = TaskStatus.TODO) => {
     if (!activeProjectId) return;
     setDefaultStatus(status);
+    setModalStatusValue(status);
     setIsTaskModalOpen(true);
   };
   const handleSaveTask = async (e: React.FormEvent<HTMLFormElement>) => {
