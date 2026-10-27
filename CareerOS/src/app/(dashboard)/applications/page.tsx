@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useMemo, useState, useRef, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -9,6 +10,7 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Pagination } from '@/components/ui/Pagination';
 import {
   Application,
   ApplicationStatus,
@@ -81,6 +83,83 @@ const SOURCES = [
   'Referral',
   'Direct'];
 const VALID_STATUSES = new Set<string>(['ALL', ...Object.values(ApplicationStatus)]);
+const PAGE_SIZE = 10;
+
+interface FloatingMenuProps {
+  open: boolean;
+  anchor: HTMLElement | null;
+  width: number;
+  estimatedHeight: number;
+  align?: 'left' | 'right';
+  children: React.ReactNode;
+}
+
+function getFloatingPosition(
+  anchor: HTMLElement,
+  width: number,
+  estimatedHeight: number,
+  align: 'left' | 'right'
+) {
+  const rect = anchor.getBoundingClientRect();
+  const margin = 8;
+  let left = align === 'right' ? rect.right - width : rect.left;
+  left = Math.max(margin, Math.min(left, window.innerWidth - width - margin));
+
+  let top = rect.bottom + 4;
+  if (top + estimatedHeight > window.innerHeight - margin) {
+    top = Math.max(margin, rect.top - estimatedHeight - 4);
+  }
+
+  return { top, left };
+}
+
+function FloatingMenu({
+  open,
+  anchor,
+  width,
+  estimatedHeight,
+  align = 'left',
+  children
+}: FloatingMenuProps) {
+  const menuRef = useRef<HTMLDivElement>(null);
+  const position = useMemo(() => {
+    if (!open || !anchor || typeof window === 'undefined') return null;
+    return getFloatingPosition(anchor, width, estimatedHeight, align);
+  }, [open, anchor, width, estimatedHeight, align]);
+
+  useEffect(() => {
+    if (!open || !anchor) return;
+
+    const updatePosition = () => {
+      const next = getFloatingPosition(anchor, width, estimatedHeight, align);
+      if (menuRef.current) {
+        menuRef.current.style.top = `${next.top}px`;
+        menuRef.current.style.left = `${next.left}px`;
+      }
+    };
+
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, anchor, width, estimatedHeight, align]);
+
+  if (!open || !anchor || !position || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div
+      ref={menuRef}
+      className="floating-menu fixed z-[300]"
+      style={{ top: position.top, left: position.left, width }}
+    >
+      {children}
+    </div>,
+    document.body
+  );
+}
 
 function ApplicationsPageContent() {
   const router = useRouter();
@@ -88,6 +167,9 @@ function ApplicationsPageContent() {
   const searchParams = useSearchParams();
   const statusParam = searchParams.get('status');
   const activeTab = statusParam && VALID_STATUSES.has(statusParam) ? statusParam : 'ALL';
+  const pageParam = searchParams.get('page');
+  const parsedPage = pageParam ? Number.parseInt(pageParam, 10) : 1;
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const setActiveTab = (nextStatus: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (nextStatus === 'ALL') {
@@ -95,6 +177,7 @@ function ApplicationsPageContent() {
     } else {
       params.set('status', nextStatus);
     }
+    params.delete('page');
     const query = params.toString();
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   };
@@ -122,12 +205,15 @@ function ApplicationsPageContent() {
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     string | null>(
     null);
+  const [statusMenuAnchor, setStatusMenuAnchor] = useState<HTMLElement | null>(null);
+  const [actionMenuAnchor, setActionMenuAnchor] = useState<HTMLElement | null>(null);
   const [isCompanyDropdownOpen, setIsCompanyDropdownOpen] = useState(false);
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [isCvDropdownOpen, setIsCvDropdownOpen] = useState(false);
   const companyDropdownRef = useRef<HTMLDivElement>(null);
   const statusDropdownRef = useRef<HTMLDivElement>(null);
   const cvDropdownRef = useRef<HTMLDivElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
   // Delete Modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [appToDelete, setAppToDelete] = useState<string | null>(null);
@@ -162,12 +248,68 @@ function ApplicationsPageContent() {
           new Date(b.applied_at).getTime() - new Date(a.applied_at).getTime()
       );
   }, [applications, searchQuery, activeTab]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredApplications.length / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pagedApplications = useMemo(
+    () => filteredApplications.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredApplications, currentPage]
+  );
+
+  const closeRowMenus = () => {
+    setOpenStatusDropdownId(null);
+    setOpenActionDropdownId(null);
+    setStatusMenuAnchor(null);
+    setActionMenuAnchor(null);
+  };
+
+  useEffect(() => {
+    listScrollRef.current?.scrollTo({ top: 0 });
+  }, [currentPage, viewMode]);
+
+  const goToPage = (nextPage: number) => {
+    const safePage = Math.min(Math.max(1, nextPage), totalPages);
+    if (safePage === currentPage) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (safePage === 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(safePage));
+    }
+    const query = params.toString();
+    closeRowMenus();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (!searchParams.has('page')) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('page');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  useEffect(() => {
+    if (applicationsLoading || requestedPage <= totalPages) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (totalPages === 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(totalPages));
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [applicationsLoading, requestedPage, totalPages, pathname, router, searchParams]);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('.dropdown-container')) {
+      if (!target.closest('.dropdown-container') && !target.closest('.floating-menu')) {
         setOpenStatusDropdownId(null);
         setOpenActionDropdownId(null);
+        setStatusMenuAnchor(null);
+        setActionMenuAnchor(null);
       }
       if (companyDropdownRef.current && !companyDropdownRef.current.contains(e.target as Node)) {
         setIsCompanyDropdownOpen(false);
@@ -200,6 +342,7 @@ function ApplicationsPageContent() {
     setIsModalOpen(true);
   };
   const handleEdit = (app: Application) => {
+    closeRowMenus();
     setEditingApp(app);
     setFormData({
       position: app.position,
@@ -222,9 +365,9 @@ function ApplicationsPageContent() {
     setIsModalOpen(true);
   };
   const confirmDelete = (id: string) => {
+    closeRowMenus();
     setAppToDelete(id);
     setDeleteModalOpen(true);
-    setOpenActionDropdownId(null);
   };
   const handleDelete = async () => {
     if (!appToDelete || isDeleting) return;
@@ -243,7 +386,7 @@ function ApplicationsPageContent() {
   };
   const handleStatusChange = async (id: string, newStatus: ApplicationStatus) => {
     if (busyStatusId === id) return;
-    setOpenStatusDropdownId(null);
+    closeRowMenus();
     setBusyStatusId(id);
     try {
       const updated = await updateApplication(id, { status: newStatus });
@@ -405,11 +548,13 @@ function ApplicationsPageContent() {
     }));
   return (
     <DashboardLayout
+      fillHeight
       title="Applications"
       subtitle="Track and manage your job applications">
-
+      <div className="flex min-h-0 flex-1 flex-col gap-5">
+        <div className="shrink-0 space-y-5">
       {/* Status Progress Overview */}
-      <div className="bg-card border border-border rounded-xl p-5 mb-5 shadow-sm">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
         <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-3">
           Pipeline Overview
         </h3>
@@ -436,7 +581,7 @@ function ApplicationsPageContent() {
       </div>
 
       {/* Top Bar */}
-      <div className="flex flex-col gap-4 mb-5">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-foreground">All Applications</h2>
@@ -451,7 +596,7 @@ function ApplicationsPageContent() {
                 type="text"
                 placeholder="Search position or company..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
                 className="w-full h-9 pl-9 pr-3 rounded-lg border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
                 style={selectStyle}
               />
@@ -459,12 +604,12 @@ function ApplicationsPageContent() {
 
             <div className="flex items-center rounded-lg h-9 p-1 shadow-sm shrink-0" style={{ backgroundColor: isDark ? '#0f172a' : '#ffffff', border: '1px solid ' + (isDark ? '#334155' : '#e2e8f0') }}>
               <button
-                onClick={() => setViewMode('table')}
+                onClick={() => { setViewMode('table'); closeRowMenus(); }}
                 className={`w-7 h-7 rounded-md flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
                 <List className="w-4 h-4" />
               </button>
               <button
-                onClick={() => setViewMode('grid')}
+                onClick={() => { setViewMode('grid'); closeRowMenus(); }}
                 className={`w-7 h-7 rounded-md flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
                 <LayoutGrid className="w-4 h-4" />
               </button>
@@ -507,7 +652,9 @@ function ApplicationsPageContent() {
           })}
         </div>
       </div>
+      </div>
 
+      <div className="flex min-h-0 flex-1 flex-col">
       {/* Data Table */}
       {applicationsLoading ? (
         viewMode === 'table' ? (
@@ -517,10 +664,10 @@ function ApplicationsPageContent() {
         )
       ) : filteredApplications.length > 0 ? (
         viewMode === 'table' ? (
-          <div className="bg-card border border-border rounded-xl shadow-sm">
-            <div className="w-full">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
+          <div className="bg-card border border-border rounded-xl shadow-sm flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div ref={listScrollRef} className="min-h-0 flex-1 overflow-auto">
+              <table className="w-full min-w-[720px] text-sm text-left">
+                <thead className="sticky top-0 z-20 text-xs text-muted-foreground uppercase bg-muted border-b border-border shadow-sm">
                   <tr>
                     <th className="px-5 py-3 font-bold">Company & Position</th>
                     <th className="px-5 py-3 font-bold w-40">Status</th>
@@ -532,7 +679,7 @@ function ApplicationsPageContent() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   <AnimatePresence initial={false}>
-                    {filteredApplications.map((app) =>
+                    {pagedApplications.map((app) =>
                       <motion.tr
                         key={app.id}
                         initial={{
@@ -568,10 +715,11 @@ function ApplicationsPageContent() {
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenStatusDropdownId(
-                                openStatusDropdownId === app.id ? null : app.id
-                              );
+                              const willOpen = openStatusDropdownId !== app.id;
+                              setOpenStatusDropdownId(willOpen ? app.id : null);
+                              setStatusMenuAnchor(willOpen ? e.currentTarget : null);
                               setOpenActionDropdownId(null);
+                              setActionMenuAnchor(null);
                             }}
                             className="flex items-center gap-2 px-2 py-1 rounded-md hover:bg-primary/10 transition-colors w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50">
 
@@ -584,55 +732,46 @@ function ApplicationsPageContent() {
                             <ChevronDown className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                           </button>
 
-                          <AnimatePresence>
-                            {openStatusDropdownId === app.id &&
-                              <motion.div
-                                initial={{
-                                  opacity: 0,
-                                  y: -5
-                                }}
-                                animate={{
-                                  opacity: 1,
-                                  y: 0
-                                }}
-                                exit={{
-                                  opacity: 0,
-                                  y: -5
-                                }}
-                                transition={{
-                                  duration: 0.15
-                                }}
-                                className="absolute left-5 top-full mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-[100] py-1"
-                                onClick={(e) => e.stopPropagation()}>
+                          <FloatingMenu
+                            open={openStatusDropdownId === app.id}
+                            anchor={statusMenuAnchor}
+                            width={192}
+                            estimatedHeight={190}
+                          >
+                            <motion.div
+                              initial={{ opacity: 0, y: -5 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: 0.15 }}
+                              className="w-full bg-card border border-border rounded-lg shadow-lg py-1"
+                              onClick={(e) => e.stopPropagation()}>
 
-                                {Object.entries(STATUS_CONFIG).map(
-                                  ([status, config]) =>
-                                    <button
-                                      key={status}
-                                      disabled={busyStatusId === app.id}
-                                      onClick={() =>
-                                        handleStatusChange(
-                                          app.id,
-                                          status as ApplicationStatus
-                                        )
-                                      }
-                                      className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
+                              {Object.entries(STATUS_CONFIG).map(
+                                ([status, config]) =>
+                                  <button
+                                    key={status}
+                                    disabled={busyStatusId === app.id}
+                                    onClick={() =>
+                                      handleStatusChange(
+                                        app.id,
+                                        status as ApplicationStatus
+                                      )
+                                    }
+                                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
 
-                                      <span
-                                        className={`w-2 h-2 rounded-full ${config.color}`} />
+                                    <span
+                                      className={`w-2 h-2 rounded-full ${config.color}`} />
 
-                                      {config.label}
-                                      {app.status === status &&
-                                        <span className="ml-auto text-xs text-muted-foreground">
-                                          ✓
-                                        </span>
-                                      }
-                                    </button>
+                                    {config.label}
+                                    {app.status === status &&
+                                      <span className="ml-auto text-xs text-muted-foreground">
+                                        ✓
+                                      </span>
+                                    }
+                                  </button>
 
-                                )}
-                              </motion.div>
-                            }
-                          </AnimatePresence>
+                              )}
+                            </motion.div>
+                          </FloatingMenu>
                         </td>
 
                         <td className="px-5 py-4 hidden md:table-cell text-sm text-muted-foreground">
@@ -677,53 +816,49 @@ function ApplicationsPageContent() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
+                                const willOpen = openActionDropdownId !== app.id;
+                                setOpenActionDropdownId(willOpen ? app.id : null);
+                                setActionMenuAnchor(willOpen ? e.currentTarget : null);
                                 setOpenStatusDropdownId(null);
+                                setStatusMenuAnchor(null);
                               }}
                               className="p-2 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors">
                               <MoreVertical className="w-4 h-4" />
                             </button>
                           </div>
 
-                          <AnimatePresence>
-                            {openActionDropdownId === app.id &&
-                              <motion.div
-                                initial={{
-                                  opacity: 0,
-                                  scale: 0.95
-                                }}
-                                animate={{
-                                  opacity: 1,
-                                  scale: 1
-                                }}
-                                exit={{
-                                  opacity: 0,
-                                  scale: 0.95
-                                }}
-                                transition={{
-                                  duration: 0.1
-                                }}
-                                className="absolute right-8 top-1/2 -translate-y-1/2 w-36 bg-card border border-border rounded-md shadow-lg z-[100] py-1"
-                                onClick={(e) => e.stopPropagation()}>
+                          <FloatingMenu
+                            open={openActionDropdownId === app.id}
+                            anchor={actionMenuAnchor}
+                            width={144}
+                            estimatedHeight={80}
+                            align="right"
+                          >
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.95 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={{ duration: 0.1 }}
+                              className="w-full bg-card border border-border rounded-md shadow-lg py-1"
+                              onClick={(e) => e.stopPropagation()}>
 
-                                <button
-                                  onClick={() => {
-                                    handleEdit(app);
-                                    setOpenActionDropdownId(null);
-                                  }}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
+                              <button
+                                onClick={() => {
+                                  handleEdit(app);
+                                  setOpenActionDropdownId(null);
+                                  setActionMenuAnchor(null);
+                                }}
+                                className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
 
-                                  <Pencil className="w-3.5 h-3.5" /> Edit
-                                </button>
-                                <button
-                                  onClick={() => confirmDelete(app.id)}
-                                  className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
+                                <Pencil className="w-3.5 h-3.5" /> Edit
+                              </button>
+                              <button
+                                onClick={() => confirmDelete(app.id)}
+                                className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
 
-                                  <Trash2 className="w-3.5 h-3.5" /> Delete
-                                </button>
-                              </motion.div>
-                            }
-                          </AnimatePresence>
+                                <Trash2 className="w-3.5 h-3.5" /> Delete
+                              </button>
+                            </motion.div>
+                          </FloatingMenu>
                         </td>
                       </motion.tr>
                     )}
@@ -731,13 +866,22 @@ function ApplicationsPageContent() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredApplications.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={goToPage}
+            />
           </div>
         ) : (
 
-          <div className="max-w-4xl mx-auto py-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <div ref={listScrollRef} className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="max-w-4xl mx-auto">
             <div className="space-y-4 relative before:absolute before:inset-0 before:ml-4 md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
               <AnimatePresence>
-                {filteredApplications.map((app, index) =>
+                {pagedApplications.map((app, index) =>
                   <motion.div
                     key={app.id}
                     initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: index * 0.1 }}
@@ -768,27 +912,34 @@ function ApplicationsPageContent() {
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setOpenActionDropdownId(openActionDropdownId === app.id ? null : app.id);
+                                  const willOpen = openActionDropdownId !== app.id;
+                                  setOpenActionDropdownId(willOpen ? app.id : null);
+                                  setActionMenuAnchor(willOpen ? e.currentTarget : null);
                                   setOpenStatusDropdownId(null);
+                                  setStatusMenuAnchor(null);
                                 }}
                                 className="p-1 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors focus:outline-none">
                                 <MoreVertical className="w-3.5 h-3.5" />
                               </button>
-                              <AnimatePresence>
-                                {openActionDropdownId === app.id &&
-                                  <motion.div
-                                    initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.1 }}
-                                    className="absolute right-0 top-full mt-1 w-36 bg-card border border-border rounded-md shadow-lg z-[100] py-1"
-                                    onClick={(e) => e.stopPropagation()}>
-                                    <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
-                                      <Pencil className="w-3.5 h-3.5" /> Edit
-                                    </button>
-                                    <button onClick={() => confirmDelete(app.id)} className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
-                                      <Trash2 className="w-3.5 h-3.5" /> Delete
-                                    </button>
-                                  </motion.div>
-                                }
-                              </AnimatePresence>
+                              <FloatingMenu
+                                open={openActionDropdownId === app.id}
+                                anchor={actionMenuAnchor}
+                                width={144}
+                                estimatedHeight={80}
+                                align="right"
+                              >
+                                <motion.div
+                                  initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.1 }}
+                                  className="w-full bg-card border border-border rounded-md shadow-lg py-1"
+                                  onClick={(e) => e.stopPropagation()}>
+                                  <button onClick={() => { handleEdit(app); setOpenActionDropdownId(null); setActionMenuAnchor(null); }} className="w-full text-left px-3 py-1.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2">
+                                    <Pencil className="w-3.5 h-3.5" /> Edit
+                                  </button>
+                                  <button onClick={() => confirmDelete(app.id)} className="w-full text-left px-3 py-1.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2">
+                                    <Trash2 className="w-3.5 h-3.5" /> Delete
+                                  </button>
+                                </motion.div>
+                              </FloatingMenu>
                             </div>
                           </div>
                         </div>
@@ -806,8 +957,11 @@ function ApplicationsPageContent() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setOpenStatusDropdownId(openStatusDropdownId === app.id ? null : app.id);
+                                const willOpen = openStatusDropdownId !== app.id;
+                                setOpenStatusDropdownId(willOpen ? app.id : null);
+                                setStatusMenuAnchor(willOpen ? e.currentTarget : null);
                                 setOpenActionDropdownId(null);
+                                setActionMenuAnchor(null);
                               }}
                               className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border bg-background hover:bg-primary/10 transition-all w-full text-left focus:outline-none focus:ring-1 focus:ring-primary/50 ${openStatusDropdownId === app.id ? 'border-primary/50 shadow-sm' : 'border-border'}`}>
                               <span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_CONFIG[app.status].color} ring-2 ring-background`} />
@@ -816,26 +970,29 @@ function ApplicationsPageContent() {
                               </span>
                               <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                             </button>
-                            <AnimatePresence>
-                              {openStatusDropdownId === app.id &&
-                                <motion.div
-                                  initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }} transition={{ duration: 0.15 }}
-                                  className="absolute left-0 top-full mt-2 w-full bg-card border border-border rounded-lg shadow-xl z-[100] py-1"
-                                  onClick={(e) => e.stopPropagation()}>
-                                  {Object.entries(STATUS_CONFIG).map(([status, config]) =>
-                                    <button
-                                      key={status}
-                                      disabled={busyStatusId === app.id}
-                                      onClick={() => handleStatusChange(app.id, status as ApplicationStatus)}
-                                      className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
-                                      <span className={`w-2 h-2 rounded-full ${config.color}`} />
-                                      <span className="font-medium">{config.label}</span>
-                                      {app.status === status && <span className="ml-auto text-xs text-primary font-bold">✓</span>}
-                                    </button>
-                                  )}
-                                </motion.div>
-                              }
-                            </AnimatePresence>
+                            <FloatingMenu
+                              open={openStatusDropdownId === app.id}
+                              anchor={statusMenuAnchor}
+                              width={200}
+                              estimatedHeight={210}
+                            >
+                              <motion.div
+                                initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }}
+                                className="w-full bg-card border border-border rounded-lg shadow-xl py-1"
+                                onClick={(e) => e.stopPropagation()}>
+                                {Object.entries(STATUS_CONFIG).map(([status, config]) =>
+                                  <button
+                                    key={status}
+                                    disabled={busyStatusId === app.id}
+                                    onClick={() => handleStatusChange(app.id, status as ApplicationStatus)}
+                                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors disabled:opacity-50">
+                                    <span className={`w-2 h-2 rounded-full ${config.color}`} />
+                                    <span className="font-medium">{config.label}</span>
+                                    {app.status === status && <span className="ml-auto text-xs text-primary font-bold">✓</span>}
+                                  </button>
+                                )}
+                              </motion.div>
+                            </FloatingMenu>
                           </div>
                         </div>
 
@@ -852,6 +1009,15 @@ function ApplicationsPageContent() {
                 )}
               </AnimatePresence>
             </div>
+            </div>
+            </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredApplications.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={goToPage}
+            />
           </div>
         )
       ) : (
@@ -872,8 +1038,10 @@ function ApplicationsPageContent() {
               } :
               undefined
           }
-          className="mt-12 bg-card border border-border rounded-xl" />
+          className="h-full bg-card border border-border rounded-xl" />
       )}
+      </div>
+      </div>
 
       {/* Enhanced Create/Edit Modal */}
       <Modal
