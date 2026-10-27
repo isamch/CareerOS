@@ -102,18 +102,18 @@ export function TaskBoard({
     }
   };
   return (
-    <div className="flex flex-col md:flex-row gap-3 h-full min-h-[500px] overflow-x-auto pb-4">
+    <div className="flex h-full min-h-0 flex-col gap-3 overflow-x-auto pb-3 md:flex-row">
       {columns.map((column) => {
         const columnTasks = tasks.filter((t) => t.status === column.id);
         return (
           <div
             key={column.id}
-            className={`flex-1 min-w-[300px] flex flex-col rounded-2xl border-t-2 border-b border-x border-t-border ${column.borderColor} p-4 transition-all duration-300 backdrop-blur-md ${draggedOverColumn === column.id ? `${column.dragBg} shadow-lg dark:shadow-[inset_0_8px_20px_rgba(0,0,0,0.3)]` : `${column.bg} shadow-sm dark:shadow-[inset_0_4px_12px_rgba(0,0,0,0.2)]`}`}
+            className={`flex min-h-0 min-w-[300px] flex-1 flex-col rounded-2xl border-t-2 border-b border-x border-t-border ${column.borderColor} p-4 transition-all duration-300 backdrop-blur-md ${draggedOverColumn === column.id ? `${column.dragBg} shadow-lg dark:shadow-[inset_0_8px_20px_rgba(0,0,0,0.3)]` : `${column.bg} shadow-sm dark:shadow-[inset_0_4px_12px_rgba(0,0,0,0.2)]`}`}
             onDragOver={(e) => handleDragOver(e, column.id)}
             onDragLeave={handleDragLeave}
             onDrop={(e) => handleDrop(e, column.id)}>
 
-            <div className="flex items-center justify-between mb-3 px-1">
+            <div className="mb-3 flex shrink-0 items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <h3 className="text-sm font-bold text-foreground">
                   {column.title}
@@ -124,13 +124,15 @@ export function TaskBoard({
               </div>
               <button
                 onClick={() => onAdd(column.id)}
+                title={`Add task to ${column.title}`}
+                aria-label={`Add task to ${column.title}`}
                 className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground transition-colors">
 
                 <Plus className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex-1 flex flex-col gap-2 min-h-[150px]">
+            <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
               <AnimatePresence mode="popLayout">
                 {columnTasks.map((task) => (
                   <React.Fragment key={task.id}>
