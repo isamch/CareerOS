@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Pagination } from '@/components/ui/Pagination';
+import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TableSkeleton, CardsSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { Company, CustomField } from '@/lib/types';
@@ -40,8 +42,16 @@ import {
   Briefcase
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-export default function CompaniesPage() {
+
+const PAGE_SIZE = 10;
+
+function CompaniesPageContent() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const pageParam = searchParams.get('page');
+  const parsedPage = pageParam ? Number.parseInt(pageParam, 10) : 1;
+  const requestedPage = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
   const toast = useToast();
   const { data: companiesData, setData: setCompanies, loading: companiesLoading } = useAsyncData(
     () => listCompanies(),
@@ -59,6 +69,8 @@ export default function CompaniesPage() {
   const [openActionDropdownId, setOpenActionDropdownId] = useState<
     string | null>(
       null);
+  const actionMenuTriggerRef = useRef<HTMLElement | null>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [companyToDelete, setCompanyToDelete] = useState<Company | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -76,18 +88,65 @@ export default function CompaniesPage() {
       ).
       sort((a, b) => a.name.localeCompare(b.name));
   }, [companies, searchQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredCompanies.length / PAGE_SIZE));
+  const currentPage = Math.min(requestedPage, totalPages);
+  const pagedCompanies = useMemo(
+    () => filteredCompanies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [filteredCompanies, currentPage]
+  );
+  const actionMenuCompany = openActionDropdownId
+    ? companies.find((company) => company.id === openActionDropdownId)
+    : undefined;
+
   useEffect(() => {
-    const handleClickOutside = () => setOpenActionDropdownId(null);
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
+    listScrollRef.current?.scrollTo({ top: 0 });
+  }, [currentPage, viewMode]);
+
+  const goToPage = (nextPage: number) => {
+    const safePage = Math.min(Math.max(1, nextPage), totalPages);
+    if (safePage === currentPage) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (safePage === 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(safePage));
+    }
+    const query = params.toString();
+    setOpenActionDropdownId(null);
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (!searchParams.has('page')) return;
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete('page');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
+
+  useEffect(() => {
+    if (companiesLoading || requestedPage <= totalPages) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (totalPages === 1) {
+      params.delete('page');
+    } else {
+      params.set('page', String(totalPages));
+    }
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [companiesLoading, requestedPage, totalPages, pathname, router, searchParams]);
+
   const handleAdd = () => {
+    setOpenActionDropdownId(null);
     setEditingCompany(undefined);
     setFormData({});
     setCustomFields([]);
     setIsModalOpen(true);
   };
   const handleEdit = async (company: Company) => {
+    setOpenActionDropdownId(null);
     setEditingCompany(company);
     setFormData({
       name: company.name,
@@ -108,6 +167,7 @@ export default function CompaniesPage() {
     }
   };
   const handleDeleteRequest = (company: Company) => {
+    setOpenActionDropdownId(null);
     setCompanyToDelete(company);
     setIsDeleteModalOpen(true);
   };
@@ -242,11 +302,13 @@ export default function CompaniesPage() {
 
   return (
     <DashboardLayout
+      fillHeight
       title="Companies"
       subtitle="Manage your target companies and contacts">
-
+      <div className="flex min-h-0 flex-1 flex-col gap-5">
+        <div className="shrink-0 space-y-5">
       {/* Companies Analytics Banner */}
-      <div className="bg-card border border-border rounded-xl p-5 mb-5 shadow-sm">
+      <div className="bg-card border border-border rounded-xl p-5 shadow-sm">
         <h3 className="text-base font-bold text-foreground mb-4 flex items-center gap-2">
           <Building2 className="w-4 h-4 text-primary" /> Companies Overview
         </h3>
@@ -264,7 +326,7 @@ export default function CompaniesPage() {
           ))}
         </div>
       </div>
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-2.5">
           <h2 className="text-lg font-bold text-foreground">Directory</h2>
           <span className="bg-muted text-muted-foreground text-xs font-bold px-2 py-0.5 rounded-full">
@@ -279,20 +341,20 @@ export default function CompaniesPage() {
               type="text"
               placeholder="Search companies..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
               className="w-full h-10 pl-9 pr-4 rounded-md border border-input bg-background text-sm focus:outline-none focus:ring-1 focus:ring-primary transition-all" />
 
           </div>
 
           <div className="flex items-center bg-background border border-input rounded-md h-10 p-1 shadow-sm shrink-0">
             <button
-              onClick={() => setViewMode('table')}
+              onClick={() => { setViewMode('table'); setOpenActionDropdownId(null); }}
               className={`w-8 h-8 rounded flex items-center justify-center transition-all ${viewMode === 'table' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
 
               <List className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setViewMode('grid')}
+              onClick={() => { setViewMode('grid'); setOpenActionDropdownId(null); }}
               className={`w-8 h-8 rounded flex items-center justify-center transition-all ${viewMode === 'grid' ? 'bg-muted text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'}`}>
 
               <LayoutGrid className="w-4 h-4" />
@@ -309,15 +371,17 @@ export default function CompaniesPage() {
           </Button>
         </div>
       </div>
+        </div>
 
+      <div className="flex min-h-0 flex-1 flex-col">
       {companiesLoading ? (
         viewMode === 'table' ? <TableSkeleton rows={6} columns={4} /> : <CardsSkeleton count={6} />
       ) : filteredCompanies.length > 0 ?
         viewMode === 'table' ?
-          <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm text-left">
-                <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
+          <div className="bg-card border border-border rounded-xl shadow-sm flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div ref={listScrollRef} className="min-h-0 flex-1 overflow-auto">
+              <table className="w-full min-w-[720px] text-sm text-left">
+                <thead className="sticky top-0 z-20 text-xs text-muted-foreground uppercase bg-muted border-b border-border shadow-sm">
                   <tr>
                     <th className="px-4 py-3 font-bold">Company</th>
                     <th className="px-4 py-3 font-bold hidden lg:table-cell w-1/3">
@@ -335,7 +399,7 @@ export default function CompaniesPage() {
                 </thead>
                 <tbody className="divide-y divide-border">
                   <AnimatePresence initial={false}>
-                    {filteredCompanies.map((company) =>
+                    {pagedCompanies.map((company) =>
                       <motion.tr
                         key={company.id}
                         initial={{
@@ -418,72 +482,18 @@ export default function CompaniesPage() {
                           </span>
                         </td>
 
-                        <td className="px-4 py-3 text-right relative">
+                        <td className="px-4 py-3 text-right">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              setOpenActionDropdownId(
-                                openActionDropdownId === company.id ?
-                                  null :
-                                  company.id
-                              );
+                              const willOpen = openActionDropdownId !== company.id;
+                              actionMenuTriggerRef.current = willOpen ? e.currentTarget : null;
+                              setOpenActionDropdownId(willOpen ? company.id : null);
                             }}
                             className="p-1.5 rounded-md text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors focus:outline-none">
 
                             <MoreVertical className="w-4 h-4" />
                           </button>
-
-                          <AnimatePresence>
-                            {openActionDropdownId === company.id &&
-                              <motion.div
-                                initial={{
-                                  opacity: 0,
-                                  scale: 0.95
-                                }}
-                                animate={{
-                                  opacity: 1,
-                                  scale: 1
-                                }}
-                                exit={{
-                                  opacity: 0,
-                                  scale: 0.95
-                                }}
-                                transition={{
-                                  duration: 0.1
-                                }}
-                                className="absolute right-8 top-1/2 -translate-y-1/2 w-40 bg-card border border-border rounded-lg shadow-xl z-[150] py-1"
-                                onClick={(e) => e.stopPropagation()}>
-
-                                <button
-                                  onClick={() => {
-                                    router.push(`/companies/${company.id}`);
-                                    setOpenActionDropdownId(null);
-                                  }}
-                                  className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
-
-                                  <Eye className="w-4 h-4" /> View Details
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    handleEdit(company);
-                                    setOpenActionDropdownId(null);
-                                  }}
-                                  className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
-
-                                  <Pencil className="w-4 h-4" /> Edit
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    handleDeleteRequest(company);
-                                    setOpenActionDropdownId(null);
-                                  }}
-                                  className="w-full text-left px-4 py-2.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2.5">
-
-                                  <Trash2 className="w-4 h-4" /> Delete
-                                </button>
-                              </motion.div>
-                            }
-                          </AnimatePresence>
                         </td>
                       </motion.tr>
                     )}
@@ -491,11 +501,20 @@ export default function CompaniesPage() {
                 </tbody>
               </table>
             </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredCompanies.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={goToPage}
+            />
           </div> :
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+            <div ref={listScrollRef} className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             <AnimatePresence>
-              {filteredCompanies.map((company, index) =>
+              {pagedCompanies.map((company, index) =>
                 <motion.div
                   key={company.id}
                   initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.3, delay: index * 0.05 }}
@@ -564,8 +583,16 @@ export default function CompaniesPage() {
                 </motion.div>
               )}
             </AnimatePresence>
+            </div>
+            </div>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              totalItems={filteredCompanies.length}
+              pageSize={PAGE_SIZE}
+              onPageChange={goToPage}
+            />
           </div> :
-
 
         <EmptyState
           icon={Building2}
@@ -583,9 +610,41 @@ export default function CompaniesPage() {
               } :
               undefined
           }
-          className="mt-12 bg-card border border-border rounded-xl" />
+          className="h-full bg-card border border-border rounded-xl" />
 
       }
+      </div>
+      </div>
+
+      <FloatingMenu
+        open={Boolean(actionMenuCompany)}
+        onClose={() => setOpenActionDropdownId(null)}
+        triggerRef={actionMenuTriggerRef}
+        width={160}
+        align="right">
+        {actionMenuCompany && (
+          <>
+            <button
+              onClick={() => {
+                router.push(`/companies/${actionMenuCompany.id}`);
+                setOpenActionDropdownId(null);
+              }}
+              className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
+              <Eye className="w-4 h-4" /> View Details
+            </button>
+            <button
+              onClick={() => handleEdit(actionMenuCompany)}
+              className="w-full text-left px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 flex items-center gap-2.5">
+              <Pencil className="w-4 h-4" /> Edit
+            </button>
+            <button
+              onClick={() => handleDeleteRequest(actionMenuCompany)}
+              className="w-full text-left px-4 py-2.5 text-sm text-destructive hover:bg-destructive/15 flex items-center gap-2.5">
+              <Trash2 className="w-4 h-4" /> Delete
+            </button>
+          </>
+        )}
+      </FloatingMenu>
 
       {/* Inline Create/Edit Modal */}
       <Modal
@@ -794,4 +853,12 @@ export default function CompaniesPage() {
 
     </DashboardLayout>);
 
+}
+
+export default function CompaniesPage() {
+  return (
+    <Suspense fallback={null}>
+      <CompaniesPageContent />
+    </Suspense>
+  );
 }

@@ -1,6 +1,6 @@
 "use client";
-import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { Suspense, useEffect, useState, useRef } from 'react';
+import { useParams, usePathname, useRouter, useSearchParams } from 'next/navigation';
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
@@ -20,6 +20,7 @@ import {
   Application,
   Employee,
   ContactMethod,
+  CustomField,
   ApplicationStatus
 } from '@/lib/types';
 import {
@@ -32,6 +33,8 @@ import {
   listApplications,
   listComments,
   listCompanyEmployees,
+  listCustomFields,
+  saveCustomFields,
   updateCompany,
   updateCompanyEmployee
 } from '@/lib/data';
@@ -44,6 +47,8 @@ import {
 import { useTheme } from '@/contexts/ThemeContext';
 
 type TabType = 'overview' | 'people' | 'applications' | 'activity';
+
+const TAB_IDS: TabType[] = ['overview', 'people', 'applications', 'activity'];
 
 const PIPELINE_STEPS = [
   { id: ApplicationStatus.APPLIED, label: 'Applied', color: 'bg-blue-500' },
@@ -195,9 +200,11 @@ function InlineEdit({ value, onSave, type = 'text', options, placeholder, prefix
   );
 }
 
-export default function CompanyDetailPage() {
+function CompanyDetailPageContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { isDark } = useTheme();
   
   const { user } = useAuth();
@@ -206,7 +213,21 @@ export default function CompanyDetailPage() {
   const [companyApps, setCompanyApps] = useState<Application[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
 
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const tabParam = searchParams.get('tab');
+  const activeTab: TabType = TAB_IDS.includes(tabParam as TabType)
+    ? (tabParam as TabType)
+    : 'overview';
+  const setActiveTab = (tab: TabType) => {
+    if (tab === activeTab) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (tab === 'overview') {
+      params.delete('tab');
+    } else {
+      params.set('tab', tab);
+    }
+    const query = params.toString();
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  };
   
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -215,6 +236,10 @@ export default function CompanyDetailPage() {
   const [busyContactId, setBusyContactId] = useState<string | null>(null);
   const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
   const [newComment, setNewComment] = useState('');
+  const [isSavingFields, setIsSavingFields] = useState(false);
+  const [isAddingField, setIsAddingField] = useState(false);
+  const [newFieldKey, setNewFieldKey] = useState('');
+  const [newFieldValue, setNewFieldValue] = useState('');
 
   // Add/Edit Contact State
   const [isAddingContact, setIsAddingContact] = useState(false);
@@ -233,13 +258,15 @@ export default function CompanyDetailPage() {
       getCompany(id),
       listCompanyEmployees(id),
       listComments('company', id),
-      listApplications()
+      listApplications(),
+      listCustomFields('company', id)
     ])
-      .then(([loadedCompany, employees, loadedComments, applications]) => {
+      .then(([loadedCompany, employees, loadedComments, applications, fields]) => {
         if (cancelled) return;
         if (loadedCompany) {
           setCompany({
             ...loadedCompany,
+            custom_fields: fields,
             employees: employees.map((employee) => {
               if (employee.methods && employee.methods.length > 0) return employee;
               const methods: ContactMethod[] = [];
@@ -286,6 +313,47 @@ export default function CompanyDetailPage() {
       setCompany(previous);
       toast.error(error instanceof Error ? error.message : 'Could not save the changes');
     }
+  };
+
+  const persistCustomFields = async (fields: CustomField[]) => {
+    if (!company) return;
+    setIsSavingFields(true);
+    try {
+      const saved = await saveCustomFields('company', company.id, fields);
+      setCompany((prev) => (prev ? { ...prev, custom_fields: saved } : prev));
+      toast.success('Custom fields saved.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save the custom fields');
+    } finally {
+      setIsSavingFields(false);
+    }
+  };
+
+  const handleAddCustomField = async () => {
+    if (!company) return;
+    const key = newFieldKey.trim();
+    if (!key) return;
+    await persistCustomFields([
+      ...(company.custom_fields ?? []),
+      { id: generateId(), key, value: newFieldValue.trim() }
+    ]);
+    setNewFieldKey('');
+    setNewFieldValue('');
+    setIsAddingField(false);
+  };
+
+  const handleUpdateCustomField = async (fieldId: string, key: string, value: string) => {
+    if (!company) return;
+    await persistCustomFields(
+      (company.custom_fields ?? []).map((field) =>
+        field.id === fieldId ? { ...field, key, value } : field
+      )
+    );
+  };
+
+  const handleDeleteCustomField = async (fieldId: string) => {
+    if (!company) return;
+    await persistCustomFields((company.custom_fields ?? []).filter((field) => field.id !== fieldId));
   };
 
   const handleDelete = async () => {
@@ -424,7 +492,7 @@ export default function CompanyDetailPage() {
 
   return (
     <DashboardLayout title="Company Directory" subtitle="Inline editable workspace for this organization">
-      <div className="space-y-6">
+      <div className="space-y-4">
         
         {/* Back Button */}
         <button onClick={() => router.push('/companies')} className="flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors w-fit">
@@ -432,17 +500,17 @@ export default function CompanyDetailPage() {
         </button>
 
         {/* Hero Header */}
-        <div className="bg-card border border-border rounded-xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div className="flex items-center gap-5">
-              <div className="w-16 h-16 rounded-2xl bg-primary/10 text-primary flex items-center justify-center font-bold text-2xl shrink-0 shadow-inner border border-primary/20">
+        <div className="bg-card border border-border rounded-xl px-4 sm:px-6 pt-4 sm:pt-6 pb-6 shadow-sm relative overflow-visible z-[50]">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0 shadow-inner border border-primary/20">
                 {getInitials(company.name)}
               </div>
-              <div className="flex-1 min-w-[250px] max-w-sm">
-                <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-1 truncate">
+              <div className="flex-1 min-w-[200px] max-w-sm">
+                <h1 className="text-xl md:text-2xl font-extrabold text-foreground mb-0.5 truncate">
                   <InlineEdit value={company.name} onSave={(val) => handleUpdateCompany({ name: val })} placeholder="Company Name" />
                 </h1>
-                <div className="flex items-center gap-3 text-muted-foreground text-sm pt-1">
+                <div className="flex items-center gap-2 text-muted-foreground text-xs pt-1">
                   {company.industry && (
                     <Badge variant="outline">{company.industry}</Badge>
                   )}
@@ -454,7 +522,7 @@ export default function CompanyDetailPage() {
             </div>
 
             <div className="flex items-center gap-3">
-               <Button onClick={() => window.open(company.website||'', '_blank')} disabled={!company.website} variant="outline" icon={<ExternalLink className="w-4 h-4"/>}>
+               <Button size="sm" onClick={() => window.open(company.website||'', '_blank')} disabled={!company.website} variant="outline" icon={<ExternalLink className="w-4 h-4"/>}>
                   Visit Website
                </Button>
             </div>
@@ -464,79 +532,196 @@ export default function CompanyDetailPage() {
         {/* Tab Navigation */}
         <div className="flex overflow-x-auto hide-scrollbar border-b border-border">
           {tabs.map((tab) => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-6 py-4 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
-              <tab.icon className="w-4 h-4" /> {tab.label}
-              {tab.count !== undefined && tab.count > 0 && <span className={`text-xs px-2 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
+            <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex items-center gap-2 px-4 py-2 text-xs font-bold border-b-2 whitespace-nowrap transition-colors ${activeTab === tab.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground hover:border-border'}`}>
+              <tab.icon className="w-3.5 h-3.5" /> {tab.label}
+              {tab.count !== undefined && tab.count > 0 && <span className={`text-[10px] px-1.5 py-0.5 rounded-full ml-1 ${activeTab === tab.id ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>{tab.count}</span>}
             </button>
           ))}
         </div>
 
         {/* Tab Content */}
-        <div className="min-h-[400px]">
+        <div className="min-h-[400px] relative z-[90]">
           <AnimatePresence mode="wait">
             <motion.div key={activeTab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.2 }}>
               
               {/* OVERVIEW TAB */}
               {activeTab === 'overview' && (
-                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-                  <div className="xl:col-span-2 space-y-6">
-                    <Card padding="lg">
-                      <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Building2 className="w-5 h-5 text-muted-foreground" /> Company Info</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+                  <div className="flex flex-col gap-3">
+                    <Card padding="none" className="p-4 flex flex-col">
+                      <div className="flex items-center justify-between border-b border-border pb-2.5 mb-3">
+                        <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2"><Building2 className="w-3.5 h-3.5 text-muted-foreground" /> Company Info</h3>
                       </div>
 
-                      <div className="space-y-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-8">
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-4">
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Company Industry</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">Company Industry</p>
                             <div className="mt-1"><InlineEdit value={company.industry || ''} onSave={(val) => handleUpdateCompany({ industry: val })} placeholder="e.g. Technology, Health" prefixIcon={<Briefcase className="w-4 h-4 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Company Size</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">Company Size</p>
                             <div className="mt-1"><InlineEdit type="select" options={[{label:'1-10', value:'1-10'}, {label:'11-50', value:'11-50'}, {label:'51-200', value:'51-200'}, {label:'201-500', value:'201-500'}, {label:'500+', value:'500+'}]} value={company.size || ''} placeholder="Select size" onSave={(val) => handleUpdateCompany({ size: val })} prefixIcon={<Users className="w-4 h-4 text-primary" />} isDark={isDark} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">HQ Location</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">HQ Location</p>
                             <div className="mt-1"><InlineEdit value={company.location || ''} placeholder="City, Country" onSave={(val) => handleUpdateCompany({ location: val })} prefixIcon={<MapPin className="w-4 h-4 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Website URL</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">Website URL</p>
                             <div className="mt-1"><InlineEdit value={company.website || ''} placeholder="https://example.com" onSave={(val) => handleUpdateCompany({ website: val })} prefixIcon={<Globe className="w-4 h-4 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">LinkedIn URL</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">LinkedIn URL</p>
                             <div className="mt-1"><InlineEdit value={company.linkedin || ''} placeholder="linkedin.com/company/..." onSave={(val) => handleUpdateCompany({ linkedin: val })} prefixIcon={<Linkedin className="w-4 h-4 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Contact Email</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">Contact Email</p>
                             <div className="mt-1"><InlineEdit value={company.email || ''} placeholder="contact@company.com" onSave={(val) => handleUpdateCompany({ email: val })} prefixIcon={<Mail className="w-4 h-4 text-primary" />} /></div>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Phone Number</p>
+                            <p className="text-[11px] font-semibold text-muted-foreground uppercase mb-1">Phone Number</p>
                             <div className="mt-1"><InlineEdit value={company.phone || ''} placeholder="+1 234 567 890" onSave={(val) => handleUpdateCompany({ phone: val })} prefixIcon={<Phone className="w-4 h-4 text-primary" />} /></div>
                           </div>
                         </div>
                         
-                        <div className="pt-4 border-t border-border">
+                        <div className="pt-3 border-t border-border">
                           <p className="text-xs font-medium text-muted-foreground uppercase mb-2">Company Description / Notes</p>
-                          <div className="bg-muted/10 p-4 rounded-xl text-foreground/90">
+                          <div className="bg-muted/10 p-2.5 rounded-lg text-foreground/90">
                             <InlineEdit type="textarea" value={company.description || company.notes || ''} placeholder="Paste company description or research notes here..." onSave={(val) => handleUpdateCompany({ description: val, notes: val })} />
                           </div>
                         </div>
                       </div>
                     </Card>
                   </div>
-                  
-                  <div className="space-y-6">
-                     <Card padding="md" className="bg-primary/5 border-primary/20">
+
+                  <div className="flex flex-col gap-3">
+                    <Card padding="none" className="p-4 flex flex-col bg-primary/5 border-primary/20">
                       <div className="flex items-center gap-3">
-                        <Clock className="w-8 h-8 text-primary opacity-80" />
-                        <div><p className="text-xs font-semibold text-primary uppercase">Last Updated</p><p className="text-sm font-medium">{formatRelativeDate(company.updated_at)}</p></div>
+                        <Clock className="w-8 h-8 text-primary opacity-80 shrink-0" />
+                        <div>
+                          <p className="text-[11px] font-semibold text-primary uppercase">Last Updated</p>
+                          <p className="text-lg font-bold">{formatRelativeDate(company.updated_at)}</p>
+                        </div>
                       </div>
                     </Card>
-                    <Card padding="md" className="space-y-2 border-dashed">
-                      <h3 className="text-xs font-semibold text-muted-foreground uppercase mb-2">Workspace Controls</h3>
-                      <Button variant="outline" className="w-full justify-start text-destructive hover:bg-destructive/15 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Delete Company</Button>
+
+                    <Card padding="none" className="p-4 flex flex-col">
+                      <div className="flex items-center justify-between border-b border-border pb-2.5 mb-3">
+                        <h3 className="text-[13px] font-bold text-foreground flex items-center gap-2">
+                          <Plus className="w-3.5 h-3.5 text-muted-foreground" /> Custom Fields
+                        </h3>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setIsAddingField(true)}
+                          disabled={isAddingField || isSavingFields}
+                          icon={<Plus className="w-3.5 h-3.5" />}
+                        >
+                          Add Field
+                        </Button>
+                      </div>
+
+                      <div className="space-y-2">
+                        {(company.custom_fields ?? []).map((field) => (
+                          <div key={field.id} className="flex items-center gap-3 group">
+                            <span className="w-1/3 text-[13px] font-semibold text-muted-foreground uppercase truncate" title={field.key}>
+                              {field.key}
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <InlineEdit
+                                value={field.value}
+                                placeholder="Click to add a value..."
+                                onSave={(val) => handleUpdateCustomField(field.id, field.key, val)}
+                              />
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomField(field.id)}
+                              disabled={isSavingFields}
+                              aria-label={`Remove ${field.key}`}
+                              className="p-1.5 rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-destructive hover:bg-destructive/10 transition-all shrink-0 disabled:opacity-40"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+
+                        {isAddingField && (
+                          <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                              <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">New Custom Field</p>
+                              <span className="text-[10px] text-muted-foreground">Enter to add</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="min-w-0 flex-1">
+                                <Input
+                                  autoFocus
+                                  type="text"
+                                  aria-label="Custom field name"
+                                  placeholder="Field name"
+                                  value={newFieldKey}
+                                  onChange={(e) => setNewFieldKey(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') { e.preventDefault(); handleAddCustomField(); }
+                                    if (e.key === 'Escape') { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }
+                                  }}
+                                  className="h-9 rounded-lg bg-background text-sm"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <Input
+                                  type="text"
+                                  aria-label="Custom field value"
+                                  placeholder="Value"
+                                  value={newFieldValue}
+                                  onChange={(e) => setNewFieldValue(e.target.value)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') { e.preventDefault(); handleAddCustomField(); }
+                                    if (e.key === 'Escape') { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }
+                                  }}
+                                  className="h-9 rounded-lg bg-background text-sm"
+                                />
+                              </div>
+                              <Button
+                                type="button"
+                                size="sm"
+                                className="h-9 shrink-0"
+                                onClick={handleAddCustomField}
+                                disabled={!newFieldKey.trim() || isSavingFields}
+                              >
+                                Add
+                              </Button>
+                              <button
+                                type="button"
+                                aria-label="Cancel new field"
+                                onClick={() => { setIsAddingField(false); setNewFieldKey(''); setNewFieldValue(''); }}
+                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground transition-colors hover:border-destructive/30 hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </div>
+                        )}
+
+                        {!isAddingField && (company.custom_fields ?? []).length === 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setIsAddingField(true)}
+                            className="w-full rounded-lg border border-dashed border-border px-3 py-4 text-xs text-muted-foreground hover:border-primary/40 hover:text-foreground hover:bg-muted/20 transition-colors"
+                          >
+                            No custom fields yet — click to add your first one.
+                          </button>
+                        )}
+                      </div>
+                    </Card>
+
+                    <Card padding="none" className="p-4 flex flex-col border-dashed">
+                      <div className="border-b border-border pb-2.5 mb-3">
+                        <h3 className="text-[11px] font-semibold text-muted-foreground uppercase">Workspace Controls</h3>
+                      </div>
+                      <p className="text-xs text-muted-foreground">Manage this company workspace.</p>
+                      <Button variant="outline" className="mt-3 w-full justify-start text-destructive hover:bg-destructive/15 border-transparent" icon={<Trash2 className="w-4 h-4" />} onClick={() => setIsDeleteModalOpen(true)}>Delete Company</Button>
                     </Card>
                   </div>
                 </div>
@@ -544,15 +729,15 @@ export default function CompanyDetailPage() {
 
               {/* PEOPLE TAB */}
               {activeTab === 'people' && (
-                <div className="space-y-6">
-                  <Card padding="lg">
-                      <div className="flex items-center justify-between border-b border-border pb-4 mb-4">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Users className="w-5 h-5 text-muted-foreground" /> People & Contacts working here</h3>
+                <div className="space-y-4">
+                  <Card padding="none" className="p-5">
+                      <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Users className="w-4 h-4 text-muted-foreground" /> People & Contacts working here</h3>
                         <Button size="sm" variant="outline" icon={<Plus className="w-4 h-4"/>} onClick={() => { resetContactForm(); setIsAddingContact(true); }}>Add Contact</Button>
                       </div>
 
                       {isAddingContact && (
-                         <div className="mb-4 p-5 bg-card border border-border rounded-xl shadow-sm space-y-4">
+                         <div className="mb-4 p-4 bg-card border border-border rounded-xl shadow-sm space-y-3">
                             <div className="flex justify-between items-center">
                               <h4 className="font-semibold text-sm">{editingContactId ? 'Edit Contact' : 'New Network Contact'}</h4>
                               <button onClick={resetContactForm} className="text-muted-foreground hover:text-destructive"><X className="w-4 h-4"/></button>
@@ -604,7 +789,7 @@ export default function CompanyDetailPage() {
                       {company.employees && company.employees.length > 0 ? (
                         <div className="space-y-3">
                           {company.employees.map(contact => (
-                            <div key={contact.id} className="p-4 border border-border bg-muted/10 rounded-xl hover:border-primary/30 transition-colors group">
+                            <div key={contact.id} className="p-3 border border-border bg-muted/10 rounded-xl hover:border-primary/30 transition-colors group">
                               <div className="flex justify-between items-start mb-3">
                                 <div>
                                   <p className="font-semibold text-foreground text-sm">{contact.name}</p>
@@ -648,18 +833,18 @@ export default function CompanyDetailPage() {
               {/* APPLICATIONS TAB */}
               {activeTab === 'applications' && (
                  <div>
-                   <Card padding="lg">
-                     <div className="flex items-center justify-between border-b border-border pb-4 mb-6">
-                        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2"><Target className="w-5 h-5 text-muted-foreground" /> Tracked Applications</h3>
+                   <Card padding="none" className="p-5">
+                     <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
+                        <h3 className="text-sm font-bold text-foreground flex items-center gap-2"><Target className="w-4 h-4 text-muted-foreground" /> Tracked Applications</h3>
                         <Button size="sm" icon={<Plus className="w-4 h-4"/>} onClick={() => router.push('/applications')}>New Application</Button>
                       </div>
 
                       {companyApps.length > 0 ? (
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                           {companyApps.map(a => {
                              const step = PIPELINE_STEPS.find(s => s.id === a.status);
                              return (
-                               <div key={a.id} onClick={() => router.push(`/applications/${a.id}`)} className="flex items-center justify-between p-4 bg-muted/10 border border-border rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
+                               <div key={a.id} onClick={() => router.push(`/applications/${a.id}`)} className="flex items-center justify-between p-3 bg-muted/10 border border-border rounded-xl cursor-pointer hover:bg-muted/50 transition-colors">
                                  <div>
                                    <p className="font-semibold text-sm">{a.position}</p>
                                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1"><Calendar className="w-3 h-3"/> {formatDate(a.applied_at)}</p>
@@ -678,18 +863,18 @@ export default function CompanyDetailPage() {
 
               {/* ACTIVITY TAB */}
               {activeTab === 'activity' && (
-                <div className="space-y-6">
-                  <Card padding="lg" className="border-border/50 shadow-sm">
-                    <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2"><MessageSquare className="w-5 h-5 text-muted-foreground" /> Conversation & Activity Notes</h3>
+                <div className="space-y-4">
+                  <Card padding="none" className="p-5 border-border/50 shadow-sm">
+                    <h3 className="text-sm font-bold text-foreground mb-4 flex items-center gap-2"><MessageSquare className="w-4 h-4 text-muted-foreground" /> Conversation & Activity Notes</h3>
 
-                    <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
+                    <div className="space-y-4 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-border before:to-transparent">
                       <AnimatePresence>
                         {comments.map((comment) => (
                           <motion.div key={comment.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative flex items-center justify-between md:justify-normal md:odd:flex-row-reverse group">
                             <div className="flex items-center justify-center w-10 h-10 rounded-full border-4 border-card bg-primary/20 text-primary text-xs font-bold shrink-0 md:order-1 md:group-odd:-translate-x-1/2 md:group-even:translate-x-1/2 shadow-sm z-10">
                               {getInitials(comment.user_name)}
                             </div>
-                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-muted/20 hover:bg-muted/40 transition-colors p-4 rounded-xl border border-border shadow-sm">
+                            <div className="w-[calc(100%-4rem)] md:w-[calc(50%-2.5rem)] bg-muted/20 hover:bg-muted/40 transition-colors p-3 rounded-xl border border-border shadow-sm">
                               <div className="flex items-center justify-between mb-2">
                                 <span className="font-semibold text-sm text-foreground">{comment.user_name}</span>
                                 <div className="flex items-center gap-2">
@@ -710,7 +895,7 @@ export default function CompanyDetailPage() {
                       )}
                     </div>
 
-                    <form onSubmit={handleAddComment} className="mt-8 pt-6 border-t border-border flex gap-3">
+                    <form onSubmit={handleAddComment} className="mt-5 pt-4 border-t border-border flex gap-3">
                       <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs font-bold shrink-0">{getInitials(user?.name ?? 'Me')}</div>
                       <div className="flex-1 relative">
                         <Textarea placeholder="Add a research note, event, or comment..." value={newComment} onChange={(e) => setNewComment(e.target.value)} className="min-h-[100px] pb-12 bg-background focus:bg-background transition-colors text-foreground" />
@@ -727,5 +912,13 @@ export default function CompanyDetailPage() {
 
       <DeleteConfirmModal isOpen={isDeleteModalOpen} onClose={() => setIsDeleteModalOpen(false)} onConfirm={handleDelete} loading={isDeleting} title="Delete Company" description="Are you sure you want to delete this company?" />
     </DashboardLayout>
+  );
+}
+
+export default function CompanyDetailPage() {
+  return (
+    <Suspense fallback={null}>
+      <CompanyDetailPageContent />
+    </Suspense>
   );
 }
