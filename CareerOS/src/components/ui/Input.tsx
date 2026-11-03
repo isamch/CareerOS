@@ -1,18 +1,24 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useId } from 'react';
 import { cn } from '@/lib/utils';
 import { LucideIcon } from 'lucide-react';
+
 export interface InputProps extends
   React.InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   icon?: LucideIcon;
+  containerClassName?: string;
 }
+
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, type, label, error, icon: Icon, ...props }, ref) => {
+  ({ className, type, label, error, icon: Icon, containerClassName, id, ...props }, ref) => {
+    const autoId = useId();
+    const inputId = id ?? autoId;
+
     return (
-      <div className="w-full">
+      <div className={cn('w-full min-w-0 space-y-1.5', containerClassName)}>
         {label &&
-          <label className="block text-sm font-medium text-foreground mb-1.5">
+          <label htmlFor={inputId} className="block text-sm font-medium leading-5 text-foreground">
             {label}
           </label>
         }
@@ -23,7 +29,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             </div>
           )}
           <input
+            id={inputId}
             type={type}
+            aria-invalid={error ? true : undefined}
             className={cn(
               'flex h-10 w-full rounded-lg border border-input bg-muted px-3 py-2 text-sm text-foreground shadow-sm transition-all placeholder:text-muted-foreground/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:border-primary hover:border-primary/40 hover:bg-muted/80 disabled:cursor-not-allowed disabled:opacity-50',
               Icon && 'pl-9',
@@ -31,10 +39,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               className
             )}
             ref={ref}
-            {...props} />
-          
+            {...props}
+          />
+
         </div>
-        {error && <p className="mt-1.5 text-xs text-destructive font-medium">{error}</p>}
+        {error && <p className="text-xs text-destructive font-medium">{error}</p>}
       </div>);
 
   }

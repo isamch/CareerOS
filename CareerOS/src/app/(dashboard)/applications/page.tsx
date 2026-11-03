@@ -10,6 +10,8 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { BulkActionBar, BulkMenu } from '@/components/ui/BulkActionBar';
 import { Pagination } from '@/components/ui/Pagination';
 import {
   Application,
@@ -18,6 +20,8 @@ import {
   CustomField
 } from '@/lib/types';
 import {
+  bulkDelete,
+  bulkUpdate,
   createApplication,
   createCompany,
   deleteApplication,
@@ -28,6 +32,7 @@ import {
   updateApplication
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { useSelection } from '@/lib/hooks/useSelection';
 import { TableSkeleton, CardsSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { generateId, formatRelativeDate, getInitials, toExternalUrl } from '@/lib/utils';
@@ -183,7 +188,7 @@ function ApplicationsPageContent() {
   };
   const { isDark } = useTheme();
   const toast = useToast();
-  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
+  const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f1f5f9', color: isDark ? '#f8fafc' : '#0f172a' };
   const { data: applicationsData, setData: setApplications, loading: applicationsLoading } = useAsyncData(
     () => listApplications(),
     []
@@ -223,6 +228,9 @@ function ApplicationsPageContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [busyStatusId, setBusyStatusId] = useState<string | null>(null);
+  const selection = useSelection();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   // Form State
   const [formData, setFormData] = useState<Partial<Application>>({
     status: ApplicationStatus.APPLIED,
@@ -255,6 +263,7 @@ function ApplicationsPageContent() {
     () => filteredApplications.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
     [filteredApplications, currentPage]
   );
+  const pagedIds = useMemo(() => pagedApplications.map((app) => app.id), [pagedApplications]);
 
   const closeRowMenus = () => {
     setOpenStatusDropdownId(null);
@@ -396,6 +405,39 @@ function ApplicationsPageContent() {
       toast.error(error instanceof Error ? error.message : 'Could not update the status');
     } finally {
       setBusyStatusId(null);
+    }
+  };
+  const handleBulkStatusChange = async (newStatus: ApplicationStatus) => {
+    if (bulkBusy || selection.count === 0) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkUpdate('applications', ids, { status: newStatus });
+      setApplications((prev) =>
+        (prev ?? []).map((app) => (ids.includes(app.id) ? { ...app, status: newStatus } : app))
+      );
+      selection.clear();
+      toast.success(`Updated ${ids.length} application(s) to ${STATUS_CONFIG[newStatus].label}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the selected applications');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const handleBulkDelete = async () => {
+    if (bulkBusy) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkDelete('applications', ids);
+      setApplications((prev) => (prev ?? []).filter((app) => !ids.includes(app.id)));
+      selection.clear();
+      setBulkDeleteOpen(false);
+      toast.success(`Deleted ${ids.length} application(s).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete the selected applications');
+    } finally {
+      setBulkBusy(false);
     }
   };
   const handleFormSubmit = async (e: React.FormEvent) => {
@@ -584,6 +626,13 @@ function ApplicationsPageContent() {
       <div className="flex flex-col gap-4">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="flex items-center gap-2">
+            <Checkbox
+              size="sm"
+              checked={selection.allSelected(pagedIds)}
+              indeterminate={selection.someSelected(pagedIds)}
+              onChange={() => selection.toggleAll(pagedIds)}
+              label="Select all applications on this page"
+            />
             <h2 className="text-base font-bold text-foreground">All Applications</h2>
             <span className="bg-muted text-muted-foreground text-xs font-semibold px-2.5 py-0.5 rounded-full">
               {applications.length}
@@ -669,6 +718,15 @@ function ApplicationsPageContent() {
               <table className="w-full min-w-[720px] text-sm text-left">
                 <thead className="sticky top-0 z-20 text-xs text-muted-foreground uppercase bg-muted border-b border-border shadow-sm">
                   <tr>
+                    <th className="px-5 py-3 w-10">
+                      <Checkbox
+                        size="sm"
+                        checked={selection.allSelected(pagedIds)}
+                        indeterminate={selection.someSelected(pagedIds)}
+                        onChange={() => selection.toggleAll(pagedIds)}
+                        label="Select all applications on this page"
+                      />
+                    </th>
                     <th className="px-5 py-3 font-bold">Company & Position</th>
                     <th className="px-5 py-3 font-bold w-40">Status</th>
                     <th className="px-5 py-3 font-bold hidden md:table-cell">Source</th>
@@ -693,6 +751,14 @@ function ApplicationsPageContent() {
                         }}
                         className={`hover:bg-muted/50 transition-colors group ${openStatusDropdownId === app.id || openActionDropdownId === app.id ? 'relative z-[90]' : 'relative z-0'}`}>
 
+                        <td className="px-5 py-4 w-10">
+                          <Checkbox
+                            size="sm"
+                            checked={selection.isSelected(app.id)}
+                            onChange={() => selection.toggle(app.id)}
+                            label={`Select ${app.position}`}
+                          />
+                        </td>
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
@@ -899,9 +965,17 @@ function ApplicationsPageContent() {
 
                       <div className="relative z-10">
                         <div className="flex justify-between items-start mb-3">
-                          <div className="bg-muted/50 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md text-muted-foreground border border-border flex items-center gap-1">
-                            <Clock className="w-2.5 h-2.5" />
-                            {formatRelativeDate(app.applied_at)}
+                          <div className="flex items-center gap-2">
+                            <Checkbox
+                              size="sm"
+                              checked={selection.isSelected(app.id)}
+                              onChange={() => selection.toggle(app.id)}
+                              label={`Select ${app.position}`}
+                            />
+                            <div className="bg-muted/50 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md text-muted-foreground border border-border flex items-center gap-1">
+                              <Clock className="w-2.5 h-2.5" />
+                              {formatRelativeDate(app.applied_at)}
+                            </div>
                           </div>
 
                           <div className="flex items-center gap-0.5 dropdown-container">
@@ -1070,7 +1144,7 @@ function ApplicationsPageContent() {
 
 
             <div className="space-y-1.5" ref={companyDropdownRef}>
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Company
               </label>
               <div className="relative">
@@ -1081,7 +1155,7 @@ function ApplicationsPageContent() {
                     setIsStatusDropdownOpen(false);
                     setIsCvDropdownOpen(false);
                   }}
-                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 hover:border-primary/40 transition-all"
                   style={selectStyle}
                 >
                   <span className={!formData.company_id ? 'text-muted-foreground' : ''}>
@@ -1212,7 +1286,7 @@ function ApplicationsPageContent() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-1.5" ref={statusDropdownRef}>
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Status
               </label>
               <div className="relative">
@@ -1223,7 +1297,7 @@ function ApplicationsPageContent() {
                     setIsCompanyDropdownOpen(false);
                     setIsCvDropdownOpen(false);
                   }}
-                  className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 hover:border-primary/40 transition-all"
                   style={selectStyle}
                 >
                   <div className="flex items-center gap-2">
@@ -1260,12 +1334,12 @@ function ApplicationsPageContent() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Source
               </label>
               <input
                 list="sources"
-                className="w-full h-10 px-3 rounded-md border border-input text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 hover:border-primary/40 transition-all"
                 style={selectStyle}
                 placeholder="e.g. LinkedIn"
                 value={formData.source || ''}
@@ -1297,7 +1371,7 @@ function ApplicationsPageContent() {
           </div>
 
           <div className="space-y-1.5" ref={cvDropdownRef}>
-            <label className="text-sm font-medium text-foreground">
+            <label className="block text-sm font-medium leading-5 text-foreground">
               CV Used (Optional)
             </label>
             <div className="relative">
@@ -1308,7 +1382,7 @@ function ApplicationsPageContent() {
                   setIsCompanyDropdownOpen(false);
                   setIsStatusDropdownOpen(false);
                 }}
-                className="w-full h-10 px-3 rounded-md border border-input text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/50"
+                className="w-full h-10 px-3 rounded-lg border border-input text-sm text-left flex items-center justify-between text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 hover:border-primary/40 transition-all"
                 style={selectStyle}
               >
                 <span className={!formData.cv_id ? 'text-muted-foreground' : ''}>
@@ -1451,6 +1525,36 @@ function ApplicationsPageContent() {
         loading={isDeleting}
         title="Delete Application"
         description="Are you sure you want to delete this application? This action cannot be undone and will remove all associated notes and custom fields." />
+
+      <BulkActionBar count={selection.count} onClear={selection.clear}>
+        <BulkMenu
+          label="Status"
+          icon={<Briefcase className="h-3.5 w-3.5" />}
+          disabled={bulkBusy}
+          items={Object.entries(STATUS_CONFIG).map(([value, config]) => ({
+            label: config.label,
+            value,
+          }))}
+          onSelect={(value) => handleBulkStatusChange(value as ApplicationStatus)}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-destructive hover:bg-destructive/15"
+          disabled={bulkBusy}
+          onClick={() => setBulkDeleteOpen(true)}
+          icon={<Trash2 className="w-4 h-4" />}>
+          Delete
+        </Button>
+      </BulkActionBar>
+
+      <DeleteConfirmModal
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        loading={bulkBusy}
+        title={`Delete ${selection.count} application(s)`}
+        description="Are you sure you want to delete the selected applications? This cannot be undone." />
 
     </DashboardLayout>);
 

@@ -258,7 +258,7 @@ export default function NewApplicationPage() {
                   <div className="space-y-6">
                     <Card padding="lg" className={`border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible ${(isCompanyDropdownOpen || isStatusDropdownOpen) ? 'z-[90]' : ''}`}>
                       <div className="col-span-1 md:col-span-2 space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Position Title *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Position Title *</label>
                         <Input
                           placeholder="e.g. Senior Frontend Engineer"
                           value={position}
@@ -269,7 +269,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className="space-y-1.5 z-10" ref={companyDropdownRef}>
-                        <label className="text-sm font-medium text-foreground">Company *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Company *</label>
                         <div className="relative">
                           <button
                             type="button"
@@ -351,7 +351,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className="space-y-1.5 z-10" ref={statusDropdownRef}>
-                        <label className="text-sm font-medium text-foreground">Current Status *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Current Status *</label>
                         <div className="relative">
                           <button
                             type="button"
@@ -446,7 +446,7 @@ export default function NewApplicationPage() {
                   <div className="space-y-6">
                     <Card padding="lg" className={`border-border grid grid-cols-1 sm:grid-cols-2 gap-6 relative overflow-visible ${isWorkModelDropdownOpen || isCvDropdownOpen ? 'z-[90]' : ''}`}>
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Source</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Source</label>
                         <Input
                           placeholder="e.g. LinkedIn"
                           value={source}
@@ -462,7 +462,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className={`space-y-1.5 relative ${isWorkModelDropdownOpen ? 'z-[80]' : ''}`} ref={workModelDropdownRef}>
-                        <label className="text-sm font-medium text-foreground">Work Model</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Work Model</label>
                         <div className="relative">
                           <button
                             type="button"
@@ -522,7 +522,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className="col-span-1 space-y-1.5 relative">
-                        <label className="text-sm font-medium text-foreground">Estimated Salary</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Estimated Salary</label>
                         <Input
                           icon={DollarSign}
                           value={salaryRange}
@@ -532,7 +532,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className="col-span-1 space-y-1.5 relative z-10" ref={dateDropdownRef}>
-                        <label className="text-sm font-medium text-foreground">Date Applied</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Date Applied</label>
                         <div className="relative">
                           <button
                             type="button"
@@ -662,7 +662,7 @@ export default function NewApplicationPage() {
                       </div>
 
                       <div className="col-span-1 sm:col-span-2 space-y-1.5 relative" ref={cvDropdownRef}>
-                        <label className="text-sm font-medium text-foreground">CV Used (Optional)</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">CV Used (Optional)</label>
                         <div className="relative">
                           <button
                             type="button"
@@ -746,7 +746,7 @@ export default function NewApplicationPage() {
                   <div className="space-y-6">
                     <Card padding="lg" className="border-border grid grid-cols-1 md:grid-cols-2 gap-6 relative overflow-visible">
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Job Description (Optional)</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Job Description (Optional)</label>
                         <Textarea 
                           placeholder="Paste the full job description here..."
                           value={jobDescription}
@@ -755,7 +755,7 @@ export default function NewApplicationPage() {
                         />
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Initial Research Notes (Optional)</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Initial Research Notes (Optional)</label>
                         <Textarea 
                           placeholder="Any crucial insights, referral details, or company tech stack notes..."
                           value={notes}

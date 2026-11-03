@@ -313,7 +313,7 @@ export default function NewEventPage() {
                     <Card padding="lg" className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {/* Title */}
                       <div className="col-span-1 md:col-span-2 space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Event Title *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Event Title *</label>
                         <Input
                           placeholder="e.g. Technical Interview with Google"
                           value={title}
@@ -325,7 +325,7 @@ export default function NewEventPage() {
 
                       {/* Type Dropdown */}
                       <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                        <label className="text-sm font-medium text-foreground">Event Type *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Event Type *</label>
                         <button type="button" data-dropdown ref={typeRef} onClick={() => setTypeOpen(!typeOpen)} className={selectBtnClass}>
                           <div className="flex items-center gap-2">
                             <span className={typeConf.color}>{typeConf.icon}</span>
@@ -346,7 +346,7 @@ export default function NewEventPage() {
 
                       {/* Priority Dropdown */}
                       <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                        <label className="text-sm font-medium text-foreground">Priority</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Priority</label>
                         <button type="button" data-dropdown ref={priorityRef} onClick={() => setPriorityOpen(!priorityOpen)} className={selectBtnClass}>
                           <div className="flex items-center gap-2">
                             <span className={`text-xs font-bold px-1.5 py-0.5 rounded ${PRIORITY_CONFIG[priority].bg} ${PRIORITY_CONFIG[priority].color}`}>{PRIORITY_CONFIG[priority].label}</span>
@@ -365,7 +365,7 @@ export default function NewEventPage() {
 
                       {/* Organizer */}
                       <div className="col-span-1 md:col-span-2 space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Organizer</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Organizer</label>
                         <Input icon={User} value={organizer} onChange={(e) => setOrganizer(e.target.value)} placeholder="e.g. HR Team at Google, Self" />
                       </div>
                     </Card>
@@ -382,7 +382,7 @@ export default function NewEventPage() {
                     <Card padding="lg" className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                       {/* Start Date */}
                       <div className="col-span-1 md:col-span-2 space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                        <label className="text-sm font-medium text-foreground">Start Date & Time *</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Start Date & Time *</label>
                         <button type="button" data-dropdown ref={startDateRef}
                           onClick={() => { if (!startDateOpen) { const d = date ? new Date(date) : new Date(); setStartCalDate(d); } setStartDateOpen(!startDateOpen); }}
                           className={selectBtnClass}>
@@ -419,7 +419,7 @@ export default function NewEventPage() {
 
                       {/* End Date */}
                       <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                        <label className="text-sm font-medium text-foreground">End Date & Time</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">End Date & Time</label>
                         <button type="button" data-dropdown ref={endDateRef}
                           onClick={() => { if (!endDateOpen) { const d = endDate ? new Date(endDate) : new Date(); setEndCalDate(d); } setEndDateOpen(!endDateOpen); }}
                           className={selectBtnClass}>
@@ -453,19 +453,19 @@ export default function NewEventPage() {
 
                       {/* Duration */}
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Duration (minutes)</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Duration (minutes)</label>
                         <Input type="number" icon={Timer} value={durationMinutes} onChange={(e) => setDurationMinutes(e.target.value)} placeholder="e.g. 60" />
                       </div>
 
                       {/* Location */}
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Location</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Location</label>
                         <Input icon={MapPin} value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. Google Meet, Office, etc." />
                       </div>
 
                       {/* Meeting URL */}
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Meeting URL</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Meeting URL</label>
                         <Input icon={Video} value={meetingUrl} onChange={(e) => setMeetingUrl(e.target.value)} placeholder="https://meet.google.com/..." />
                       </div>
                     </Card>

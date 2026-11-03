@@ -2,8 +2,14 @@ import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-md bg-muted', className)} />;
+export function Skeleton({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return <div style={style} className={cn('skeleton rounded-md', className)} />;
 }
 
 export function SkeletonText({ lines = 3, className }: { lines?: number; className?: string }) {
@@ -51,20 +57,29 @@ export function TableSkeleton({ rows = 6, columns = 5 }: { rows?: number; column
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
       <div className="flex items-center gap-4 border-b border-border bg-muted/30 px-5 py-3">
+        <Skeleton className="h-3 w-4 shrink-0 rounded" />
         {Array.from({ length: columns }).map((_, index) => (
-          <Skeleton key={index} className="h-3 flex-1" />
+          <Skeleton
+            key={index}
+            className={cn('h-3 flex-1', index === 0 && 'max-w-[26%]')}
+          />
         ))}
       </div>
       <div className="divide-y divide-border">
         {Array.from({ length: rows }).map((_, rowIndex) => (
-          <div key={rowIndex} className="flex items-center gap-4 px-5 py-4">
+          <div
+            key={rowIndex}
+            className="flex items-center gap-4 px-5 py-4"
+            style={{ opacity: 1 - rowIndex * 0.06 }}
+          >
             <Skeleton className="h-9 w-9 shrink-0 rounded-lg" />
-            {Array.from({ length: columns - 1 }).map((_, columnIndex) => (
-              <Skeleton
-                key={columnIndex}
-                className={cn('h-3 flex-1', columnIndex === 0 && 'max-w-[28%]')}
-              />
-            ))}
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-3 w-2/5" />
+              <Skeleton className="h-2.5 w-1/4" />
+            </div>
+            <Skeleton className="h-3 w-16 shrink-0" />
+            <Skeleton className="hidden h-3 w-20 shrink-0 sm:block" />
+            <Skeleton className="h-6 w-16 shrink-0 rounded-full" />
           </div>
         ))}
       </div>

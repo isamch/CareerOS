@@ -217,7 +217,7 @@ export default function ProfilePage() {
                         placeholder="e.g. Frontend Developer"
                       />
                       <div data-dropdown onClick={(e) => e.stopPropagation()} className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Timezone</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Timezone</label>
                         <button
                           type="button"
                           data-dropdown

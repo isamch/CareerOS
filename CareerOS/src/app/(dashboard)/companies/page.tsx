@@ -9,12 +9,16 @@ import { Input } from '@/components/ui/Input';
 import { Textarea } from '@/components/ui/Textarea';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { Pagination } from '@/components/ui/Pagination';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { TableSkeleton, CardsSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { Company, CustomField } from '@/lib/types';
 import {
+  bulkDelete,
+  bulkUpdate,
   createCompany,
   deleteCompany,
   listApplications,
@@ -24,6 +28,7 @@ import {
   updateCompany
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { useSelection } from '@/lib/hooks/useSelection';
 import { generateId, getInitials } from '@/lib/utils';
 import {
   Building2,
@@ -75,6 +80,12 @@ function CompaniesPageContent() {
   const [companyToDelete, setCompanyToDelete] = useState<Company | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const selection = useSelection();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkEditOpen, setBulkEditOpen] = useState(false);
+  const [bulkIndustry, setBulkIndustry] = useState('');
+  const [bulkLocation, setBulkLocation] = useState('');
   // Form State
   const [formData, setFormData] = useState<Partial<Company>>({});
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
@@ -95,6 +106,7 @@ function CompaniesPageContent() {
     () => filteredCompanies.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
     [filteredCompanies, currentPage]
   );
+  const pagedIds = useMemo(() => pagedCompanies.map((company) => company.id), [pagedCompanies]);
   const actionMenuCompany = openActionDropdownId
     ? companies.find((company) => company.id === openActionDropdownId)
     : undefined;
@@ -184,6 +196,49 @@ function CompaniesPageContent() {
       toast.error(error instanceof Error ? error.message : 'Could not delete the company');
     } finally {
       setIsDeleting(false);
+    }
+  };
+  const handleBulkDelete = async () => {
+    if (bulkBusy) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkDelete('companies', ids);
+      setCompanies((prev) => (prev ?? []).filter((company) => !ids.includes(company.id)));
+      selection.clear();
+      setBulkDeleteOpen(false);
+      toast.success(`Deleted ${ids.length} company(ies).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete the selected companies');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const handleBulkEdit = async () => {
+    if (bulkBusy) return;
+    const patch: { industry?: string; location?: string } = {};
+    if (bulkIndustry.trim()) patch.industry = bulkIndustry.trim();
+    if (bulkLocation.trim()) patch.location = bulkLocation.trim();
+    if (Object.keys(patch).length === 0) {
+      toast.error('Enter at least one field to update.');
+      return;
+    }
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkUpdate('companies', ids, patch);
+      setCompanies((prev) =>
+        (prev ?? []).map((company) => (ids.includes(company.id) ? { ...company, ...patch } : company))
+      );
+      selection.clear();
+      setBulkEditOpen(false);
+      setBulkIndustry('');
+      setBulkLocation('');
+      toast.success(`Updated ${ids.length} company(ies).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the selected companies');
+    } finally {
+      setBulkBusy(false);
     }
   };
   const handleSubmit = async (e: React.FormEvent) => {
@@ -328,6 +383,13 @@ function CompaniesPageContent() {
       </div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div className="flex items-center gap-2.5">
+          <Checkbox
+            size="sm"
+            checked={selection.allSelected(pagedIds)}
+            indeterminate={selection.someSelected(pagedIds)}
+            onChange={() => selection.toggleAll(pagedIds)}
+            label="Select all companies on this page"
+          />
           <h2 className="text-lg font-bold text-foreground">Directory</h2>
           <span className="bg-muted text-muted-foreground text-xs font-bold px-2 py-0.5 rounded-full">
             {companies.length}
@@ -383,6 +445,15 @@ function CompaniesPageContent() {
               <table className="w-full min-w-[720px] text-sm text-left">
                 <thead className="sticky top-0 z-20 text-xs text-muted-foreground uppercase bg-muted border-b border-border shadow-sm">
                   <tr>
+                    <th className="px-4 py-3 w-10">
+                      <Checkbox
+                        size="sm"
+                        checked={selection.allSelected(pagedIds)}
+                        indeterminate={selection.someSelected(pagedIds)}
+                        onChange={() => selection.toggleAll(pagedIds)}
+                        label="Select all companies on this page"
+                      />
+                    </th>
                     <th className="px-4 py-3 font-bold">Company</th>
                     <th className="px-4 py-3 font-bold hidden lg:table-cell w-1/3">
                       Description
@@ -414,6 +485,14 @@ function CompaniesPageContent() {
                         className="hover:bg-muted/50 transition-colors group cursor-pointer"
                         onClick={() => router.push(`/companies/${company.id}`)}>
 
+                        <td className="px-4 py-3 w-10">
+                          <Checkbox
+                            size="sm"
+                            checked={selection.isSelected(company.id)}
+                            onChange={() => selection.toggle(company.id)}
+                            label={`Select ${company.name}`}
+                          />
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
                             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center font-bold text-xs shrink-0">
@@ -524,8 +603,16 @@ function CompaniesPageContent() {
                   <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-primary/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
 
                   <div className="flex justify-between items-start mb-3 relative z-10">
-                    <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary flex items-center justify-center text-base font-bold border border-primary/20 shadow-inner group-hover:scale-105 transition-transform duration-300">
-                      {getInitials(company.name)}
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        size="sm"
+                        checked={selection.isSelected(company.id)}
+                        onChange={() => selection.toggle(company.id)}
+                        label={`Select ${company.name}`}
+                      />
+                      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5 text-primary flex items-center justify-center text-base font-bold border border-primary/20 shadow-inner group-hover:scale-105 transition-transform duration-300">
+                        {getInitials(company.name)}
+                      </div>
                     </div>
                     <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
                       <button onClick={(e) => { e.stopPropagation(); router.push(`/companies/${company.id}`); }} className="p-1.5 text-muted-foreground hover:text-primary hover:bg-primary/10 rounded-md transition-colors" title="View Details">
@@ -748,7 +835,7 @@ function CompaniesPageContent() {
 
           <div className="pt-4 border-t border-border">
             <div className="flex items-center justify-between mb-3">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Custom Fields
               </label>
               <Button
@@ -779,7 +866,7 @@ function CompaniesPageContent() {
                       opacity: 0,
                       height: 0
                     }}
-                    className="flex items-start gap-2">
+                    className="flex items-center gap-2">
 
                     <div className="flex-1 grid grid-cols-2 gap-2">
                       <Input
@@ -850,6 +937,70 @@ function CompaniesPageContent() {
         loading={isDeleting}
         title="Delete Company"
         description={`Are you sure you want to delete ${companyToDelete?.name}? This will remove all associated contacts and notes. Linked applications will remain but lose their company association.`} />
+
+      <BulkActionBar count={selection.count} onClear={selection.clear}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0"
+          disabled={bulkBusy}
+          onClick={() => setBulkEditOpen(true)}
+          icon={<Pencil className="w-4 h-4" />}>
+          Bulk Edit
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-destructive hover:bg-destructive/15"
+          disabled={bulkBusy}
+          onClick={() => setBulkDeleteOpen(true)}
+          icon={<Trash2 className="w-4 h-4" />}>
+          Delete
+        </Button>
+      </BulkActionBar>
+
+      <DeleteConfirmModal
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        loading={bulkBusy}
+        title={`Delete ${selection.count} company(ies)`}
+        description="Are you sure you want to delete the selected companies? This will remove their contacts and notes. Linked applications will remain but lose their company association." />
+
+      <Modal
+        isOpen={bulkEditOpen}
+        onClose={() => {
+          if (bulkBusy) return;
+          setBulkEditOpen(false);
+        }}
+        title={`Edit ${selection.count} company(ies)`}
+        description="Only the fields you fill in will be applied to the selected companies.">
+        <div className="space-y-4 py-4">
+          <Input
+            label="Industry"
+            placeholder="e.g. Fintech"
+            value={bulkIndustry}
+            onChange={(event) => setBulkIndustry(event.target.value)}
+          />
+          <Input
+            label="Location"
+            placeholder="e.g. Casablanca, Morocco"
+            value={bulkLocation}
+            onChange={(event) => setBulkLocation(event.target.value)}
+          />
+          <div className="flex justify-end gap-3 pt-4 border-t border-border">
+            <Button
+              variant="ghost"
+              onClick={() => setBulkEditOpen(false)}
+              disabled={bulkBusy}>
+              Cancel
+            </Button>
+            <Button onClick={handleBulkEdit} loading={bulkBusy} disabled={bulkBusy}>
+              Apply to {selection.count}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
     </DashboardLayout>);
 

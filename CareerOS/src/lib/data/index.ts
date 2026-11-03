@@ -11,3 +11,4 @@ export * from './comments';
 export * from './profile';
 export * from './admin';
 export * from './agent';
+export * from './bulk';

@@ -190,7 +190,7 @@ export default function NewCvPage() {
                     <div className="lg:col-span-2 space-y-6">
                       <Card padding="lg" className="border-border space-y-6">
                         <div className="space-y-1.5">
-                          <label className="text-sm font-medium text-foreground">CV Name *</label>
+                          <label className="block text-sm font-medium leading-5 text-foreground">CV Name *</label>
                           <Input
                             placeholder="e.g. Senior Frontend Engineer - Google Optimized"
                             value={name}
@@ -278,7 +278,7 @@ export default function NewCvPage() {
                     <Card padding="lg" className="border-border space-y-6">
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                          <label className="text-sm font-medium text-foreground">Category</label>
+                          <label className="block text-sm font-medium leading-5 text-foreground">Category</label>
                           <button
                             type="button"
                             data-dropdown
@@ -312,7 +312,7 @@ export default function NewCvPage() {
                           </FloatingMenu>
                         </div>
                         <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                          <label className="text-sm font-medium text-foreground">Experience Level</label>
+                          <label className="block text-sm font-medium leading-5 text-foreground">Experience Level</label>
                           <button
                             type="button"
                             data-dropdown
@@ -348,7 +348,7 @@ export default function NewCvPage() {
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Target Roles</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Target Roles</label>
                         <Input 
                           placeholder="e.g. Frontend, React Native, UI Engineer"
                           value={targetRoles}
@@ -360,7 +360,7 @@ export default function NewCvPage() {
 
                     <Card padding="lg" className="border-border space-y-4">
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Additional Notes</label>
+                        <label className="block text-sm font-medium leading-5 text-foreground">Additional Notes</label>
                         <Textarea 
                           placeholder="What makes this version unique? (e.g. Focus on Python, highlighted AWS projects...)"
                           value={notes}

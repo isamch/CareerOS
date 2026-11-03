@@ -12,11 +12,14 @@ import {
   MinusCircle } from
 'lucide-react';
 import { ProgressBar } from '../ui/ProgressBar';
+import { Checkbox } from '../ui/Checkbox';
 import { motion } from 'framer-motion';
 interface TaskCardProps {
   task: Task;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
-export function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({ task, selected = false, onToggleSelect }: TaskCardProps) {
   const getTypeColor = (type: TaskType) => {
     switch (type) {
       case TaskType.LEARNING:
@@ -57,10 +60,18 @@ export function TaskCard({ task }: TaskCardProps) {
     <motion.div
       layout
       layoutId={task.id}
-      className={`bg-card border border-border rounded-xl p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-grab active:cursor-grabbing group`}>
+      className={`bg-card border rounded-xl p-4 shadow-sm hover:shadow-md hover:border-primary/30 transition-all cursor-grab active:cursor-grabbing group ${selected ? 'border-primary/60 ring-1 ring-primary/20' : 'border-border'}`}>
       
       <div className="flex justify-between items-start mb-2">
         <div className="flex items-center gap-2">
+          {onToggleSelect &&
+            <Checkbox
+              size="sm"
+              checked={selected}
+              onChange={onToggleSelect}
+              label={`Select ${task.title}`}
+            />
+          }
           <span
             className={`text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-md border ${getTypeColor(task.type)}`}>
             {task.type}

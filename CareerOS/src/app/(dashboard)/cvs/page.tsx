@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   FileText,
   Upload,
@@ -11,6 +11,7 @@ import {
   Plus,
   ExternalLink,
   BarChart3,
+  Loader2,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,9 +22,12 @@ import { Badge } from '@/components/ui/Badge';
 import { Input } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import {
+  bulkDelete,
   deleteCV,
   getCVDownloadUrl,
   listApplications,
@@ -31,6 +35,7 @@ import {
   updateCV
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { useSelection } from '@/lib/hooks/useSelection';
 import { CV } from '@/lib/types';
 import { formatDate, formatFileSize } from '@/lib/utils';
 
@@ -49,7 +54,42 @@ export default function CVsPage() {
   const [cvToDelete, setCvToDelete] = useState<CV | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [busyDownloadId, setBusyDownloadId] = useState<string | null>(null);
+  const selection = useSelection();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const router = useRouter();
+  const previewIsImage = Boolean(selectedCv?.mime_type?.startsWith('image/'));
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!selectedCv) {
+      setPreviewUrl(null);
+      setPreviewError(null);
+      setPreviewLoading(false);
+      return;
+    }
+    setPreviewLoading(true);
+    setPreviewError(null);
+    setPreviewUrl(null);
+    getCVDownloadUrl(selectedCv.file_path)
+      .then((url) => {
+        if (!cancelled) setPreviewUrl(url);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setPreviewError(error instanceof Error ? error.message : 'Could not load the preview');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setPreviewLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCv]);
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -84,6 +124,25 @@ export default function CVsPage() {
   const filteredCvs = cvs.filter(cv =>
     cv.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+  const filteredIds = filteredCvs.map((cv) => cv.id);
+
+  const handleBulkDelete = async () => {
+    if (bulkBusy) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkDelete('cvs', ids);
+      setCvs((prev) => (prev ?? []).filter((cv) => !ids.includes(cv.id)));
+      if (selectedCv && ids.includes(selectedCv.id)) setSelectedCv(null);
+      selection.clear();
+      setBulkDeleteOpen(false);
+      toast.success(`Deleted ${ids.length} CV(s).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete the selected CVs');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
 
   const handleSetDefault = (id: string) => {
     setDefaultCvId(id);
@@ -165,6 +224,13 @@ export default function CVsPage() {
 
         {/* Search + Full Creator */}
         <div className="flex items-center gap-3">
+          <Checkbox
+            size="sm"
+            checked={selection.allSelected(filteredIds)}
+            indeterminate={selection.someSelected(filteredIds)}
+            onChange={() => selection.toggleAll(filteredIds)}
+            label="Select all CVs"
+          />
           <div className="flex-1 relative">
             <Eye className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
@@ -190,6 +256,15 @@ export default function CVsPage() {
             <table className="w-full text-xs text-left">
               <thead className="text-xs text-muted-foreground uppercase bg-muted/30 border-b border-border">
                 <tr>
+                  <th className="px-5 py-3 w-10">
+                    <Checkbox
+                      size="sm"
+                      checked={selection.allSelected(filteredIds)}
+                      indeterminate={selection.someSelected(filteredIds)}
+                      onChange={() => selection.toggleAll(filteredIds)}
+                      label="Select all CVs"
+                    />
+                  </th>
                   <th className="px-5 py-3 font-bold">Document</th>
                   <th className="px-5 py-3 font-bold">Created Date</th>
                   <th className="px-5 py-3 font-bold">Usage</th>
@@ -207,6 +282,14 @@ export default function CVsPage() {
                       onClick={() => setSelectedCv(cv)}
                       className="transition-colors cursor-pointer group hover:bg-muted/50"
                     >
+                      <td className="px-5 py-3 w-10">
+                        <Checkbox
+                          size="sm"
+                          checked={selection.isSelected(cv.id)}
+                          onChange={() => selection.toggle(cv.id)}
+                          label={`Select ${cv.name}`}
+                        />
+                      </td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
                           <div className="p-2 bg-background rounded-lg border border-border shadow-sm group-hover:border-primary/30 transition-colors">
@@ -309,13 +392,57 @@ export default function CVsPage() {
           <div className="space-y-6">
             {/* Preview + Stats side by side */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {/* PDF Preview */}
-              <div className="aspect-[1/1.4] w-full bg-muted/20 border border-border rounded-xl flex flex-col items-center justify-center text-muted-foreground relative overflow-hidden group">
-                <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/20 pointer-events-none" />
-                <FileText className="w-14 h-14 mb-3 opacity-10 group-hover:scale-110 transition-transform duration-500" />
-                <span className="text-xs font-semibold tracking-wide uppercase opacity-40">Document Preview</span>
-                <Badge variant="default" className="mt-3 text-[10px] bg-background/50 backdrop-blur-sm border-border/50">
-                  PDF Format
+              {/* Document Preview */}
+              <div className="aspect-[1/1.4] w-full bg-muted/20 border border-border rounded-xl relative overflow-hidden">
+                {previewLoading && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-muted/20">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    <span className="text-xs font-medium text-muted-foreground">Loading preview…</span>
+                  </div>
+                )}
+
+                {!previewLoading && previewUrl && !previewIsImage && (
+                  <iframe
+                    src={`${previewUrl}#toolbar=0&navpanes=0&view=FitH`}
+                    title={`${selectedCv.name} preview`}
+                    className="h-full w-full border-0 bg-white"
+                  />
+                )}
+
+                {!previewLoading && previewUrl && previewIsImage && (
+                  <img
+                    src={previewUrl}
+                    alt={`${selectedCv.name} preview`}
+                    className="h-full w-full object-contain bg-muted/30"
+                  />
+                )}
+
+                {!previewLoading && !previewUrl && (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-muted-foreground">
+                    <FileText className="w-12 h-12 opacity-20" />
+                    <span className="text-xs font-semibold uppercase tracking-wide opacity-60">Document Preview</span>
+                    <p className="text-[11px] text-muted-foreground/80">
+                      {previewError || 'Preview unavailable. Open the file to view it.'}
+                    </p>
+                  </div>
+                )}
+
+                {previewUrl && (
+                  <a
+                    href={previewUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="absolute right-2 top-2 z-20 inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background/90 px-2.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur transition-colors hover:bg-background"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> Open
+                  </a>
+                )}
+
+                <Badge
+                  variant="default"
+                  className="absolute bottom-2 left-1/2 z-20 -translate-x-1/2 text-[10px] bg-background/80 backdrop-blur-sm border-border/50"
+                >
+                  {previewIsImage ? 'Image' : 'PDF Format'}
                 </Badge>
               </div>
 
@@ -414,6 +541,27 @@ export default function CVsPage() {
           </div>
         )}
       </Modal>
+
+      <BulkActionBar count={selection.count} onClear={selection.clear}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-destructive hover:bg-destructive/15"
+          disabled={bulkBusy}
+          onClick={() => setBulkDeleteOpen(true)}
+          icon={<Trash2 className="w-4 h-4" />}>
+          Delete
+        </Button>
+      </BulkActionBar>
+
+      <DeleteConfirmModal
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDelete}
+        loading={bulkBusy}
+        title={`Delete ${selection.count} CV(s)`}
+        description="Are you sure you want to delete the selected CVs and their files? This cannot be undone."
+      />
 
       <DeleteConfirmModal
         isOpen={deleteModalOpen}

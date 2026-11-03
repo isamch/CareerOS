@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Task, TaskStatus } from '@/lib/types';
 import { TaskCard } from './TaskCard';
+import { Checkbox } from '../ui/Checkbox';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Plus, PlusCircle } from 'lucide-react';
 interface TaskBoardProps {
@@ -8,6 +9,11 @@ interface TaskBoardProps {
   onTaskClick: (task: Task) => void;
   onAdd: (status: TaskStatus) => void;
   onStatusChange: (taskId: string, newStatus: TaskStatus, targetTaskId?: string, position?: 'top' | 'bottom') => void;
+  isSelected?: (taskId: string) => boolean;
+  onToggleSelect?: (taskId: string) => void;
+  allSelected?: (ids: string[]) => boolean;
+  someSelected?: (ids: string[]) => boolean;
+  onToggleAll?: (ids: string[]) => void;
 }
 
 const TaskCardSkeleton = () => (
@@ -30,7 +36,12 @@ export function TaskBoard({
   tasks,
   onTaskClick,
   onAdd,
-  onStatusChange
+  onStatusChange,
+  isSelected,
+  onToggleSelect,
+  allSelected,
+  someSelected,
+  onToggleAll
 }: TaskBoardProps) {
   const [draggedOverColumn, setDraggedOverColumn] = useState<TaskStatus | null>(null);
   const [draggedOverTaskId, setDraggedOverTaskId] = useState<string | null>(null);
@@ -115,6 +126,15 @@ export function TaskBoard({
 
             <div className="mb-3 flex shrink-0 items-center justify-between px-1">
               <div className="flex items-center gap-2">
+                {onToggleAll && allSelected && someSelected && columnTasks.length > 0 &&
+                  <Checkbox
+                    size="sm"
+                    checked={allSelected(columnTasks.map((task) => task.id))}
+                    indeterminate={someSelected(columnTasks.map((task) => task.id))}
+                    onChange={() => onToggleAll(columnTasks.map((task) => task.id))}
+                    label={`Select all tasks in ${column.title}`}
+                  />
+                }
                 <h3 className="text-sm font-bold text-foreground">
                   {column.title}
                 </h3>
@@ -155,7 +175,11 @@ export function TaskBoard({
                       onClick={() => onTaskClick(task)}
                       className="cursor-grab active:cursor-grabbing">
 
-                      <TaskCard task={task} />
+                      <TaskCard
+                        task={task}
+                        selected={isSelected ? isSelected(task.id) : false}
+                        onToggleSelect={onToggleSelect ? () => onToggleSelect(task.id) : undefined}
+                      />
                     </motion.div>
 
                     {/* Inline Skeleton AFTER task */}

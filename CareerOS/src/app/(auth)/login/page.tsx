@@ -49,7 +49,7 @@ export default function LoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Email
               </label>
               <div className="relative">
@@ -67,7 +67,7 @@ export default function LoginPage() {
 
             <div className="space-y-1">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-foreground">
+                <label className="block text-sm font-medium leading-5 text-foreground">
                   Password
                 </label>
                 <a href="#" className="text-xs text-primary hover:underline">

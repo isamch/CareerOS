@@ -771,7 +771,7 @@ function CompanyDetailPageContent() {
                                           </div>
                                         )}
                                       </div>
-                                     <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} className="flex-1" />
+                                     <Input placeholder="URL, number, or username..." value={m.value} onChange={(e)=>updateContactMethod(m.id, {value: e.target.value})} containerClassName="flex-1 min-w-0" />
                                      {newContactMethods.length > 1 && (
                                        <button onClick={() => removeContactMethod(m.id)} className="p-2 text-muted-foreground hover:text-destructive hover:bg-destructive/15 rounded-md transition-colors"><X className="w-4 h-4" /></button>
                                      )}

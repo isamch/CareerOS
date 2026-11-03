@@ -812,7 +812,7 @@ export default function CalendarPage() {
 
           {/* Event Type Dropdown */}
           <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-            <label className="text-sm font-medium text-foreground">Event Type</label>
+            <label className="block text-sm font-medium leading-5 text-foreground">Event Type</label>
             <button
               type="button"
               data-dropdown
@@ -858,7 +858,7 @@ export default function CalendarPage() {
 
           {/* Date & Time Dropdown */}
           <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-            <label className="text-sm font-medium text-foreground">Date & Time *</label>
+            <label className="block text-sm font-medium leading-5 text-foreground">Date & Time *</label>
             <input type="hidden" value={quickEvent.date || ''} />
             <button
               type="button"

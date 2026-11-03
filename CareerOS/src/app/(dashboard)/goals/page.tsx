@@ -538,7 +538,7 @@ export default function GoalsPage() {
 
             {/* Linked To Custom Dropdown */}
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Linked To (Optional)</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Linked To (Optional)</label>
               <input type="hidden" name="linked_to" value={modalLinkedTo} />
               <button type="button" data-dropdown ref={linkedToRef}
                 onClick={() => setOpenModalDropdown(openModalDropdown === 'linkedTo' ? null : 'linkedTo')}
@@ -562,7 +562,7 @@ export default function GoalsPage() {
 
             {/* Deadline Calendar with FloatingMenu */}
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Deadline (Optional)</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Deadline (Optional)</label>
               <input type="hidden" name="deadline" value={deadlineDate} />
               <button type="button" data-dropdown ref={deadlineTriggerRef}
                 onClick={() => setIsDeadlineDropdownOpen(!isDeadlineDropdownOpen)}
@@ -649,7 +649,7 @@ export default function GoalsPage() {
             {/* Status Custom Dropdown (only when editing) */}
             {editingGoal && (
               <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-                <label className="text-sm font-medium text-foreground">Status</label>
+                <label className="block text-sm font-medium leading-5 text-foreground">Status</label>
                 <input type="hidden" name="status" value={modalStatus} />
                 <button type="button" data-dropdown ref={statusRef}
                   onClick={() => setOpenModalDropdown(openModalDropdown === 'status' ? null : 'status')}

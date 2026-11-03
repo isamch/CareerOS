@@ -53,7 +53,7 @@ export default function RegisterPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Full Name
               </label>
               <div className="relative">
@@ -70,7 +70,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Email
               </label>
               <div className="relative">
@@ -87,7 +87,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Career Field
               </label>
               <div className="relative">
@@ -104,7 +104,7 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-sm font-medium text-foreground">
+              <label className="block text-sm font-medium leading-5 text-foreground">
                 Password
               </label>
               <div className="relative">

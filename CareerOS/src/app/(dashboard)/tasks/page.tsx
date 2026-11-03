@@ -7,7 +7,9 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
-import { CardsSkeleton, Skeleton } from '@/components/ui/Skeleton';
+import { Checkbox } from '@/components/ui/Checkbox';
+import { BulkActionBar, BulkMenu } from '@/components/ui/BulkActionBar';
+import { CardsSkeleton, Skeleton, TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { Input } from '@/components/ui/Input';
@@ -21,6 +23,8 @@ import {
   Project,
   CustomField } from '@/lib/types';
 import {
+  bulkDelete,
+  bulkUpdate,
   createComment,
   createProject,
   createTask,
@@ -36,6 +40,7 @@ import {
   updateTask
 } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
+import { useSelection } from '@/lib/hooks/useSelection';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   generateId,
@@ -138,6 +143,9 @@ function TasksPageContent() {
   const [isSavingProject, setIsSavingProject] = useState(false);
   const [isSavingTask, setIsSavingTask] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const selection = useSelection();
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [isSavingComment, setIsSavingComment] = useState(false);
   const [isSavingField, setIsSavingField] = useState(false);
   const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
@@ -301,6 +309,7 @@ function TasksPageContent() {
     () => tasks.filter((t) => t.project_id === activeProjectId),
     [tasks, activeProjectId]
   );
+  const projectTaskIds = useMemo(() => projectTasks.map((t) => t.id), [projectTasks]);
   const panelDraft =
     selectedTask && taskDraft?.id === selectedTask.id
       ? taskDraft
@@ -594,6 +603,49 @@ function TasksPageContent() {
       return updatedTasks;
     });
     setOpenStatusDropdownId(null);
+  };
+  const handleBulkTaskUpdate = async (patch: Partial<Task>) => {
+    if (bulkBusy || selection.count === 0) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkUpdate('tasks', ids, patch as never);
+      setTasks((prev) =>
+        (prev ?? []).map((task) =>
+          ids.includes(task.id) ? { ...task, ...patch, updated_at: new Date().toISOString() } : task
+        )
+      );
+      if (selectedTask && ids.includes(selectedTask.id)) {
+        setSelectedTask((prev) => (prev ? { ...prev, ...patch } : prev));
+      }
+      selection.clear();
+      toast.success(`Updated ${ids.length} task(s).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the selected tasks');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+  const handleBulkDeleteTasks = async () => {
+    if (bulkBusy) return;
+    setBulkBusy(true);
+    const ids = selection.selectedList;
+    try {
+      await bulkDelete('tasks', ids);
+      setTasks((prev) => (prev ?? []).filter((task) => !ids.includes(task.id)));
+      if (selectedTask && ids.includes(selectedTask.id)) {
+        setIsPanelOpen(false);
+        setSelectedTask(null);
+        setTaskDraft(null);
+      }
+      selection.clear();
+      setBulkDeleteOpen(false);
+      toast.success(`Deleted ${ids.length} task(s).`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not delete the selected tasks');
+    } finally {
+      setBulkBusy(false);
+    }
   };
   // --- Detail Panel Handlers ---
   const handleAddComment = async () => {
@@ -1050,19 +1102,33 @@ function TasksPageContent() {
               {/* Task Views */}
               <div className="min-h-0 flex-1 overflow-hidden p-4">
                 {tasksLoading ? (
-                  <CardsSkeleton count={4} />
+                  viewMode === 'list' ? <TableSkeleton rows={6} columns={5} /> : <CardsSkeleton count={4} />
                 ) : viewMode === 'board' ?
               <TaskBoard
                 tasks={projectTasks}
                 onTaskClick={handleTaskClick}
                 onAdd={handleAddTask}
-                onStatusChange={handleStatusChange} /> :
+                onStatusChange={handleStatusChange}
+                isSelected={selection.isSelected}
+                onToggleSelect={selection.toggle}
+                allSelected={selection.allSelected}
+                someSelected={selection.someSelected}
+                onToggleAll={selection.toggleAll} /> :
 
 
               <div ref={listScrollRef} className="h-full overflow-auto border border-border rounded-lg">
                     <table className="w-full text-sm text-left">
                       <thead className="text-xs text-muted-foreground uppercase bg-muted/20 border-b border-border sticky top-0 z-10">
                         <tr>
+                          <th className="px-4 py-2.5 w-10">
+                            <Checkbox
+                              size="sm"
+                              checked={selection.allSelected(projectTaskIds)}
+                              indeterminate={selection.someSelected(projectTaskIds)}
+                              onChange={() => selection.toggleAll(projectTaskIds)}
+                              label="Select all tasks in this project"
+                            />
+                          </th>
                           <th className="px-4 py-2.5 font-bold text-foreground">Task</th>
                           <th className="px-4 py-2.5 font-bold w-24">Type</th>
                           <th className="px-4 py-2.5 font-bold w-24">
@@ -1084,6 +1150,14 @@ function TasksPageContent() {
                           className="hover:bg-primary/10 transition-colors cursor-pointer group border-b border-border/40 last:border-0"
                           onClick={() => handleTaskClick(task)}>
 
+                              <td className="px-4 py-2.5 w-10">
+                                <Checkbox
+                                  size="sm"
+                                  checked={selection.isSelected(task.id)}
+                                  onChange={() => selection.toggle(task.id)}
+                                  label={`Select ${task.title}`}
+                                />
+                              </td>
                               <td className="px-4 py-2.5 font-bold text-foreground text-xs">
                                 <div className="flex items-center gap-1.5">
                                   {task.title}
@@ -2002,7 +2076,7 @@ function TasksPageContent() {
           <Input label="Task Title" name="title" required autoFocus />
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Type</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Type</label>
               <input type="hidden" name="type" value={modalTypeValue} />
               <button
                 type="button"
@@ -2038,7 +2112,7 @@ function TasksPageContent() {
             </div>
 
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Priority</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Priority</label>
               <input type="hidden" name="priority" value={modalPriorityValue} />
               <button
                 type="button"
@@ -2083,7 +2157,7 @@ function TasksPageContent() {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Status</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Status</label>
               <input type="hidden" name="status" value={modalStatusValue} />
               <button
                 type="button"
@@ -2119,7 +2193,7 @@ function TasksPageContent() {
             </div>
 
             <div className="space-y-1.5" data-dropdown onClick={(e) => e.stopPropagation()}>
-              <label className="text-sm font-medium text-foreground">Due Date</label>
+              <label className="block text-sm font-medium leading-5 text-foreground">Due Date</label>
               <input type="hidden" name="due_date" value={modalDueDate} />
               <button
                 type="button"
@@ -2240,6 +2314,70 @@ function TasksPageContent() {
           </div>
         </form>
       </Modal>
+
+      <BulkActionBar count={selection.count} onClear={selection.clear}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0"
+          disabled={bulkBusy}
+          onClick={() => handleBulkTaskUpdate({ status: TaskStatus.DONE })}
+          icon={<CheckCircle2 className="w-4 h-4" />}>
+          Mark Done
+        </Button>
+        <BulkMenu
+          label="Status"
+          icon={<Activity className="h-3.5 w-3.5" />}
+          disabled={bulkBusy}
+          items={Object.entries(STATUS_CONFIG).map(([value, config]) => ({
+            label: config.label,
+            value,
+          }))}
+          onSelect={(value) => handleBulkTaskUpdate({ status: value as TaskStatus })}
+        />
+        <BulkMenu
+          label="Priority"
+          icon={<AlertCircle className="h-3.5 w-3.5" />}
+          disabled={bulkBusy}
+          items={Object.entries(PRIORITY_CONFIG).map(([value, config]) => ({
+            label: config.label,
+            value,
+          }))}
+          onSelect={(value) => handleBulkTaskUpdate({ priority: value as TaskPriority })}
+        />
+        <BulkMenu
+          label="Project"
+          icon={<Folder className="h-3.5 w-3.5" />}
+          disabled={bulkBusy}
+          items={[
+            { label: 'No project', value: 'none' },
+            ...projects
+              .filter((project) => project.id !== activeProjectId)
+              .map((project) => ({ label: project.name, value: project.id })),
+          ]}
+          onSelect={(value) => {
+            if (value === 'none') handleBulkTaskUpdate({ project_id: null } as unknown as Partial<Task>);
+            else handleBulkTaskUpdate({ project_id: value });
+          }}
+        />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-destructive hover:bg-destructive/15"
+          disabled={bulkBusy}
+          onClick={() => setBulkDeleteOpen(true)}
+          icon={<Trash2 className="w-4 h-4" />}>
+          Delete
+        </Button>
+      </BulkActionBar>
+
+      <DeleteConfirmModal
+        isOpen={bulkDeleteOpen}
+        onClose={() => setBulkDeleteOpen(false)}
+        onConfirm={handleBulkDeleteTasks}
+        loading={bulkBusy}
+        title={`Delete ${selection.count} task(s)`}
+        description="Are you sure you want to delete the selected tasks? This cannot be undone." />
 
       {/* Delete Confirmation Modal */}
       <DeleteConfirmModal
