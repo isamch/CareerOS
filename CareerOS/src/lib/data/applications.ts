@@ -1,4 +1,4 @@
-import { db, handleError, required } from './core';
+import { db, getCurrentUserId, handleError, required } from './core';
 import { toApplication, toCompany, toContact } from './mappers';
 import type { Application, ApplicationContact, Company } from '@/lib/types';
 import type { ApplicationRow } from '@/lib/supabase/database.types';
@@ -8,13 +8,13 @@ export type ApplicationInput = Partial<
 > &
   Pick<ApplicationRow, 'company_id' | 'position'>;
 
-export async function listApplications(userId?: string): Promise<Application[]> {
-  const applicationQuery = db().from('applications').select('*').order('applied_at', {
-    ascending: false,
-  });
+export async function listApplications(): Promise<Application[]> {
+  const userId = await getCurrentUserId();
   const [{ data: rows, error }, { data: companyRows }] = await Promise.all([
-    userId ? applicationQuery.eq('user_id', userId) : applicationQuery,
-    db().from('companies').select('*'),
+    db().from('applications').select('*').eq('user_id', userId).order('applied_at', {
+      ascending: false,
+    }),
+    db().from('companies').select('*').eq('user_id', userId),
   ]);
   handleError(error, 'Could not load applications');
 
@@ -28,7 +28,13 @@ export async function listApplications(userId?: string): Promise<Application[]> 
 }
 
 export async function getApplication(id: string): Promise<Application | null> {
-  const { data, error } = await db().from('applications').select('*').eq('id', id).maybeSingle();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db()
+    .from('applications')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
   handleError(error, 'Could not load the application');
   if (!data) return null;
 
@@ -37,15 +43,22 @@ export async function getApplication(id: string): Promise<Application | null> {
 }
 
 export async function getCompanyById(id: string): Promise<Company | undefined> {
-  const { data, error } = await db().from('companies').select('*').eq('id', id).maybeSingle();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db()
+    .from('companies')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
   handleError(error, 'Could not load the company');
   return data ? toCompany(data) : undefined;
 }
 
 export async function createApplication(input: ApplicationInput): Promise<Application> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('applications')
-    .insert(input as never)
+    .insert({ ...input, user_id: userId } as never)
     .select('*')
     .single();
   handleError(error, 'Could not create the application');
@@ -57,10 +70,12 @@ export async function updateApplication(
   id: string,
   patch: Partial<ApplicationInput>
 ): Promise<Application> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('applications')
     .update(patch as never)
     .eq('id', id)
+    .eq('user_id', userId)
     .select('*')
     .single();
   handleError(error, 'Could not update the application');
@@ -69,7 +84,8 @@ export async function updateApplication(
 }
 
 export async function deleteApplication(id: string): Promise<void> {
-  const { error } = await db().from('applications').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('applications').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the application');
 }
 

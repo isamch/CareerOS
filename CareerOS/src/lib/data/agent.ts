@@ -1,4 +1,4 @@
-import { db, handleError, required } from './core';
+import { db, getCurrentUserId, handleError, required } from './core';
 import type { AgentConversation, AgentMessage } from '@/lib/types';
 import type { AgentConversationRow, AgentMessageRow, Json } from '@/lib/supabase/database.types';
 
@@ -23,18 +23,21 @@ function toAgentMessage(row: AgentMessageRow): AgentMessage {
 }
 
 export async function listAgentConversations(): Promise<AgentConversation[]> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('agent_conversations')
     .select('*')
+    .eq('user_id', userId)
     .order('updated_at', { ascending: false });
   handleError(error, 'Could not load the conversations');
   return (data ?? []).map(toConversation);
 }
 
 export async function createAgentConversation(title: string): Promise<AgentConversation> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('agent_conversations')
-    .insert({ title } as never)
+    .insert({ title, user_id: userId } as never)
     .select('*')
     .single();
   handleError(error, 'Could not create the conversation');
@@ -42,14 +45,17 @@ export async function createAgentConversation(title: string): Promise<AgentConve
 }
 
 export async function deleteAgentConversation(id: string): Promise<void> {
-  const { error } = await db().from('agent_conversations').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('agent_conversations').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the conversation');
 }
 
 export async function listAgentMessages(conversationId: string): Promise<AgentMessage[]> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('agent_messages')
     .select('*')
+    .eq('user_id', userId)
     .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true });
   handleError(error, 'Could not load the messages');
@@ -62,7 +68,10 @@ export async function saveAgentMessage(input: {
   content: string;
   parts: unknown[];
 }): Promise<void> {
+  const userId = await getCurrentUserId();
   const { error } = await db().from('agent_messages').insert({
+    ...input,
+    user_id: userId,
     conversation_id: input.conversationId,
     role: input.role,
     content: input.content,
@@ -72,9 +81,11 @@ export async function saveAgentMessage(input: {
 }
 
 export async function touchAgentConversation(id: string): Promise<void> {
+  const userId = await getCurrentUserId();
   const { error } = await db()
     .from('agent_conversations')
     .update({ updated_at: new Date().toISOString() } as never)
-    .eq('id', id);
+    .eq('id', id)
+    .eq('user_id', userId);
   handleError(error, 'Could not update the conversation');
 }

@@ -1,12 +1,14 @@
-import { db, handleError, required } from './core';
+import { db, getCurrentUserId, handleError, required } from './core';
 import { toComment, toCustomField } from './mappers';
 import type { Comment, CustomField } from '@/lib/types';
 import type { EntityType } from '@/lib/supabase/database.types';
 
 export async function listComments(entityType: EntityType, entityId: string): Promise<Comment[]> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('comments')
     .select('*')
+    .eq('user_id', userId)
     .eq('entity_type', entityType)
     .eq('entity_id', entityId)
     .order('created_at', { ascending: true });
@@ -20,9 +22,10 @@ export async function createComment(
   text: string,
   userName: string
 ): Promise<Comment> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('comments')
-    .insert({ entity_type: entityType, entity_id: entityId, text, user_name: userName } as never)
+    .insert({ entity_type: entityType, entity_id: entityId, text, user_name: userName, user_id: userId } as never)
     .select('*')
     .single();
   handleError(error, 'Could not add the comment');
@@ -30,7 +33,8 @@ export async function createComment(
 }
 
 export async function deleteComment(id: string): Promise<void> {
-  const { error } = await db().from('comments').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('comments').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the comment');
 }
 
@@ -38,9 +42,11 @@ export async function listCustomFields(
   entityType: EntityType,
   entityId: string
 ): Promise<CustomField[]> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('custom_fields')
     .select('*')
+    .eq('user_id', userId)
     .eq('entity_type', entityType)
     .eq('entity_id', entityId)
     .order('created_at', { ascending: true });
@@ -53,9 +59,11 @@ export async function saveCustomFields(
   entityId: string,
   fields: CustomField[]
 ): Promise<CustomField[]> {
+  const userId = await getCurrentUserId();
   const { data: existing, error: readError } = await db()
     .from('custom_fields')
     .select('id')
+    .eq('user_id', userId)
     .eq('entity_type', entityType)
     .eq('entity_id', entityId);
   handleError(readError, 'Could not load the custom fields');
@@ -65,7 +73,7 @@ export async function saveCustomFields(
   const removedIds = [...existingIds].filter((id) => !keptIds.has(id));
 
   if (removedIds.length > 0) {
-    const { error } = await db().from('custom_fields').delete().in('id', removedIds);
+    const { error } = await db().from('custom_fields').delete().eq('user_id', userId).in('id', removedIds);
     handleError(error, 'Could not remove the custom fields');
   }
 
@@ -73,6 +81,7 @@ export async function saveCustomFields(
   if (inserted.length > 0) {
     const { error } = await db().from('custom_fields').insert(
       inserted.map((field) => ({
+        user_id: userId,
         entity_type: entityType,
         entity_id: entityId,
         key: field.key,
@@ -94,7 +103,8 @@ export async function saveCustomFields(
             value: field.value,
             section: field.section ?? null,
           } as never)
-          .eq('id', field.id);
+          .eq('id', field.id)
+          .eq('user_id', userId);
         handleError(error, 'Could not update the custom fields');
       })
     );
@@ -103,6 +113,7 @@ export async function saveCustomFields(
   const { data, error } = await db()
     .from('custom_fields')
     .select('*')
+    .eq('user_id', userId)
     .eq('entity_type', entityType)
     .eq('entity_id', entityId)
     .order('created_at', { ascending: true });
@@ -112,6 +123,7 @@ export async function saveCustomFields(
 }
 
 export async function deleteCustomField(id: string): Promise<void> {
-  const { error } = await db().from('custom_fields').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('custom_fields').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the custom field');
 }

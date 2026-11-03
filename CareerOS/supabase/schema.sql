@@ -319,6 +319,24 @@ begin
   update profiles set role = new_role where id = target;
 end $$;
 
+-- admin-only aggregate counts for a user (no personal content)
+create or replace function public.admin_user_overview(target uuid)
+returns json language plpgsql stable security definer set search_path = public as $$
+begin
+  if not public.is_admin() then
+    raise exception 'not allowed';
+  end if;
+  return json_build_object(
+    'applications', (select count(*) from applications where user_id = target),
+    'companies', (select count(*) from companies where user_id = target),
+    'tasks', (select count(*) from tasks where user_id = target),
+    'events', (select count(*) from events where user_id = target),
+    'goals', (select count(*) from goals where user_id = target),
+    'cvs', (select count(*) from cvs where user_id = target)
+  );
+end $$;
+grant execute on function public.admin_user_overview(uuid) to authenticated;
+
 -- ownership check for polymorphic comments / custom fields
 create or replace function public.owns_entity(p_type entity_type, p_id uuid)
 returns boolean language sql stable security definer set search_path = public as $$
@@ -356,22 +374,22 @@ create policy "profiles_update" on profiles for update using (id = auth.uid() or
 revoke update on profiles from authenticated;
 grant update (name, career_field, bio, avatar, timezone) on profiles to authenticated;
 
-create policy "projects_rw" on projects for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "cvs_rw" on cvs for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "companies_rw" on companies for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "applications_rw" on applications for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "tasks_rw" on tasks for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "events_rw" on events for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "goals_rw" on goals for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
-create policy "notifications_rw" on notifications for all using (user_id = auth.uid() or public.is_admin())
-  with check (user_id = auth.uid() or public.is_admin());
+create policy "projects_rw" on projects for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "cvs_rw" on cvs for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "companies_rw" on companies for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "applications_rw" on applications for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "tasks_rw" on tasks for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "events_rw" on events for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "goals_rw" on goals for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+create policy "notifications_rw" on notifications for all   using (user_id = auth.uid())
+  with check (user_id = auth.uid());
 
 -- child tables: ownership is derived from the parent row
 create policy "employees_rw" on company_employees for all
@@ -383,6 +401,8 @@ create policy "app_contacts_rw" on application_contacts for all
 create policy "goal_notes_rw" on goal_notes for all
   using (exists (select 1 from goals g where g.id = goal_id and g.user_id = auth.uid()))
   with check (exists (select 1 from goals g where g.id = goal_id and g.user_id = auth.uid()));
+create policy "agent_conversations_rw" on agent_conversations for all
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "agent_messages_rw" on agent_messages for all
   using (exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid()))
   with check (exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid()));
@@ -404,7 +424,7 @@ where id = 'cvs';
 create policy "cvs_insert" on storage.objects for insert to authenticated
   with check (bucket_id = 'cvs' and (storage.foldername(name))[1] = (auth.uid())::text);
 create policy "cvs_select" on storage.objects for select to authenticated
-  using (bucket_id = 'cvs' and ((storage.foldername(name))[1] = (auth.uid())::text or public.is_admin()));
+  using (bucket_id = 'cvs' and (storage.foldername(name))[1] = (auth.uid())::text);
 create policy "cvs_update" on storage.objects for update to authenticated
   using (bucket_id = 'cvs' and (storage.foldername(name))[1] = (auth.uid())::text)
   with check (bucket_id = 'cvs' and (storage.foldername(name))[1] = (auth.uid())::text);

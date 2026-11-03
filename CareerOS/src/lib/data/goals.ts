@@ -1,4 +1,4 @@
-import { db, handleError, required } from './core';
+import { db, getCurrentUserId, handleError, required } from './core';
 import { toGoal, toGoalNote } from './mappers';
 import type { Goal, GoalNote } from '@/lib/types';
 import type { GoalRow } from '@/lib/supabase/database.types';
@@ -7,8 +7,9 @@ export type GoalInput = Partial<Omit<GoalRow, 'id' | 'user_id' | 'created_at' | 
   Pick<GoalRow, 'title'>;
 
 export async function listGoals(): Promise<Goal[]> {
+  const userId = await getCurrentUserId();
   const [goalsResult, notesResult] = await Promise.all([
-    db().from('goals').select('*').order('created_at', { ascending: false }),
+    db().from('goals').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
     db().from('goal_notes').select('*').order('created_at', { ascending: true }),
   ]);
   handleError(goalsResult.error, 'Could not load goals');
@@ -28,22 +29,31 @@ export async function listGoals(): Promise<Goal[]> {
 }
 
 export async function getGoal(id: string): Promise<Goal | null> {
-  const { data, error } = await db().from('goals').select('*').eq('id', id).maybeSingle();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db()
+    .from('goals')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
   handleError(error, 'Could not load the goal');
   return data ? toGoal(required(data, 'Could not create the goal')) : null;
 }
 
 export async function createGoal(input: GoalInput): Promise<Goal> {
-  const { data, error } = await db().from('goals').insert(input as never).select('*').single();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('goals').insert({ ...input, user_id: userId } as never).select('*').single();
   handleError(error, 'Could not create the goal');
   return toGoal(required(data, 'Could not create the goal'));
 }
 
 export async function updateGoal(id: string, patch: Partial<GoalInput>): Promise<Goal> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('goals')
     .update(patch as never)
     .eq('id', id)
+    .eq('user_id', userId)
     .select('*')
     .single();
   handleError(error, 'Could not update the goal');
@@ -51,7 +61,8 @@ export async function updateGoal(id: string, patch: Partial<GoalInput>): Promise
 }
 
 export async function deleteGoal(id: string): Promise<void> {
-  const { error } = await db().from('goals').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('goals').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the goal');
 }
 

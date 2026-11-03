@@ -9,7 +9,8 @@ export type CvInput = Partial<Omit<CvRow, 'id' | 'user_id' | 'created_at'>> &
   Pick<CvRow, 'name' | 'file_path'>;
 
 export async function listCVs(): Promise<CV[]> {
-  const { data, error } = await db().from('cvs').select('*').order('created_at', {
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('cvs').select('*').eq('user_id', userId).order('created_at', {
     ascending: false,
   });
   handleError(error, 'Could not load the CVs');
@@ -17,28 +18,33 @@ export async function listCVs(): Promise<CV[]> {
 }
 
 export async function getCV(id: string): Promise<CV | null> {
-  const { data, error } = await db().from('cvs').select('*').eq('id', id).maybeSingle();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('cvs').select('*').eq('id', id).eq('user_id', userId).maybeSingle();
   handleError(error, 'Could not load the CV');
   return data ? toCv(required(data, 'Could not create the CV')) : null;
 }
 
 export async function createCV(input: CvInput): Promise<CV> {
-  const { data, error } = await db().from('cvs').insert(input as never).select('*').single();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('cvs').insert({ ...input, user_id: userId } as never).select('*').single();
   handleError(error, 'Could not create the CV');
   return toCv(required(data, 'Could not create the CV'));
 }
 
 export async function updateCV(id: string, patch: Partial<CvInput>): Promise<CV> {
-  const { data, error } = await db().from('cvs').update(patch as never).eq('id', id).select('*').single();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('cvs').update(patch as never).eq('id', id).eq('user_id', userId).select('*').single();
   handleError(error, 'Could not update the CV');
   return toCv(required(data, 'Could not create the CV'));
 }
 
 export async function deleteCV(id: string): Promise<void> {
+  const userId = await getCurrentUserId();
   const { data: cv, error: readError } = await db()
     .from('cvs')
     .select('file_path')
     .eq('id', id)
+    .eq('user_id', userId)
     .maybeSingle();
   handleError(readError, 'Could not load the CV');
 
@@ -49,7 +55,7 @@ export async function deleteCV(id: string): Promise<void> {
     handleError(storageError, 'Could not remove the file');
   }
 
-  const { error } = await db().from('cvs').delete().eq('id', id);
+  const { error } = await db().from('cvs').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the CV');
 }
 

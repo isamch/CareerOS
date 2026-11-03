@@ -1,4 +1,4 @@
-import { db, handleError, required } from './core';
+import { db, getCurrentUserId, handleError, required } from './core';
 import { toCompany, toEmployee } from './mappers';
 import type { Company, Employee } from '@/lib/types';
 import type { CompanyRow } from '@/lib/supabase/database.types';
@@ -7,7 +7,8 @@ export type CompanyInput = Partial<Omit<CompanyRow, 'id' | 'user_id' | 'created_
   Pick<CompanyRow, 'name'>;
 
 export async function listCompanies(): Promise<Company[]> {
-  const { data, error } = await db().from('companies').select('*').order('created_at', {
+  const userId = await getCurrentUserId();
+  const { data, error } = await db().from('companies').select('*').eq('user_id', userId).order('created_at', {
     ascending: false,
   });
   handleError(error, 'Could not load companies');
@@ -15,15 +16,22 @@ export async function listCompanies(): Promise<Company[]> {
 }
 
 export async function getCompany(id: string): Promise<Company | null> {
-  const { data, error } = await db().from('companies').select('*').eq('id', id).maybeSingle();
+  const userId = await getCurrentUserId();
+  const { data, error } = await db()
+    .from('companies')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
   handleError(error, 'Could not load the company');
   return data ? toCompany(required(data, 'Could not save the company')) : null;
 }
 
 export async function createCompany(input: CompanyInput): Promise<Company> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('companies')
-    .insert(input as never)
+    .insert({ ...input, user_id: userId } as never)
     .select('*')
     .single();
   handleError(error, 'Could not create the company');
@@ -34,10 +42,12 @@ export async function updateCompany(
   id: string,
   patch: Partial<CompanyInput>
 ): Promise<Company> {
+  const userId = await getCurrentUserId();
   const { data, error } = await db()
     .from('companies')
     .update(patch as never)
     .eq('id', id)
+    .eq('user_id', userId)
     .select('*')
     .single();
   handleError(error, 'Could not update the company');
@@ -45,7 +55,8 @@ export async function updateCompany(
 }
 
 export async function deleteCompany(id: string): Promise<void> {
-  const { error } = await db().from('companies').delete().eq('id', id);
+  const userId = await getCurrentUserId();
+  const { error } = await db().from('companies').delete().eq('id', id).eq('user_id', userId);
   handleError(error, 'Could not delete the company');
 }
 

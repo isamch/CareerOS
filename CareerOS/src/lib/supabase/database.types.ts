@@ -235,6 +235,7 @@ export type Database = {
     Functions: {
       is_admin: { Args: Record<string, never>; Returns: boolean };
       set_user_role: { Args: { target: string; new_role: UserRole }; Returns: undefined };
+      admin_user_overview: { Args: { target: string }; Returns: Json };
       owns_entity: { Args: { p_type: EntityType; p_id: string }; Returns: boolean };
     };
     Enums: {

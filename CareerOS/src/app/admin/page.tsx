@@ -127,14 +127,14 @@ export default function AdminDashboard() {
     bg: 'bg-primary/10'
   },
   {
-    label: 'Total Applications',
+    label: 'Your Applications',
     value: applications.length,
     icon: Briefcase,
     color: 'text-success',
     bg: 'bg-success/10'
   },
   {
-    label: 'Companies Tracked',
+    label: 'Your Companies',
     value: companies.length,
     icon: Building2,
     color: 'text-warning',

@@ -15,11 +15,10 @@ import { DetailSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 
 import {
-  User,
-  Application,
-  ApplicationStatus
+  User
 } from '@/lib/types';
-import { deleteUser, getProfile, listApplications, updateUserProfile } from '@/lib/data';
+import { adminUserOverview, deleteUser, getProfile, updateUserProfile } from '@/lib/data';
+import type { AdminUserOverview } from '@/lib/data/admin';
 import { getInitials, formatDate, formatRelativeDate } from '@/lib/utils';
 import {
   ArrowLeft,
@@ -123,17 +122,24 @@ export default function AdminUserDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [isDeleting, setIsDeleting] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [userApps, setUserApps] = useState<Application[]>([]);
+  const [overview, setOverview] = useState<AdminUserOverview>({
+    applications: 0,
+    companies: 0,
+    tasks: 0,
+    events: 0,
+    goals: 0,
+    cvs: 0
+  });
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([getProfile(params.id), listApplications(params.id)])
-      .then(([profile, applications]) => {
+    Promise.all([getProfile(params.id), adminUserOverview(params.id)])
+      .then(([profile, stats]) => {
         if (cancelled) return;
         setUser(profile);
-        setUserApps(applications);
+        setOverview(stats);
       })
       .catch((error: unknown) => {
         console.error('Could not load the user', error);
@@ -194,25 +200,15 @@ export default function AdminUserDetail() {
 
   const tabs: { id: TabType; label: string; icon: React.ReactNode; count?: number }[] = [
     { id: 'overview', label: 'Overview', icon: <Shield className="w-4 h-4" /> },
-    { id: 'applications', label: 'Applications', icon: <FileText className="w-4 h-4" />, count: userApps.length }
+    { id: 'applications', label: 'Applications', icon: <FileText className="w-4 h-4" />, count: overview.applications }
   ];
 
   const userStats = [
-    { label: 'Applications', value: userApps.length, icon: FileText, color: 'text-primary', bg: 'bg-primary/10' },
-    { label: 'Companies', value: [...new Set(userApps.map(a => a.company_id).filter(Boolean))].length, icon: Building2, color: 'text-warning', bg: 'bg-warning/10' },
+    { label: 'Applications', value: overview.applications, icon: FileText, color: 'text-primary', bg: 'bg-primary/10' },
+    { label: 'Companies', value: overview.companies, icon: Building2, color: 'text-warning', bg: 'bg-warning/10' },
     { label: 'Joined', value: formatDate(user.created_at), icon: Calendar, color: 'text-success', bg: 'bg-success/10' },
     { label: 'Role', value: user.role === 'ADMIN' ? 'Admin' : 'User', icon: Shield, color: 'text-accent', bg: 'bg-accent/10' }
   ];
-
-  const getStatusBadge = (status: ApplicationStatus) => {
-    switch (status) {
-      case ApplicationStatus.APPLIED: return <Badge variant="outline">Applied</Badge>;
-      case ApplicationStatus.INTERVIEW: return <Badge variant="warning">Interview</Badge>;
-      case ApplicationStatus.OFFER: return <Badge variant="primary">Offer</Badge>;
-      case ApplicationStatus.ACCEPTED: return <Badge variant="success">Accepted</Badge>;
-      case ApplicationStatus.REJECTED: return <Badge variant="destructive">Rejected</Badge>;
-    }
-  };
 
   return (
     <DashboardLayout
@@ -363,51 +359,25 @@ export default function AdminUserDetail() {
 
           {activeTab === 'applications' && (
             <Card padding="none" className="overflow-hidden">
-              {userApps.length === 0 ? (
-                <div className="p-10">
-                  <EmptyState
-                    icon={FileText}
-                    title="No applications"
-                    description="This user hasn't submitted any applications yet."
-                  />
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-left">
-                    <thead className="text-xs text-muted-foreground uppercase bg-muted/50 border-b border-border">
-                      <tr>
-                        <th className="px-6 py-4 font-medium">Position</th>
-                        <th className="px-6 py-4 font-medium">Company</th>
-                        <th className="px-6 py-4 font-medium">Status</th>
-                        <th className="px-6 py-4 font-medium">Applied</th>
-                        <th className="px-6 py-4 font-medium text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {userApps.map(app => (
-                        <tr key={app.id} className="hover:bg-muted/50 transition-colors">
-                          <td className="px-6 py-4">
-                            <div className="font-medium text-foreground">{app.position}</div>
-                          </td>
-                          <td className="px-6 py-4 text-muted-foreground">
-                            <div className="flex items-center gap-2">
-                              <Building2 className="w-3.5 h-3.5" />
-                              {app.company?.name || 'Unknown'}
-                            </div>
-                          </td>
-                          <td className="px-6 py-4">{getStatusBadge(app.status)}</td>
-                          <td className="px-6 py-4 text-muted-foreground">{formatDate(app.applied_at)}</td>
-                          <td className="px-6 py-4 text-right">
-                            <Button variant="ghost" size="sm" onClick={() => router.push(`/applications/${app.id}`)}>
-                              View
-                            </Button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <div className="px-6 py-4 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground">Activity summary</h3>
+                <p className="text-xs text-muted-foreground mt-1">Counts only — this user&apos;s content stays private.</p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-6">
+                {[
+                  { label: 'Applications', value: overview.applications },
+                  { label: 'Companies', value: overview.companies },
+                  { label: 'Tasks', value: overview.tasks },
+                  { label: 'Events', value: overview.events },
+                  { label: 'Goals', value: overview.goals },
+                  { label: 'CVs', value: overview.cvs }
+                ].map((item) => (
+                  <div key={item.label} className="rounded-lg border border-border/70 bg-muted/20 p-4">
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">{item.label}</p>
+                    <p className="text-2xl font-semibold text-foreground mt-1">{item.value}</p>
+                  </div>
+                ))}
+              </div>
             </Card>
           )}
         </motion.div>
