@@ -22,10 +22,19 @@ contents of the file, then save.
 
 The files use Supabase's built-in Go template variables:
 
-- `{{ .ConfirmationURL }}` — signed confirmation / recovery link
+- `{{ .ConfirmationURL }}` — signed confirmation link used by the non-recovery templates
+- `{{ .TokenHash }}` — recovery token hash used by the custom reset link
 - `{{ .Token }}` — 6-digit OTP (used by reauthentication)
 - `{{ .SiteURL }}` — project Site URL
 - `{{ .NewEmail }}` — new address for the change-email flow
+
+The reset-password template links to
+`{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery` instead
+of Supabase's verify endpoint. The `/reset-password` page verifies the token only
+when the user submits the form, so email link scanners (Gmail, Outlook) cannot
+consume the link before the user clicks it. The recovery session is kept in
+memory and is never written to cookies, so opening a reset link does not sign
+the user in on other tabs.
 
 Do not rename these variables.
 
@@ -84,6 +93,13 @@ The sender email can be changed later, but Gmail only allows the authenticated
 account or an alias verified under Gmail → Settings → Accounts → **Send mail
 as**. A custom domain sender such as `noreply@yourdomain.com` needs Resend,
 Brevo, SendGrid or another domain-verified provider.
+
+## Management API note
+
+Updating `mailer_templates_*_content` alone is not enough. The matching
+`mailer_templates_custom_contents` flag (and `mailer_subjects_custom_contents`
+for subjects) must also be `true`, otherwise Auth keeps serving the previous
+template. Apply the content and the flags in the same PATCH request.
 
 ## Full control from code (optional)
 

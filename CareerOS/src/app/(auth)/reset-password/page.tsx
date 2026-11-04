@@ -4,11 +4,13 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { CheckCircle2, Eye, EyeOff, Lock, Rocket, XCircle } from 'lucide-react';
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { createClient } from '@/lib/supabase/client';
+import { getSupabasePublishableKey, getSupabaseUrl } from '@/lib/supabase/config';
 
 function getPasswordStrength(password: string) {
   if (!password) return null;
@@ -70,7 +72,8 @@ function PasswordField({
 export default function ResetPasswordPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  const [hasSession, setHasSession] = useState(false);
+  const [canReset, setCanReset] = useState(false);
+  const [tokenHash, setTokenHash] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -79,6 +82,14 @@ export default function ResetPasswordPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const hash = new URLSearchParams(window.location.search).get('token_hash');
+    if (hash) {
+      setTokenHash(hash);
+      setCanReset(true);
+      setReady(true);
+      return;
+    }
+
     let settled = false;
     const supabase = createClient();
     const finish = () => {
@@ -89,7 +100,7 @@ export default function ResetPasswordPage() {
     };
     const timer = window.setTimeout(() => {
       supabase.auth.getSession().then(({ data }) => {
-        if (data.session) setHasSession(true);
+        if (data.session) setCanReset(true);
         finish();
       });
     }, 1500);
@@ -97,7 +108,7 @@ export default function ResetPasswordPage() {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session) {
-        setHasSession(true);
+        setCanReset(true);
         window.clearTimeout(timer);
         finish();
       }
@@ -121,10 +132,37 @@ export default function ResetPasswordPage() {
     }
     setIsLoading(true);
     try {
-      const supabase = createClient();
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw new Error(updateError.message);
-      router.replace('/dashboard');
+      if (tokenHash) {
+        const recoveryClient = createSupabaseClient(
+          getSupabaseUrl(),
+          getSupabasePublishableKey(),
+          {
+            auth: {
+              persistSession: false,
+              autoRefreshToken: false,
+              detectSessionInUrl: false,
+            },
+          }
+        );
+        const { error: verifyError } = await recoveryClient.auth.verifyOtp({
+          type: 'recovery',
+          token_hash: tokenHash,
+        });
+        if (verifyError) throw new Error('This reset link is invalid or has expired.');
+        const { error: updateError } = await recoveryClient.auth.updateUser({ password });
+        if (updateError) throw new Error(updateError.message);
+      } else {
+        const supabase = createClient();
+        const { error: updateError } = await supabase.auth.updateUser({ password });
+        if (updateError) throw new Error(updateError.message);
+      }
+
+      try {
+        await createClient().auth.signOut();
+      } catch {
+        // The recovery session is memory-only; nothing to clear.
+      }
+      router.replace('/login?reset=success');
     } catch (updateError) {
       setError(updateError instanceof Error ? updateError.message : 'Could not update the password');
     } finally {
@@ -162,7 +200,7 @@ export default function ResetPasswordPage() {
         <Card className="p-8">
           {!ready ? (
             <p className="text-sm text-muted-foreground text-center">Verifying your link...</p>
-          ) : !hasSession ? (
+          ) : !canReset ? (
             <div className="text-center space-y-4">
               <h1 className="text-xl font-bold text-foreground">Link expired</h1>
               <p className="text-sm text-muted-foreground">
@@ -180,7 +218,8 @@ export default function ResetPasswordPage() {
               <div>
                 <h1 className="text-xl font-bold text-foreground">Choose a new password</h1>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Make it strong and different from your previous password.
+                  Make it strong and different from your previous password. Your current password
+                  stays active until you save the new one.
                 </p>
               </div>
 
