@@ -1,5 +1,8 @@
 # 🚀 CareerOS — Product Requirements Document (PRD)
 
+> **Architecture note (2026):** the shipped application uses **Next.js 16 (App Router) + TypeScript + Supabase Auth/Postgres/Storage** with Row Level Security. Sections below that describe SQLite, Prisma, bcrypt or NextAuth are historical planning notes and are **not** part of the implementation. Passwords are managed by Supabase Auth, and the admin role is assigned through `public.profiles.role`.
+
+
 > **Version:** v1.0.0 | **Date:** March 2026 | **Status:** In Development
 
 ---

@@ -36,7 +36,7 @@ Instead of scattered spreadsheets and forgotten follow-ups, CareerOS gives you a
 | Framework | Next.js 16 (App Router) |
 | Language | TypeScript |
 | Styling | Tailwind CSS |
-| UI Components | shadcn/ui |
+| UI Components | Custom Tailwind components |
 | Animations | Framer Motion |
 | Charts | Recharts |
 | Icons | Lucide React |
@@ -124,7 +124,35 @@ npm run build      # production build
 npm run start      # serve the production build
 npm run lint       # eslint (src)
 npm run typecheck  # tsc --noEmit
+npm test           # Vitest unit tests
+npm run test:e2e   # Playwright smoke tests (needs E2E_EMAIL / E2E_PASSWORD)
 ```
+
+---
+
+## Database migrations
+
+`supabase/schema.sql` is the full fresh-install script. For an existing
+database, run the files in `supabase/migrations/` in filename order from the
+Supabase SQL Editor. This project cannot apply migrations from the CLI.
+
+The latest migration adds notification preferences and the in-app notification
+triggers for application status changes and completed goals.
+
+---
+
+## Deployment (Vercel)
+
+1. Import the GitHub repository in Vercel and set **Root Directory** to `CareerOS`.
+2. Add the environment variables from `.env.example` (Supabase URL, publishable
+   key, and `OPENROUTER_API_KEY` if you use the AI agent).
+3. In Supabase → Authentication → URL Configuration, set the Site URL to your
+   Vercel domain and add `https://<your-domain>/reset-password` to the redirect
+   URLs so password reset emails work.
+4. Run `supabase/schema.sql` on a fresh project, or the migrations on an
+   existing one, before signing in.
+5. Deploy. Pushes to `main` trigger `.github/workflows/ci.yml` for typecheck,
+   lint, unit tests and a production build.
 
 ---
 
@@ -159,4 +187,4 @@ npm run typecheck  # tsc --noEmit
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
