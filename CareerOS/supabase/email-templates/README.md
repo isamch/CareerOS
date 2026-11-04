@@ -55,9 +55,11 @@ domain-based provider such as Resend or Brevo.
 
 1. Create the app password at <https://myaccount.google.com/apppasswords>.
 2. Add it locally: `cp .env.smtp.example .env.smtp.local`, then fill
-   `SMTP_APP_PASSWORD` (the file is git-ignored).
+   `SMTP_APP_PASSWORD` **inside single quotes** (the file is git-ignored), e.g.
+   `SMTP_APP_PASSWORD='xxxx xxxx xxxx xxxx'`.
 3. Create a Supabase personal access token at
-   <https://supabase.com/dashboard/account/tokens>.
+   <https://supabase.com/dashboard/account/tokens>. It needs the
+   `auth_config_write` and `project_admin_write` scopes (or full access).
 4. Run:
 
    ```bash

@@ -7,6 +7,7 @@ cd "$ROOT"
 if [[ -z "${SUPABASE_ACCESS_TOKEN:-}" ]]; then
   echo "Missing SUPABASE_ACCESS_TOKEN."
   echo "Create one at https://supabase.com/dashboard/account/tokens"
+  echo "The token needs auth_config_write + project_admin_write (or full access)."
   echo "Then run: SUPABASE_ACCESS_TOKEN='sbp_...' npm run setup:smtp"
   exit 1
 fi
@@ -66,6 +67,7 @@ http_code="$(
 
 if [[ "$http_code" != "200" ]]; then
   echo "Supabase rejected the SMTP update (HTTP ${http_code})."
+  echo "The token needs the project_admin_write and auth_config_write scopes."
   python3 - "$response_file" <<'PY'
 import json
 import sys
