@@ -36,6 +36,7 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
     { id: string; type: 'application' | 'company' | 'task'; title: string; subtitle: string; href: string }[]
   >([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const { data: notifications } = useAsyncData(() => listNotifications(), []);
@@ -109,6 +110,22 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
       window.clearTimeout(timer);
     };
   }, [isSearchOpen, searchQuery]);
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [searchQuery, searchResults.length]);
+
+  const openResult = (href: string) => {
+    router.push(href);
+    setIsSearchOpen(false);
+    setSearchQuery('');
+  };
+
+  const quickLinks = [
+    { label: 'Applications', description: 'Track your job applications', href: '/applications', icon: Briefcase },
+    { label: 'Companies', description: 'Browse saved companies', href: '/companies', icon: Building2 },
+    { label: 'Tasks', description: 'Open your task board', href: '/tasks', icon: CheckSquare },
+  ];
+
   // Close dropdowns on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -166,7 +183,11 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
         {/* Search */}
         <div className="relative" ref={searchRef}>
           <button
-            onClick={() => setIsSearchOpen(true)}
+            onClick={() => {
+              setIsSearchOpen(true);
+              setSearchQuery('');
+              setActiveIndex(0);
+            }}
             className="flex items-center gap-2 h-9 w-9 sm:w-56 rounded-full sm:rounded-lg border border-transparent sm:border-input bg-transparent sm:bg-muted/50 sm:px-3 text-sm text-muted-foreground hover:bg-primary/10 transition-all focus:outline-none focus:ring-1 focus:ring-ring justify-center sm:justify-start font-medium">
             
             <Search className="w-4 h-4 shrink-0" />
@@ -177,102 +198,135 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
           </button>
 
           <AnimatePresence>
-            {isSearchOpen &&
-            <>
+            {isSearchOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+                className="fixed inset-0 z-[300] flex items-start justify-center px-4 pt-[10vh] sm:pt-[14vh]"
+              >
+                <div
+                  className="absolute inset-0 bg-background/70 backdrop-blur-sm"
+                  onClick={() => setIsSearchOpen(false)}
+                />
                 <motion.div
-                initial={{
-                  opacity: 0
-                }}
-                animate={{
-                  opacity: 1
-                }}
-                exit={{
-                  opacity: 0
-                }}
-                className="fixed inset-0 z-40 bg-background/80 backdrop-blur-sm sm:hidden"
-                onClick={() => setIsSearchOpen(false)} />
-              
-                <motion.div
-                initial={{
-                  opacity: 0,
-                  y: -10,
-                  scale: 0.95
-                }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  scale: 1
-                }}
-                exit={{
-                  opacity: 0,
-                  y: -10,
-                  scale: 0.95
-                }}
-                transition={{
-                  duration: 0.15
-                }}
-                className="absolute right-0 sm:right-auto sm:left-0 top-12 w-[calc(100vw-2rem)] sm:w-[420px] bg-card border border-border rounded-xl shadow-xl z-[300] overflow-hidden">
-                
-                  <div className="p-4 border-b border-border flex items-center gap-3">
-                    <Search className="w-4 h-4 text-muted-foreground" />
+                  initial={{ opacity: 0, y: -12, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -12, scale: 0.97 }}
+                  transition={{ duration: 0.15 }}
+                  className="relative w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+                >
+                  <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+                    <Search className="h-5 w-5 shrink-0 text-muted-foreground" />
                     <input
-                    type="text"
-                    autoFocus
-                    placeholder="Search applications, companies, tasks..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="flex-1 bg-transparent border-none focus:outline-none text-sm text-foreground placeholder:text-muted-foreground" />
-                  
-                    <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded border border-border">
+                      type="text"
+                      autoFocus
+                      placeholder="Search applications, companies, tasks..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'ArrowDown') {
+                          event.preventDefault();
+                          setActiveIndex((current) =>
+                            searchResults.length ? Math.min(current + 1, searchResults.length - 1) : 0
+                          );
+                        } else if (event.key === 'ArrowUp') {
+                          event.preventDefault();
+                          setActiveIndex((current) => Math.max(current - 1, 0));
+                        } else if (event.key === 'Enter' && searchResults[activeIndex]) {
+                          event.preventDefault();
+                          openResult(searchResults[activeIndex].href);
+                        }
+                      }}
+                      className="min-w-0 flex-1 border-none bg-transparent text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+                    />
+                    <span className="hidden rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground sm:inline-block">
                       ESC
                     </span>
                   </div>
-                  <div className="p-2 max-h-[300px] overflow-y-auto">
+
+                  <div className="max-h-[55vh] overflow-y-auto p-2">
                     {searchQuery ? (
                       searchLoading ? (
-                        <div className="p-4 text-center text-sm text-muted-foreground">Searching...</div>
+                        <div className="p-6 text-center text-sm text-muted-foreground">Searching...</div>
                       ) : searchResults.length > 0 ? (
-                        searchResults.map((result) => {
-                          const Icon =
-                            result.type === 'application'
-                              ? Briefcase
-                              : result.type === 'company'
-                                ? Building2
-                                : CheckSquare;
-                          return (
-                            <button
-                              key={`${result.type}-${result.id}`}
-                              onClick={() => {
-                                router.push(result.href);
-                                setIsSearchOpen(false);
-                                setSearchQuery('');
-                              }}
-                              className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors text-left"
-                            >
-                              <Icon className="w-4 h-4 shrink-0 text-primary" />
-                              <span className="min-w-0">
-                                <span className="block truncate">{result.title}</span>
-                                <span className="block truncate text-xs text-muted-foreground">
-                                  {result.subtitle}
+                        <div className="space-y-1">
+                          {searchResults.map((result, index) => {
+                            const Icon =
+                              result.type === 'application'
+                                ? Briefcase
+                                : result.type === 'company'
+                                  ? Building2
+                                  : CheckSquare;
+                            return (
+                              <button
+                                key={`${result.type}-${result.id}`}
+                                onMouseEnter={() => setActiveIndex(index)}
+                                onClick={() => openResult(result.href)}
+                                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
+                                  activeIndex === index ? 'bg-primary/10' : 'hover:bg-muted/60'
+                                }`}
+                              >
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                                  <Icon className="h-4 w-4" />
                                 </span>
-                              </span>
-                            </button>
-                          );
-                        })
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium text-foreground">
+                                    {result.title}
+                                  </span>
+                                  <span className="block truncate text-xs text-muted-foreground">
+                                    {result.subtitle}
+                                  </span>
+                                </span>
+                                <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground">
+                                  {result.type}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       ) : (
-                        <div className="p-4 text-center text-sm text-muted-foreground">
-                          No results found for &quot;{searchQuery}&quot;
+                        <div className="p-6 text-center">
+                          <p className="text-sm text-foreground">No results found</p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            Nothing matched &quot;{searchQuery}&quot;.
+                          </p>
                         </div>
                       )
                     ) : (
-                      <div className="p-4 text-center text-sm text-muted-foreground">
-                        Start typing to search your applications, companies and tasks.
+                      <div className="space-y-1">
+                        <p className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                          Quick links
+                        </p>
+                        {quickLinks.map((link) => (
+                          <button
+                            key={link.href}
+                            onClick={() => openResult(link.href)}
+                            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted/60"
+                          >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                              <link.icon className="h-4 w-4" />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block text-sm font-medium text-foreground">{link.label}</span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {link.description}
+                              </span>
+                            </span>
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
+
+                  <div className="flex items-center justify-between border-t border-border px-4 py-2 text-[11px] text-muted-foreground">
+                    <span>Type to search across your workspace</span>
+                    <span className="hidden sm:inline">↑ ↓ to navigate · ↵ to open · esc to close</span>
+                  </div>
                 </motion.div>
-              </>
-            }
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 
