@@ -87,12 +87,15 @@ export default function ProfilePage() {
     const formData = new FormData(form);
     setIsSaving(true);
     try {
-      await updateProfile({
-        name: (formData.get('name') as string) || user?.name || '',
-        career_field: (formData.get('career_field') as string) || null,
-        bio: (formData.get('bio') as string) || null,
-        timezone: timezoneValue
-      });
+      await updateProfile(
+        {
+          name: (formData.get('name') as string) || user?.name || '',
+          career_field: (formData.get('career_field') as string) || null,
+          bio: (formData.get('bio') as string) || null,
+          timezone: timezoneValue
+        },
+        user?.id
+      );
       setDefaultTimeZone(timezoneValue);
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
@@ -106,10 +109,13 @@ export default function ProfilePage() {
   const handleSavePreferences = async () => {
     setIsSaving(true);
     try {
-      await updateProfile({
-        notify_application_updates: notifyApplicationUpdates,
-        notify_goal_alerts: notifyGoalAlerts,
-      });
+      await updateProfile(
+        {
+          notify_application_updates: notifyApplicationUpdates,
+          notify_goal_alerts: notifyGoalAlerts,
+        },
+        user?.id
+      );
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
       toast.success('Notification preferences saved.');

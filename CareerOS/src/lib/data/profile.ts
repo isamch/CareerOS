@@ -32,11 +32,15 @@ export async function getProfile(userId: string): Promise<User | null> {
   return data ? toUser(required(data, 'Could not update the profile')) : null;
 }
 
-export async function updateProfile(patch: ProfilePatch): Promise<User> {
+export async function updateProfile(patch: ProfilePatch, userId?: string): Promise<User> {
+  const id = userId ?? (await db().auth.getUser()).data.user?.id;
+  if (!id) {
+    throw new Error('Could not update the profile: not authenticated');
+  }
   const { data, error } = await db()
     .from('profiles')
     .update(patch as never)
-    .eq('id', (await db().auth.getUser()).data.user?.id ?? '')
+    .eq('id', id)
     .select('*')
     .single();
   handleError(error, 'Could not update the profile');

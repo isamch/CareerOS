@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const pendingCareerField = session.user.user_metadata?.career_field;
       if (profile && !profile.career_field && typeof pendingCareerField === 'string') {
         try {
-          profile = await updateProfile({ career_field: pendingCareerField });
+          profile = await updateProfile({ career_field: pendingCareerField }, session.user.id);
         } catch (profileError) {
           console.error('Failed to save the career field', profileError);
         }
@@ -51,10 +51,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(profile);
         return;
       }
-      const created = await updateProfile({
-        name:
-          session.user.user_metadata?.name ?? session.user.email?.split('@')[0] ?? 'User',
-      });
+      const created = await updateProfile(
+        {
+          name:
+            session.user.user_metadata?.name ?? session.user.email?.split('@')[0] ?? 'User',
+        },
+        session.user.id
+      );
       setDefaultTimeZone(created.timezone);
       setUser(created);
     } catch (error) {
@@ -125,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       if (careerField) {
         try {
-          await updateProfile({ career_field: careerField });
+          await updateProfile({ career_field: careerField }, data.session.user.id);
         } catch (profileError) {
           console.error('Failed to save the career field', profileError);
         }
