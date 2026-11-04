@@ -119,7 +119,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ### Available scripts
 
 ```bash
-npm run dev        # start the dev server
+npm run dev        # start the dev server (Turbopack)
+npm run dev:webpack # start the dev server without Turbopack
 npm run build      # production build
 npm run start      # serve the production build
 npm run lint       # eslint (src)

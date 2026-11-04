@@ -14,7 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "setup:smtp": "bash scripts/setup-supabase-smtp.sh"
+    "setup:smtp": "bash scripts/setup-supabase-smtp.sh",
+    "dev:webpack": "next dev --webpack"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.75",
