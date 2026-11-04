@@ -141,6 +141,16 @@ triggers for application status changes and completed goals.
 
 ---
 
+## Auth emails
+
+Branded templates for every Supabase Auth context live in
+`supabase/email-templates/` (confirm signup, invite, magic link, reset password,
+change email, reauthentication). The folder's README maps each file to the
+Supabase Dashboard template and explains the required SMTP and redirect URL
+settings.
+
+---
+
 ## Deployment (Vercel)
 
 1. Import the GitHub repository in Vercel and set **Root Directory** to `CareerOS`.

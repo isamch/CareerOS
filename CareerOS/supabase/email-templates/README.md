@@ -1,0 +1,74 @@
+# CareerOS auth email templates
+
+Branded HTML templates for every Supabase Auth email context used by CareerOS.
+Each file is a complete template that can be pasted directly into the Supabase
+Dashboard.
+
+## Where to paste them
+
+Supabase Dashboard → **Authentication** → **Emails** → **Email Templates**.
+
+For each row below, open the matching template, paste the subject and the full
+contents of the file, then save.
+
+| Supabase template | Subject | File |
+| --- | --- | --- |
+| Confirm signup | `Confirm your CareerOS email` | `confirm-signup.html` |
+| Invite user | `You're invited to CareerOS` | `invite.html` |
+| Magic link | `Your CareerOS sign-in link` | `magic-link.html` |
+| Reset password (Recovery) | `Reset your CareerOS password` | `reset-password.html` |
+| Change email address | `Confirm your new CareerOS email` | `change-email.html` |
+| Reauthentication | `Your CareerOS verification code` | `reauthentication.html` |
+
+The files use Supabase's built-in Go template variables:
+
+- `{{ .ConfirmationURL }}` — signed confirmation / recovery link
+- `{{ .Token }}` — 6-digit OTP (used by reauthentication)
+- `{{ .SiteURL }}` — project Site URL
+- `{{ .NewEmail }}` — new address for the change-email flow
+
+Do not rename these variables.
+
+## Required Supabase settings
+
+1. **Authentication → URL Configuration**
+   - Site URL: your production URL, e.g. `https://careeros.example.com`
+   - Redirect URLs: add `https://careeros.example.com/reset-password` and
+     `http://localhost:3000/reset-password` for local testing.
+
+2. **Authentication → Emails → SMTP Settings**
+   - The built-in Supabase SMTP is for testing only and can only deliver to
+     pre-authorized addresses. For real users, enable custom SMTP (Resend,
+     SendGrid, Brevo, Mailgun, Postmark, etc.) and use a verified sender domain.
+   - Keep auth emails separate from marketing emails.
+
+3. **Authentication → Emails → Security notifications** (optional)
+   - Enable the password-changed / email-changed notifications so users are
+     warned about sensitive account changes. They can use a short version of
+     the same card layout without a call-to-action button.
+
+## Full control from code (optional)
+
+Dashboard templates are enough if you only need branded copy. If you want React
+Email components, localization, delivery logs or a fallback provider, use the
+Supabase **Send Email Hook** instead:
+
+1. Create a Supabase Edge Function (for example `send-email`) that verifies the
+   hook signature with `SEND_EMAIL_HOOK_SECRET`.
+2. Render a template per `email_data.email_action_type`: `signup`, `invite`,
+   `magiclink`, `recovery`, `email_change`, `reauthentication` (plus the
+   security notification action types).
+3. Send through Resend/Postmark/SendGrid with a verified domain.
+4. Deploy with `supabase functions deploy send-email --no-verify-jwt`.
+5. In Supabase Dashboard → **Authentication → Auth Hooks**, create a
+   **Send Email** hook pointing at the function URL.
+
+With the hook enabled, Supabase stops using SMTP for auth emails and the Edge
+Function owns the whole sending pipeline. The templates in this folder remain a
+useful copy/design source for that function.
+
+## Preview
+
+Open any `.html` file in a browser to preview the layout. Template variables
+such as `{{ .ConfirmationURL }}` will appear literally until Supabase renders the
+email with real values.
