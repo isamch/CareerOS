@@ -97,7 +97,7 @@ USER   →  Full access to their own data only
 
 ```
 Email:     isamchajia@gmail.com
-Password:  @#isamchajia2003
+Password:  <redacted-see-supabase>
 Role:      ADMIN
 ```
 
@@ -542,7 +542,7 @@ const prisma = new PrismaClient()
 
 async function main() {
   // ─── Admin Account ────────────────────────────────────
-  const hashedPassword = await bcrypt.hash('@#isamchajia2003', 12)
+  const hashedPassword = await bcrypt.hash('<redacted-see-supabase>', 12)
 
   await prisma.user.upsert({
     where: { email: 'isamchajia@gmail.com' },
