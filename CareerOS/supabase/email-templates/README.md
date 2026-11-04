@@ -47,6 +47,42 @@ Do not rename these variables.
      warned about sensitive account changes. They can use a short version of
      the same card layout without a call-to-action button.
 
+## Gmail SMTP (quick testing / portfolio)
+
+Gmail works through a Google **App Password** (2-Step Verification required).
+This is fine for testing and low-volume personal projects; for production use a
+domain-based provider such as Resend or Brevo.
+
+1. Create the app password at <https://myaccount.google.com/apppasswords>.
+2. Add it locally: `cp .env.smtp.example .env.smtp.local`, then fill
+   `SMTP_APP_PASSWORD` (the file is git-ignored).
+3. Create a Supabase personal access token at
+   <https://supabase.com/dashboard/account/tokens>.
+4. Run:
+
+   ```bash
+   SUPABASE_ACCESS_TOKEN='sbp_...' npm run setup:smtp
+   ```
+
+   Or enter the values manually in Supabase → **Authentication → Emails →
+   SMTP Settings**:
+
+   | Field | Value |
+   | --- | --- |
+   | Sender email | your Gmail address |
+   | Sender name | `CareerOS` |
+   | Host | `smtp.gmail.com` |
+   | Port | `465` |
+   | Username | your Gmail address |
+   | Password | the 16-character app password |
+
+5. Paste the six templates from this folder into the Templates tab.
+
+The sender email can be changed later, but Gmail only allows the authenticated
+account or an alias verified under Gmail → Settings → Accounts → **Send mail
+as**. A custom domain sender such as `noreply@yourdomain.com` needs Resend,
+Brevo, SendGrid or another domain-verified provider.
+
 ## Full control from code (optional)
 
 Dashboard templates are enough if you only need branded copy. If you want React

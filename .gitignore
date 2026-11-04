@@ -38,6 +38,7 @@ data.txt
 .env
 .env.*
 !.env.example
+!.env.smtp.example
 
 # typescript
 *.tsbuildinfo

@@ -149,6 +149,10 @@ change email, reauthentication). The folder's README maps each file to the
 Supabase Dashboard template and explains the required SMTP and redirect URL
 settings.
 
+For quick testing, `npm run setup:smtp` configures Gmail SMTP through the
+Supabase Management API. It needs `SUPABASE_ACCESS_TOKEN` and a `.env.smtp.local`
+file (copy `.env.smtp.example`).
+
 ---
 
 ## Deployment (Vercel)
