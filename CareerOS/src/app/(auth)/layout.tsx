@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function AuthLayoutWrapper({
@@ -10,14 +10,16 @@ export default function AuthLayoutWrapper({
 }) {
   const { isAuthenticated } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const isPasswordRecovery = pathname === '/reset-password';
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !isPasswordRecovery) {
       router.replace('/dashboard');
     }
-  }, [isAuthenticated, router]);
+  }, [isAuthenticated, isPasswordRecovery, router]);
 
-  if (isAuthenticated) return null;
+  if (isAuthenticated && !isPasswordRecovery) return null;
 
   return <>{children}</>;
 }

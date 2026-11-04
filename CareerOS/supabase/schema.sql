@@ -61,6 +61,8 @@ create table profiles (
   bio text,
   avatar text,
   timezone text not null default 'UTC',
+  notify_application_updates boolean not null default true,
+  notify_goal_alerts boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -356,6 +358,54 @@ revoke all on function public.admin_user_overview(uuid) from public, anon;
 grant execute on function public.set_user_role(uuid, user_role) to authenticated;
 grant execute on function public.admin_user_overview(uuid) to authenticated;
 
+-- in-app notifications when an application status changes
+create or replace function public.notify_application_status()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  enabled boolean;
+  company_name text;
+begin
+  if new.status is not distinct from old.status then
+    return new;
+  end if;
+  select p.notify_application_updates into enabled from public.profiles p where p.id = new.user_id;
+  if not coalesce(enabled, true) then
+    return new;
+  end if;
+  select c.name into company_name from public.companies c where c.id = new.company_id;
+  insert into public.notifications (user_id, type, title, message)
+  values (
+    new.user_id,
+    'INSIGHT',
+    'Application updated',
+    format('"%s" at %s is now %s.', new.position, coalesce(company_name, 'your company'), new.status)
+  );
+  return new;
+end $$;
+
+-- in-app notification when a goal is completed
+create or replace function public.notify_goal_completed()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  enabled boolean;
+begin
+  if new.status <> 'COMPLETED' or old.status = 'COMPLETED' then
+    return new;
+  end if;
+  select p.notify_goal_alerts into enabled from public.profiles p where p.id = new.user_id;
+  if not coalesce(enabled, true) then
+    return new;
+  end if;
+  insert into public.notifications (user_id, type, title, message)
+  values (new.user_id, 'GOAL', 'Goal completed', format('You reached your goal "%s".', new.title));
+  return new;
+end $$;
+
+create trigger trg_application_status_notify after update of status on applications
+for each row execute function public.notify_application_status();
+create trigger trg_goal_completed_notify after update of status on goals
+for each row execute function public.notify_goal_completed();
+
 -- ownership check for polymorphic comments / custom fields
 create or replace function public.owns_entity(p_type entity_type, p_id uuid)
 returns boolean language sql stable security definer set search_path = public, pg_temp as $$
@@ -391,7 +441,7 @@ create policy "profiles_update" on profiles for update using (id = auth.uid() or
   with check (id = auth.uid() or public.is_admin());
 -- role can only be changed through set_user_role(), never from the client
 revoke update on profiles from anon, authenticated;
-grant update (name, career_field, bio, avatar, timezone) on profiles to authenticated;
+grant update (name, career_field, bio, avatar, timezone, notify_application_updates, notify_goal_alerts) on profiles to authenticated;
 revoke insert on profiles from anon, authenticated;
 grant insert (id, name, email) on profiles to authenticated;
 

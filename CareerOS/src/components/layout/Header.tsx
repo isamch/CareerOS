@@ -18,7 +18,7 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { getInitials } from '@/lib/utils';
-import { listNotifications } from '@/lib/data';
+import { listApplications, listCompanies, listNotifications, listTasks } from '@/lib/data';
 import { useAsyncData } from '@/lib/hooks/useAsyncData';
 interface HeaderProps {
   title: string;
@@ -32,10 +32,83 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<
+    { id: string; type: 'application' | 'company' | 'task'; title: string; subtitle: string; href: string }[]
+  >([]);
+  const [searchLoading, setSearchLoading] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const { data: notifications } = useAsyncData(() => listNotifications(), []);
   const unreadCount = (notifications ?? []).filter((n) => !n.is_read).length;
+
+  useEffect(() => {
+    if (!isSearchOpen) return;
+    const query = searchQuery.trim().toLowerCase();
+    if (!query) {
+      setSearchResults([]);
+      setSearchLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setSearchLoading(true);
+    const timer = window.setTimeout(() => {
+      Promise.all([listApplications(), listCompanies(), listTasks()])
+        .then(([applications, companies, tasks]) => {
+          if (cancelled) return;
+          const companyNames = new Map(companies.map((company) => [company.id, company.name]));
+          const applicationResults = applications
+            .filter((application) => {
+              const company = application.company_id ? companyNames.get(application.company_id) : '';
+              return (
+                application.position.toLowerCase().includes(query) ||
+                (company ?? '').toLowerCase().includes(query)
+              );
+            })
+            .map((application) => ({
+              id: application.id,
+              type: 'application' as const,
+              title: application.position,
+              subtitle: `${application.company_id ? companyNames.get(application.company_id) ?? 'Company' : 'No company'} · ${application.status}`,
+              href: `/applications/${application.id}`,
+            }));
+          const companyResults = companies
+            .filter((company) =>
+              [company.name, company.industry, company.location]
+                .filter(Boolean)
+                .some((value) => value!.toLowerCase().includes(query))
+            )
+            .map((company) => ({
+              id: company.id,
+              type: 'company' as const,
+              title: company.name,
+              subtitle: company.industry ?? company.location ?? 'Company',
+              href: `/companies/${company.id}`,
+            }));
+          const taskResults = tasks
+            .filter((task) =>
+              [task.title, task.description].filter(Boolean).some((value) => value!.toLowerCase().includes(query))
+            )
+            .map((task) => ({
+              id: task.id,
+              type: 'task' as const,
+              title: task.title,
+              subtitle: `${task.type} · ${task.status}`,
+              href: '/tasks',
+            }));
+          setSearchResults([...applicationResults, ...companyResults, ...taskResults].slice(0, 8));
+        })
+        .catch(() => {
+          if (!cancelled) setSearchResults([]);
+        })
+        .finally(() => {
+          if (!cancelled) setSearchLoading(false);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isSearchOpen, searchQuery]);
   // Close dropdowns on click outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -155,47 +228,47 @@ export function Header({ title, subtitle, onMenuClick }: HeaderProps) {
                     </span>
                   </div>
                   <div className="p-2 max-h-[300px] overflow-y-auto">
-                    {searchQuery ?
-                  <div className="p-4 text-center text-sm text-muted-foreground">
-                        No results found for &quot;{searchQuery}&quot;
-                      </div> :
-
-                  <>
-                        <div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                          Recent Searches
+                    {searchQuery ? (
+                      searchLoading ? (
+                        <div className="p-4 text-center text-sm text-muted-foreground">Searching...</div>
+                      ) : searchResults.length > 0 ? (
+                        searchResults.map((result) => {
+                          const Icon =
+                            result.type === 'application'
+                              ? Briefcase
+                              : result.type === 'company'
+                                ? Building2
+                                : CheckSquare;
+                          return (
+                            <button
+                              key={`${result.type}-${result.id}`}
+                              onClick={() => {
+                                router.push(result.href);
+                                setIsSearchOpen(false);
+                                setSearchQuery('');
+                              }}
+                              className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors text-left"
+                            >
+                              <Icon className="w-4 h-4 shrink-0 text-primary" />
+                              <span className="min-w-0">
+                                <span className="block truncate">{result.title}</span>
+                                <span className="block truncate text-xs text-muted-foreground">
+                                  {result.subtitle}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })
+                      ) : (
+                        <div className="p-4 text-center text-sm text-muted-foreground">
+                          No results found for &quot;{searchQuery}&quot;
                         </div>
-                        <button
-                      onClick={() => {
-                        router.push('/applications');
-                        setIsSearchOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
-                      
-                          <Briefcase className="w-4 h-4 text-primary" />
-                          <span>Frontend Developer at Google</span>
-                        </button>
-                        <button
-                      onClick={() => {
-                        router.push('/companies');
-                        setIsSearchOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
-                      
-                          <Building2 className="w-4 h-4 text-warning" />
-                          <span>Vercel</span>
-                        </button>
-                        <button
-                      onClick={() => {
-                        router.push('/tasks');
-                        setIsSearchOpen(false);
-                      }}
-                      className="w-full flex items-center gap-3 px-2 py-2 text-sm text-foreground hover:bg-primary/10 rounded-md transition-colors">
-                      
-                          <CheckSquare className="w-4 h-4 text-success" />
-                          <span>Update LinkedIn Profile</span>
-                        </button>
-                      </>
-                  }
+                      )
+                    ) : (
+                      <div className="p-4 text-center text-sm text-muted-foreground">
+                        Start typing to search your applications, companies and tasks.
+                      </div>
+                    )}
                   </div>
                 </motion.div>
               </>

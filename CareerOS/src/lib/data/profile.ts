@@ -3,7 +3,10 @@ import { Role, type User } from '@/lib/types';
 import type { ProfileRow } from '@/lib/supabase/database.types';
 
 export type ProfilePatch = Partial<
-  Pick<ProfileRow, 'name' | 'career_field' | 'bio' | 'avatar' | 'timezone'>
+  Pick<
+    ProfileRow,
+    'name' | 'career_field' | 'bio' | 'avatar' | 'timezone' | 'notify_application_updates' | 'notify_goal_alerts'
+  >
 >;
 
 export function toUser(row: ProfileRow): User {
@@ -16,6 +19,8 @@ export function toUser(row: ProfileRow): User {
     bio: row.bio ?? undefined,
     avatar: row.avatar ?? undefined,
     timezone: row.timezone,
+    notify_application_updates: row.notify_application_updates,
+    notify_goal_alerts: row.notify_goal_alerts,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };

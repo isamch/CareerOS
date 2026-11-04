@@ -70,9 +70,9 @@ export default function LoginPage() {
                 <label className="block text-sm font-medium leading-5 text-foreground">
                   Password
                 </label>
-                <a href="#" className="text-xs text-primary hover:underline">
+                <Link href="/forgot-password" className="text-xs text-primary hover:underline">
                   Forgot password?
-                </a>
+                </Link>
               </div>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

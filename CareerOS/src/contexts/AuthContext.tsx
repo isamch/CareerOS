@@ -12,6 +12,7 @@ import type { Session } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/client';
 import { getProfile, updateProfile } from '@/lib/data/profile';
 import { Role, type User } from '@/lib/types';
+import { setDefaultTimeZone } from '@/lib/utils';
 
 interface AuthContextType {
   user: User | null;
@@ -38,6 +39,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const profile = await getProfile(session.user.id);
       if (profile) {
+        setDefaultTimeZone(profile.timezone);
         setUser(profile);
         return;
       }
@@ -45,6 +47,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         name:
           session.user.user_metadata?.name ?? session.user.email?.split('@')[0] ?? 'User',
       });
+      setDefaultTimeZone(created.timezone);
       setUser(created);
     } catch (error) {
       console.error('Failed to load the profile', error);
@@ -77,6 +80,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (session) {
           void loadProfile(session);
         } else {
+          setDefaultTimeZone(null);
           setUser(null);
           setIsLoading(false);
         }
@@ -125,6 +129,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
+    setDefaultTimeZone(null);
     setUser(null);
   }, []);
 

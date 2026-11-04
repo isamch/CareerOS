@@ -20,6 +20,8 @@ export type ProfileRow = {
   bio: string | null;
   avatar: string | null;
   timezone: string;
+  notify_application_updates: boolean;
+  notify_goal_alerts: boolean;
   created_at: string;
   updated_at: string;
 };

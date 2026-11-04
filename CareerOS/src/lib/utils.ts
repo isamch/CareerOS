@@ -4,12 +4,19 @@ export function cn(...classes: (string | undefined | null | false)[]) {
   return classes.filter(Boolean).join(' ');
 }
 
-export function formatDate(dateString: string): string {
+let defaultTimeZone: string | undefined;
+
+export function setDefaultTimeZone(timeZone?: string | null) {
+  defaultTimeZone = timeZone || undefined;
+}
+
+export function formatDate(dateString: string, timeZone?: string): string {
   const date = new Date(dateString);
   return new Intl.DateTimeFormat('en-US', {
     month: 'short',
     day: 'numeric',
-    year: 'numeric'
+    year: 'numeric',
+    timeZone: timeZone ?? defaultTimeZone,
   }).format(date);
 }
 

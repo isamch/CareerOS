@@ -3,8 +3,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   User,
-  Globe,
-  Camera,
   Bell,
   Shield,
   Palette,
@@ -21,19 +19,21 @@ import { Badge } from '@/components/ui/Badge';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { updateProfile } from '@/lib/data';
+import { createClient } from '@/lib/supabase/client';
 import { useTheme } from '@/contexts/ThemeContext';
-import { getInitials } from '@/lib/utils';
+import { getInitials, setDefaultTimeZone } from '@/lib/utils';
 // Custom Toggle Switch Component
 const Toggle = ({
   label,
   description,
-  defaultChecked = false
-
-
-
-
-}: {label: string;description: string;defaultChecked?: boolean;}) => {
-  const [checked, setChecked] = useState(defaultChecked);
+  checked,
+  onChange,
+}: {
+  label: string;
+  description: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) => {
   return (
     <div className="flex items-center justify-between py-3">
       <div>
@@ -42,15 +42,13 @@ const Toggle = ({
       </div>
       <button
         type="button"
-        onClick={() => setChecked(!checked)}
+        onClick={() => onChange(!checked)}
         className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${checked ? 'bg-primary' : 'bg-muted-foreground/30'}`}>
-        
         <span
           className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
-        
       </button>
-    </div>);
-
+    </div>
+  );
 };
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -61,6 +59,12 @@ export default function ProfilePage() {
     'general');
   const [isSaving, setIsSaving] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
+  const [notifyApplicationUpdates, setNotifyApplicationUpdates] = useState(
+    user?.notify_application_updates ?? true
+  );
+  const [notifyGoalAlerts, setNotifyGoalAlerts] = useState(user?.notify_goal_alerts ?? true);
+  const [passwords, setPasswords] = useState({ current: '', next: '', confirm: '' });
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
 
   const { isDark } = useTheme();
   const selectStyle = { backgroundColor: isDark ? '#1e293b' : '#f8fafc', color: isDark ? '#f8fafc' : '#0f172a' };
@@ -89,6 +93,7 @@ export default function ProfilePage() {
         bio: (formData.get('bio') as string) || null,
         timezone: timezoneValue
       });
+      setDefaultTimeZone(timezoneValue);
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
       toast.success('Profile settings saved.');
@@ -98,8 +103,50 @@ export default function ProfilePage() {
       setIsSaving(false);
     }
   };
-  const handlePreferencesNotice = () => {
-    toast.info('Notification and security preferences are not stored yet.');
+  const handleSavePreferences = async () => {
+    setIsSaving(true);
+    try {
+      await updateProfile({
+        notify_application_updates: notifyApplicationUpdates,
+        notify_goal_alerts: notifyGoalAlerts,
+      });
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 3000);
+      toast.success('Notification preferences saved.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save the preferences');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+  const handleChangePassword = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!user) return;
+    if (passwords.next.length < 8) {
+      toast.error('The new password must be at least 8 characters.');
+      return;
+    }
+    if (passwords.next !== passwords.confirm) {
+      toast.error('The new passwords do not match.');
+      return;
+    }
+    setIsChangingPassword(true);
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email: user.email,
+        password: passwords.current,
+      });
+      if (signInError) throw new Error('The current password is incorrect.');
+      const { error } = await supabase.auth.updateUser({ password: passwords.next });
+      if (error) throw new Error(error.message);
+      setPasswords({ current: '', next: '', confirm: '' });
+      toast.success('Password updated.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the password');
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
   if (!user) return null;
   const tabs = [
@@ -133,13 +180,8 @@ export default function ProfilePage() {
         {/* Sidebar Navigation */}
         <div className="w-full md:w-56 shrink-0 space-y-3">
           <div className="flex flex-col items-center text-center p-3.5 bg-card border border-border rounded-xl shadow-sm">
-            <div className="relative mb-3 group cursor-pointer">
-              <div className="w-14 h-14 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-bold border-2 border-background shadow-sm">
-                {getInitials(user.name)}
-              </div>
-              <div className="absolute inset-0 bg-black/40 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                <Camera className="w-4 h-4 text-white" />
-              </div>
+            <div className="w-14 h-14 mb-3 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-bold border-2 border-background shadow-sm">
+              {getInitials(user.name)}
             </div>
             <h3 className="font-bold text-foreground text-sm">{user.name}</h3>
             <p className="text-[10px] text-muted-foreground mb-2">{user.email}</p>
@@ -281,14 +323,22 @@ export default function ProfilePage() {
                     </div>
 
                     <div className="divide-y divide-border">
-                      <Toggle label="Interview Reminders" description="Get an email 24 hours before an interview." defaultChecked={true} />
-                      <Toggle label="Application Updates" description="Notify me when an application status changes." defaultChecked={true} />
-                      <Toggle label="Weekly Digest" description="Receive a weekly summary of your job search progress." defaultChecked={false} />
-                      <Toggle label="Goal Alerts" description="Get notified when you reach a goal milestone." defaultChecked={true} />
+                      <Toggle
+                        label="Application Updates"
+                        description="Notify me in the app when an application status changes."
+                        checked={notifyApplicationUpdates}
+                        onChange={setNotifyApplicationUpdates}
+                      />
+                      <Toggle
+                        label="Goal Alerts"
+                        description="Notify me in the app when I reach a goal."
+                        checked={notifyGoalAlerts}
+                        onChange={setNotifyGoalAlerts}
+                      />
                     </div>
 
                     <div className="pt-4 border-t border-border">
-                      <Button onClick={handlePreferencesNotice} loading={isSaving}>
+                      <Button onClick={handleSavePreferences} loading={isSaving}>
                         Save Preferences
                       </Button>
                     </div>
@@ -302,42 +352,35 @@ export default function ProfilePage() {
                       <p className="text-xs text-muted-foreground mt-1">Ensure your account is using a strong password to stay secure.</p>
                     </div>
 
-                    <div className="space-y-5 max-w-md">
-                      <Input label="Current Password" type="password" />
-                      <Input label="New Password" type="password" />
-                      <Input label="Confirm New Password" type="password" />
-                      <Button onClick={handlePreferencesNotice} loading={isSaving}>
+                    <form onSubmit={handleChangePassword} className="space-y-5 max-w-md">
+                      <Input
+                        label="Current Password"
+                        type="password"
+                        autoComplete="current-password"
+                        value={passwords.current}
+                        onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+                        required
+                      />
+                      <Input
+                        label="New Password"
+                        type="password"
+                        autoComplete="new-password"
+                        value={passwords.next}
+                        onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+                        required
+                      />
+                      <Input
+                        label="Confirm New Password"
+                        type="password"
+                        autoComplete="new-password"
+                        value={passwords.confirm}
+                        onChange={(e) => setPasswords({ ...passwords, confirm: e.target.value })}
+                        required
+                      />
+                      <Button type="submit" loading={isChangingPassword}>
                         Update Password
                       </Button>
-                    </div>
-
-                    <div className="pt-6 border-t border-border space-y-4">
-                      <h3 className="text-base font-bold text-foreground">Active Sessions</h3>
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between p-4 bg-muted/40 rounded-xl border border-border">
-                          <div className="flex items-center gap-3">
-                            <Globe className="w-5 h-5 text-primary" />
-                            <div>
-                              <p className="text-sm font-medium text-foreground">Chrome on macOS</p>
-                              <p className="text-xs text-muted-foreground">Casablanca, Morocco</p>
-                            </div>
-                          </div>
-                          <Badge variant="success">Current Session</Badge>
-                        </div>
-                        <div className="flex items-center justify-between p-4 bg-background rounded-xl border border-border">
-                          <div className="flex items-center gap-3">
-                            <Globe className="w-5 h-5 text-muted-foreground" />
-                            <div>
-                              <p className="text-sm font-medium text-foreground">Safari on iPhone</p>
-                              <p className="text-xs text-muted-foreground">Last active 2 hours ago</p>
-                            </div>
-                          </div>
-                          <Button variant="ghost" size="sm" className="text-destructive hover:bg-destructive/15">
-                            Revoke
-                          </Button>
-                        </div>
-                      </div>
-                    </div>
+                    </form>
                   </div>
                 }
 

@@ -68,6 +68,8 @@ export interface User {
   bio?: string;
   avatar?: string;
   timezone: string;
+  notify_application_updates: boolean;
+  notify_goal_alerts: boolean;
   created_at: string;
   updated_at: string;
 }
