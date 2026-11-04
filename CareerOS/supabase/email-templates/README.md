@@ -28,6 +28,12 @@ The files use Supabase's built-in Go template variables:
 - `{{ .SiteURL }}` — project Site URL
 - `{{ .NewEmail }}` — new address for the change-email flow
 
+The confirm-signup template links to
+`{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/dashboard`.
+Email verification must be enabled: `mailer_autoconfirm=false` in Supabase Auth.
+The `/auth/confirm` page verifies only after the user clicks the button, so email
+link scanners cannot consume the signup token.
+
 The reset-password template links to
 `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery` instead
 of Supabase's verify endpoint. The `/reset-password` page verifies the token only

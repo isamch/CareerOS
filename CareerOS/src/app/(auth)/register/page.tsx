@@ -6,7 +6,8 @@ import { useRouter } from 'next/navigation';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/contexts/AuthContext';
-import { Rocket, Mail, Lock, User, Briefcase } from 'lucide-react';
+import { createClient } from '@/lib/supabase/client';
+import { Rocket, Mail, Lock, User, Briefcase, CheckCircle2 } from 'lucide-react';
 export default function RegisterPage() {
   const { register } = useAuth();
   const router = useRouter();
@@ -16,17 +17,39 @@ export default function RegisterPage() {
   const [careerField, setCareerField] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [resendError, setResendError] = useState<string | null>(null);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
     try {
-      await register(name, email, password, careerField);
+      const result = await register(name, email, password, careerField);
+      if (result.requiresConfirmation) {
+        setEmailSent(true);
+        return;
+      }
       router.push('/dashboard');
     } catch (registerError) {
       setError(registerError instanceof Error ? registerError.message : 'Could not create the account');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setResendState('sending');
+    setResendError(null);
+    try {
+      const supabase = createClient();
+      const { error: resendError } = await supabase.auth.resend({ type: 'signup', email });
+      if (resendError) throw new Error(resendError.message);
+      setResendState('sent');
+    } catch (error) {
+      setResendError(error instanceof Error ? error.message : 'Could not resend the email');
+      setResendState('idle');
     }
   };
   return (
@@ -44,13 +67,45 @@ export default function RegisterPage() {
         <Card className="p-8 animate-fadeIn shadow-xl border-border/50">
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-foreground">
-              Create an account
+              {emailSent ? 'Check your inbox' : 'Create an account'}
             </h1>
             <p className="text-sm text-muted-foreground mt-2">
-              Start tracking your job search journey today
+              {emailSent
+                ? 'Confirm your email address to activate your account.'
+                : 'Start tracking your job search journey today'}
             </p>
           </div>
 
+          {emailSent ? (
+            <div className="space-y-5 text-center">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success/10 text-success">
+                <CheckCircle2 className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm text-foreground">
+                  We sent a confirmation link to <span className="font-medium">{email}</span>.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Click the link in the email, then sign in. Check your spam folder if you do not
+                  see it.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                onClick={handleResend}
+                loading={resendState === 'sending'}
+              >
+                Resend confirmation email
+              </Button>
+              {resendState === 'sent' && <p className="text-xs text-success">Email sent again.</p>}
+              {resendError && <p className="text-xs text-destructive">{resendError}</p>}
+              <Link href="/login" className="text-sm text-primary hover:underline inline-block">
+                Back to sign in
+              </Link>
+            </div>
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1">
               <label className="block text-sm font-medium leading-5 text-foreground">
@@ -134,18 +189,20 @@ export default function RegisterPage() {
               Create Account
             </Button>
           </form>
+          )}
 
-          <div className="mt-6 text-center text-sm">
-            <span className="text-muted-foreground">
-              Already have an account?{' '}
-            </span>
-            <Link
-              href="/login"
-              className="text-primary font-medium hover:underline">
-              
-              Sign in
-            </Link>
-          </div>
+          {!emailSent && (
+            <div className="mt-6 text-center text-sm">
+              <span className="text-muted-foreground">
+                Already have an account?{' '}
+              </span>
+              <Link
+                href="/login"
+                className="text-primary font-medium hover:underline">
+                Sign in
+              </Link>
+            </div>
+          )}
         </Card>
       </div>
     </div>);

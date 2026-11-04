@@ -25,7 +25,7 @@ interface AuthContextType {
     email: string,
     password: string,
     careerField?: string
-  ) => Promise<void>;
+  ) => Promise<{ requiresConfirmation: boolean }>;
   logout: () => Promise<void>;
 }
 
@@ -37,7 +37,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const loadProfile = useCallback(async (session: Session) => {
     try {
-      const profile = await getProfile(session.user.id);
+      let profile = await getProfile(session.user.id);
+      const pendingCareerField = session.user.user_metadata?.career_field;
+      if (profile && !profile.career_field && typeof pendingCareerField === 'string') {
+        try {
+          profile = await updateProfile({ career_field: pendingCareerField });
+        } catch (profileError) {
+          console.error('Failed to save the career field', profileError);
+        }
+      }
       if (profile) {
         setDefaultTimeZone(profile.timezone);
         setUser(profile);
@@ -107,13 +115,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name } },
+        options: { data: { name, career_field: careerField ?? null } },
       });
       if (error) {
         throw new Error(error.message);
       }
       if (!data.session) {
-        throw new Error('Check your inbox to confirm your email, then sign in.');
+        return { requiresConfirmation: true };
       }
       if (careerField) {
         try {
@@ -122,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.error('Failed to save the career field', profileError);
         }
       }
+      return { requiresConfirmation: false };
     },
     []
   );
