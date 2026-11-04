@@ -47,12 +47,9 @@ begin
 end $$;
 
 -- ------------------------------------------------------------ privileges
--- Current employer, optional and free-form (shown on the profile and admin pages).
-alter table public.profiles add column if not exists company text;
-
 -- Only the safe, user-editable profile columns may be written by clients.
 revoke update on public.profiles from anon, authenticated;
-grant update (name, career_field, company, bio, avatar, timezone) on public.profiles to authenticated;
+grant update (name, career_field, bio, avatar, timezone) on public.profiles to authenticated;
 
 revoke insert on public.profiles from anon, authenticated;
 grant insert (id, name, email) on public.profiles to authenticated;

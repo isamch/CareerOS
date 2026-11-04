@@ -58,7 +58,6 @@ create table profiles (
   email text not null,
   role user_role not null default 'USER',
   career_field text,
-  company text,
   bio text,
   avatar text,
   timezone text not null default 'UTC',
@@ -392,7 +391,7 @@ create policy "profiles_update" on profiles for update using (id = auth.uid() or
   with check (id = auth.uid() or public.is_admin());
 -- role can only be changed through set_user_role(), never from the client
 revoke update on profiles from anon, authenticated;
-grant update (name, career_field, company, bio, avatar, timezone) on profiles to authenticated;
+grant update (name, career_field, bio, avatar, timezone) on profiles to authenticated;
 revoke insert on profiles from anon, authenticated;
 grant insert (id, name, email) on profiles to authenticated;
 

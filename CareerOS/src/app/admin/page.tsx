@@ -36,12 +36,11 @@ import { formatDate, getInitials } from '@/lib/utils';
 import { Role, type User } from '@/lib/types';
 
 function exportUsersCSV(users: User[]) {
-  const headers = ['Name', 'Email', 'Role', 'Company', 'Career Field', 'Timezone', 'Joined'];
+  const headers = ['Name', 'Email', 'Role', 'Career Field', 'Timezone', 'Joined'];
   const rows = users.map(u => [
     u.name,
     u.email,
     u.role,
-    u.company || '',
     u.career_field || '',
     u.timezone,
     formatDate(u.created_at)
@@ -203,7 +202,6 @@ export default function AdminDashboard() {
               <tr>
                 <th className="px-6 py-4 font-medium">User</th>
                 <th className="px-6 py-4 font-medium">Role</th>
-                <th className="px-6 py-4 font-medium">Company</th>
                 <th className="px-6 py-4 font-medium">Career Field</th>
                 <th className="px-6 py-4 font-medium">Joined</th>
                 <th className="px-6 py-4 font-medium text-right">Actions</th>
@@ -247,9 +245,6 @@ export default function AdminDashboard() {
                         Change
                       </button>
                     </div>
-                  </td>
-                  <td className="px-6 py-4 text-muted-foreground">
-                    {user.company || 'Not specified'}
                   </td>
                   <td className="px-6 py-4 text-muted-foreground">
                     {user.career_field || 'Not specified'}

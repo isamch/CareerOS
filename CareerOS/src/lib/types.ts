@@ -65,7 +65,6 @@ export interface User {
   email: string;
   role: Role;
   career_field?: string;
-  company?: string;
   bio?: string;
   avatar?: string;
   timezone: string;

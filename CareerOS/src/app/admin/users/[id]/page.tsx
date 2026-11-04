@@ -203,10 +203,6 @@ export default function AdminUserDetail() {
                 <span className="text-sm text-muted-foreground">{user.email}</span>
               </span>
               <span className="flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5" />
-                {user.company || 'No company'}
-              </span>
-              <span className="flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5" />
                 {user.career_field || 'No career field'}
               </span>
@@ -288,10 +284,6 @@ export default function AdminUserDetail() {
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">User ID</p>
                     <p className="text-sm text-foreground font-mono">{user.id}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground mb-1">Company</p>
-                    <p className="text-sm text-foreground">{user.company || 'Not specified'}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground mb-1">Career field</p>

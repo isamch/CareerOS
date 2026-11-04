@@ -33,7 +33,6 @@ interface EditUserFormProps {
 
 function EditUserForm({ user, loading, onClose, onSave }: EditUserFormProps) {
   const [name, setName] = useState(user.name);
-  const [company, setCompany] = useState(user.company ?? '');
   const [careerField, setCareerField] = useState(user.career_field ?? '');
   const [timezone, setTimezone] = useState(user.timezone);
   const [bio, setBio] = useState(user.bio ?? '');
@@ -47,7 +46,6 @@ function EditUserForm({ user, loading, onClose, onSave }: EditUserFormProps) {
     if (!name.trim()) return;
     void onSave({
       name: name.trim(),
-      company: company.trim() || null,
       career_field: careerField.trim() || null,
       timezone,
       bio: bio.trim() || null,
@@ -69,25 +67,18 @@ function EditUserForm({ user, loading, onClose, onSave }: EditUserFormProps) {
 
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Input
-          label="Company"
-          value={company}
-          onChange={(event) => setCompany(event.target.value)}
-          placeholder="e.g. Acme Inc."
-        />
-        <Input
           label="Career field"
           value={careerField}
           onChange={(event) => setCareerField(event.target.value)}
           placeholder="e.g. Frontend Developer"
         />
+        <Select
+          label="Timezone"
+          value={timezone}
+          onChange={(event) => setTimezone(event.target.value)}
+          options={timezoneOptions}
+        />
       </div>
-
-      <Select
-        label="Timezone"
-        value={timezone}
-        onChange={(event) => setTimezone(event.target.value)}
-        options={timezoneOptions}
-      />
 
       <Textarea
         label="Bio"
