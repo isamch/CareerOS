@@ -71,15 +71,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     const supabase = createClient();
 
-    supabase.auth.getSession().then(({ data }) => {
+    const initialize = async () => {
+      const rawHash = window.location.hash.startsWith('#')
+        ? window.location.hash.slice(1)
+        : '';
+      const hashParams = new URLSearchParams(rawHash);
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const hashType = hashParams.get('type');
+
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (!error) {
+          window.history.replaceState(
+            {},
+            '',
+            `${window.location.pathname}${window.location.search}`
+          );
+          if (hashType === 'invite' || hashType === 'recovery') {
+            window.location.replace('/reset-password');
+            return;
+          }
+        }
+      }
+
+      const { data } = await supabase.auth.getSession();
       if (cancelled) return;
-      const session = data.session;
-      if (session) {
-        void loadProfile(session);
+      if (data.session) {
+        void loadProfile(data.session);
       } else {
         setIsLoading(false);
       }
-    });
+    };
+
+    void initialize();
 
     const {
       data: { subscription },

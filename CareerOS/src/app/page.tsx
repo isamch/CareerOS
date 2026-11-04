@@ -9,11 +9,19 @@ export default function RootPage() {
 
   useEffect(() => {
     if (isLoading) return;
-    if (isAuthenticated) {
-      router.replace('/dashboard');
-    } else {
-      router.replace('/login');
+
+    const hasAuthParams =
+      window.location.hash.includes('access_token=') ||
+      window.location.search.includes('code=');
+
+    // Supabase email links land here with a session in the URL hash. Give the
+    // auth provider time to process it before deciding to go to /login.
+    if (hasAuthParams && !isAuthenticated) {
+      const timer = window.setTimeout(() => router.replace('/login'), 8000);
+      return () => window.clearTimeout(timer);
     }
+
+    router.replace(isAuthenticated ? '/dashboard' : '/login');
   }, [isAuthenticated, isLoading, router]);
 
   return (
