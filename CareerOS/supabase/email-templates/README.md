@@ -34,6 +34,8 @@ Security notification templates (enabled in Supabase Auth → Emails):
 | Verification method added | `A new verification method was added to your CareerOS account` | `mfa-factor-enrolled-notification.html` |
 | Verification method removed | `A verification method was removed from your CareerOS account` | `mfa-factor-unenrolled-notification.html` |
 
+Only the **Password changed** security notification is enabled. The other security notifications are kept as ready-to-use templates but disabled until the related features exist (email change, phone auth, OAuth identity linking, MFA).
+
 The change-email template is kept in the repository, but the app does not expose
 an email-change option: the account email is fixed.
 
