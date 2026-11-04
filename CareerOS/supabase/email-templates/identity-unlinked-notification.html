@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="x-apple-disable-message-reformatting" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>A sign-in method was removed from your CareerOS account</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+      table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+      img { -ms-interpolation-mode: bicubic; border: 0; height: auto; line-height: 100%; outline: none; text-decoration: none; }
+      body { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+      @media (max-width: 620px) {
+        .email-container { width: 100% !important; }
+        .email-pad { padding-left: 24px !important; padding-right: 24px !important; }
+        .email-title { font-size: 24px !important; line-height: 30px !important; }
+        .email-button { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; }
+        .email-code { font-size: 28px !important; letter-spacing: 6px !important; }
+        .email-tagline { display: none !important; }
+        .email-button-wrap, .email-button-wrap td { width: 100% !important; }
+      }
+      @media (prefers-color-scheme: dark) {
+        .email-body { background-color: #0b1222 !important; }
+        .email-card { background-color: #111c33 !important; border-color: #24304a !important; }
+        .email-heading { color: #f8fafc !important; }
+        .email-text { color: #cbd5e1 !important; }
+        .email-muted { color: #94a3b8 !important; }
+        .email-footer { background-color: #0b1324 !important; border-color: #24304a !important; }
+        .email-url { background-color: #0b1324 !important; border-color: #24304a !important; }
+      }
+    </style>
+  </head>
+  <body class="email-body" style="margin:0;padding:0;background-color:#f4f5fb;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">A sign-in method was removed from your account.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="email-body" style="background-color:#f4f5fb;">
+      <tr>
+        <td align="center" style="padding:32px 12px;">
+          <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" class="email-container" style="width:600px;max-width:600px;background-color:#ffffff;border:1px solid #e6e8f0;border-radius:20px;overflow:hidden;" bgcolor="#ffffff">
+            <tr>
+              <td class="email-pad" style="padding:26px 40px 0;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="left">
+                      <span class="email-heading" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:20px;line-height:24px;font-weight:800;letter-spacing:-0.5px;color:#0f172a;">Career<span style="color:#6c63ff;">OS</span></span>
+                    </td>
+                    <td align="right">
+                      <span class="email-muted email-tagline" style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:9px;line-height:12px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#94a3b8;">Your career, organized</span>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:30px 40px 6px;">
+                <p style="margin:0 0 12px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:16px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:#6c63ff;">Sign-in method removed</p>
+                <h1 class="email-title email-heading" style="margin:0 0 14px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-0.6px;color:#0f172a;">A sign-in method was removed</h1>
+                <p class="email-text" style="margin:0 0 24px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:26px;color:#475569;">Your <strong style="color:#0f172a;">{{ .Provider }}</strong> account was removed as a sign-in method for <strong style="color:#0f172a;">{{ .Email }}</strong>.</p>
+                
+                
+              </td>
+            </tr>
+            <tr>
+              <td class="email-pad" style="padding:24px 40px 26px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #eef0f6;">
+                  <tr>
+                    <td style="padding-top:18px;">
+                      <p class="email-muted" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#94a3b8;">If you did not do this, contact support immediately. <a href="{{ .SiteURL }}/profile" style="color:#6c63ff;text-decoration:none;">Review your account security</a>.</p>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <tr>
+              <td class="email-footer email-pad" style="padding:20px 40px;background-color:#f8fafc;border-top:1px solid #eef0f6;">
+                <p class="email-muted" style="margin:0 0 6px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#94a3b8;">You received this email because of activity on your CareerOS account.</p>
+                <p class="email-muted" style="margin:0 0 6px;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#94a3b8;">CareerOS · <a href="{{ .SiteURL }}" style="color:#6c63ff;text-decoration:none;">{{ .SiteURL }}</a></p>
+                <p class="email-muted" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:11px;line-height:17px;color:#94a3b8;">© 2026 CareerOS. All rights reserved.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

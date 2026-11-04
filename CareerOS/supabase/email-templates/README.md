@@ -22,13 +22,29 @@ contents of the file, then save.
 | Change email address | `Confirm your new CareerOS email` | `change-email.html` |
 | Reauthentication | `Your CareerOS verification code` | `reauthentication.html` |
 
+Security notification templates (enabled in Supabase Auth → Emails):
+
+| Supabase template | Subject | File |
+| --- | --- | --- |
+| Password changed | `Your CareerOS password was changed` | `password-changed-notification.html` |
+| Email changed | `Your CareerOS email was changed` | `email-changed-notification.html` |
+| Phone changed | `Your CareerOS phone number was changed` | `phone-changed-notification.html` |
+| Sign-in method linked | `A new sign-in method was linked to your CareerOS account` | `identity-linked-notification.html` |
+| Sign-in method removed | `A sign-in method was removed from your CareerOS account` | `identity-unlinked-notification.html` |
+| Verification method added | `A new verification method was added to your CareerOS account` | `mfa-factor-enrolled-notification.html` |
+| Verification method removed | `A verification method was removed from your CareerOS account` | `mfa-factor-unenrolled-notification.html` |
+
+The change-email template is kept in the repository, but the app does not expose
+an email-change option: the account email is fixed.
+
 The files use Supabase's built-in Go template variables:
 
-- `{{ .ConfirmationURL }}` — signed confirmation link used by the non-recovery templates
-- `{{ .TokenHash }}` — recovery token hash used by the custom reset link
+- `{{ .TokenHash }}` — used by confirm-signup, invite, magic-link and recovery custom links
+- `{{ .ConfirmationURL }}` — used by the change-email template
 - `{{ .Token }}` — 6-digit OTP (used by reauthentication)
 - `{{ .SiteURL }}` — project Site URL
-- `{{ .NewEmail }}` — new address for the change-email flow
+- `{{ .Email }}`, `{{ .NewEmail }}`, `{{ .OldEmail }}` — account email context
+- `{{ .Provider }}`, `{{ .FactorType }}`, `{{ .OldPhone }}`, `{{ .Phone }}` — security notification context
 
 The confirm-signup template links to
 `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup&next=/dashboard`.
