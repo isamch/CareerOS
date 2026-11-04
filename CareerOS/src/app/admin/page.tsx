@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FloatingMenu } from '@/components/ui/FloatingMenu';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { RoleChangeModal } from '@/components/admin/RoleChangeModal';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   deleteUser as removeUser,
@@ -35,11 +36,12 @@ import { formatDate, getInitials } from '@/lib/utils';
 import { Role, type User } from '@/lib/types';
 
 function exportUsersCSV(users: User[]) {
-  const headers = ['Name', 'Email', 'Role', 'Career Field', 'Timezone', 'Joined'];
+  const headers = ['Name', 'Email', 'Role', 'Company', 'Career Field', 'Timezone', 'Joined'];
   const rows = users.map(u => [
     u.name,
     u.email,
     u.role,
+    u.company || '',
     u.career_field || '',
     u.timezone,
     formatDate(u.created_at)
@@ -56,7 +58,7 @@ function exportUsersCSV(users: User[]) {
 
 export default function AdminDashboard() {
   const router = useRouter();
-  const { isAdmin } = useAuth();
+  const { isAdmin, user: currentUser } = useAuth();
   const toast = useToast();
   const { data: usersData, setData: setUsers, loading: usersLoading } = useAsyncData(() => listUsers(), []);
   const { data: applicationsData } = useAsyncData(() => listApplications(), []);
@@ -65,9 +67,9 @@ export default function AdminDashboard() {
   const applications = applicationsData ?? [];
   const companies = companiesData ?? [];
   const [actionUserId, setActionUserId] = useState<string | null>(null);
-  const [roleMenuUserId, setRoleMenuUserId] = useState<string | null>(null);
+  const [roleUser, setRoleUser] = useState<User | null>(null);
+  const [roleLoading, setRoleLoading] = useState(false);
   const [deleteUserId, setDeleteUserId] = useState<string | null>(null);
-  const [busyRoleUserId, setBusyRoleUserId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const actionBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -76,25 +78,28 @@ export default function AdminDashboard() {
     setActionUserId(userId);
   }, []);
 
-  const toggleRole = useCallback(
-    async (userId: string) => {
-      const user = users.find((u) => u.id === userId);
-      if (!user || busyRoleUserId) return;
-      const nextRole = user.role === Role.ADMIN ? Role.USER : Role.ADMIN;
-      setBusyRoleUserId(userId);
-      setRoleMenuUserId(null);
-      setActionUserId(null);
+  const changeRole = useCallback(
+    async (role: Role) => {
+      if (!roleUser || roleLoading) return;
+      const target = roleUser;
+      setRoleLoading(true);
       try {
-        await setUserRole(userId, nextRole);
-        setUsers((prev) => (prev ?? []).map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
-        toast.success(`Role updated to ${nextRole.toLowerCase()}.`);
+        await setUserRole(target.id, role);
+        setUsers((prev) => (prev ?? []).map((u) => (u.id === target.id ? { ...u, role } : u)));
+        if (target.id === currentUser?.id) {
+          toast.success('Your role was updated. Redirecting...');
+          window.location.assign('/dashboard');
+          return;
+        }
+        setRoleUser(null);
+        toast.success(`${target.name} is now ${role.toLowerCase()}.`);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : 'Could not update the role');
       } finally {
-        setBusyRoleUserId(null);
+        setRoleLoading(false);
       }
     },
-    [users, setUsers, busyRoleUserId, toast]
+    [roleUser, roleLoading, setUsers, currentUser?.id, toast]
   );
 
   const deleteUser = useCallback(async () => {
@@ -198,6 +203,7 @@ export default function AdminDashboard() {
               <tr>
                 <th className="px-6 py-4 font-medium">User</th>
                 <th className="px-6 py-4 font-medium">Role</th>
+                <th className="px-6 py-4 font-medium">Company</th>
                 <th className="px-6 py-4 font-medium">Career Field</th>
                 <th className="px-6 py-4 font-medium">Joined</th>
                 <th className="px-6 py-4 font-medium text-right">Actions</th>
@@ -225,13 +231,25 @@ export default function AdminDashboard() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    {user.role === 'ADMIN' ?
-                  <Badge variant="primary" className="gap-1">
-                        <Shield className="w-3 h-3" /> Admin
-                      </Badge> :
+                    <div className="flex items-center gap-2">
+                      {user.role === 'ADMIN' ?
+                    <Badge variant="primary" className="gap-1">
+                          <Shield className="w-3 h-3" /> Admin
+                        </Badge> :
 
-                  <Badge variant="outline">User</Badge>
-                  }
+                    <Badge variant="outline">User</Badge>
+                    }
+                      <button
+                        type="button"
+                        onClick={() => setRoleUser(user)}
+                        className="text-xs font-medium text-primary hover:underline"
+                      >
+                        Change
+                      </button>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground">
+                    {user.company || 'Not specified'}
                   </td>
                   <td className="px-6 py-4 text-muted-foreground">
                     {user.career_field || 'Not specified'}
@@ -273,11 +291,15 @@ export default function AdminDashboard() {
             View User
           </button>
           <button
-            onClick={() => { setRoleMenuUserId(actionUserId); setActionUserId(null); }}
+            onClick={() => {
+              const target = users.find((u) => u.id === actionUserId);
+              if (target) setRoleUser(target);
+              setActionUserId(null);
+            }}
             className="w-full flex items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-primary/10 transition-colors"
           >
             <UserCog className="w-4 h-4 text-muted-foreground" />
-            Edit Role
+            Change Role
           </button>
           <div className="h-px bg-border my-1" />
           <button
@@ -290,33 +312,16 @@ export default function AdminDashboard() {
         </div>
       </FloatingMenu>
 
-      <FloatingMenu
-        open={!!roleMenuUserId}
-        onClose={() => { setRoleMenuUserId(null); setActionUserId(null); }}
-        triggerRef={actionBtnRef}
-        width={180}
-        align="right"
-      >
-        <div className="py-1">
-          {roleMenuUserId && (users.find(u => u.id === roleMenuUserId)?.role === Role.ADMIN ? (
-            <button
-              onClick={() => roleMenuUserId && toggleRole(roleMenuUserId)}
-              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 transition-colors"
-            >
-              <UserCog className="w-4 h-4 text-muted-foreground" />
-              Demote to User
-            </button>
-          ) : (
-            <button
-              onClick={() => roleMenuUserId && toggleRole(roleMenuUserId)}
-              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-foreground hover:bg-primary/10 transition-colors"
-            >
-              <Shield className="w-4 h-4 text-primary" />
-              Promote to Admin
-            </button>
-          ))}
-        </div>
-      </FloatingMenu>
+      <RoleChangeModal
+        isOpen={!!roleUser}
+        onClose={() => setRoleUser(null)}
+        userId={roleUser?.id ?? ''}
+        userName={roleUser?.name ?? ''}
+        currentRole={roleUser?.role ?? Role.USER}
+        isSelf={roleUser?.id === currentUser?.id}
+        loading={roleLoading}
+        onConfirm={changeRole}
+      />
 
       <DeleteConfirmModal
         isOpen={!!deleteUserId}

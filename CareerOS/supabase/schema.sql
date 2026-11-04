@@ -58,6 +58,7 @@ create table profiles (
   email text not null,
   role user_role not null default 'USER',
   career_field text,
+  company text,
   bio text,
   avatar text,
   timezone text not null default 'UTC',
@@ -278,13 +279,14 @@ create trigger trg_agent_conv_updated before update on agent_conversations for e
 
 -- auto-create a profile row when a user signs up
 create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
-  insert into public.profiles (id, name, email)
+  insert into public.profiles (id, name, email, role)
   values (
     new.id,
     coalesce(new.raw_user_meta_data ->> 'name', split_part(new.email, '@', 1)),
-    new.email
+    new.email,
+    'USER'
   );
   return new;
 end $$;
@@ -294,7 +296,7 @@ for each row execute function public.handle_new_user();
 
 -- deleting a profile (admin action) also removes the auth account
 create or replace function public.delete_auth_user()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   delete from auth.users where id = old.id;
   return null;
@@ -305,23 +307,38 @@ for each row execute function public.delete_auth_user();
 
 -- is the current user an admin?
 create or replace function public.is_admin()
-returns boolean language sql stable security definer set search_path = public as $$
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select exists (select 1 from profiles where id = auth.uid() and role = 'ADMIN');
 $$;
 
 -- admin-only role change (clients cannot escalate their own role)
 create or replace function public.set_user_role(target uuid, new_role user_role)
-returns void language plpgsql security definer set search_path = public as $$
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   if not public.is_admin() then
     raise exception 'not allowed';
   end if;
-  update profiles set role = new_role where id = target;
+  perform set_config('careeros.role_change_ok', 'on', true);
+  update public.profiles set role = new_role where id = target;
+  perform set_config('careeros.role_change_ok', '', true);
+end $$;
+
+-- rejects any role change that does not come from set_user_role() (or the service role)
+create or replace function public.guard_profile_role()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.role is distinct from old.role
+     and coalesce(current_setting('careeros.role_change_ok', true), '') <> 'on'
+     and coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role'
+  then
+    raise exception 'role changes are not allowed';
+  end if;
+  return new;
 end $$;
 
 -- admin-only aggregate counts for a user (no personal content)
 create or replace function public.admin_user_overview(target uuid)
-returns json language plpgsql stable security definer set search_path = public as $$
+returns json language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   if not public.is_admin() then
     raise exception 'not allowed';
@@ -335,11 +352,14 @@ begin
     'cvs', (select count(*) from cvs where user_id = target)
   );
 end $$;
+revoke all on function public.set_user_role(uuid, user_role) from public, anon;
+revoke all on function public.admin_user_overview(uuid) from public, anon;
+grant execute on function public.set_user_role(uuid, user_role) to authenticated;
 grant execute on function public.admin_user_overview(uuid) to authenticated;
 
 -- ownership check for polymorphic comments / custom fields
 create or replace function public.owns_entity(p_type entity_type, p_id uuid)
-returns boolean language sql stable security definer set search_path = public as $$
+returns boolean language sql stable security definer set search_path = public, pg_temp as $$
   select case p_type
     when 'company' then exists (select 1 from companies where id = p_id and user_id = auth.uid())
     when 'application' then exists (select 1 from applications where id = p_id and user_id = auth.uid())
@@ -371,8 +391,14 @@ create policy "profiles_delete" on profiles for delete using (public.is_admin())
 create policy "profiles_update" on profiles for update using (id = auth.uid() or public.is_admin())
   with check (id = auth.uid() or public.is_admin());
 -- role can only be changed through set_user_role(), never from the client
-revoke update on profiles from authenticated;
-grant update (name, career_field, bio, avatar, timezone) on profiles to authenticated;
+revoke update on profiles from anon, authenticated;
+grant update (name, career_field, company, bio, avatar, timezone) on profiles to authenticated;
+revoke insert on profiles from anon, authenticated;
+grant insert (id, name, email) on profiles to authenticated;
+
+drop trigger if exists trg_profiles_guard_role on profiles;
+create trigger trg_profiles_guard_role before update on profiles
+for each row execute function public.guard_profile_role();
 
 create policy "projects_rw" on projects for all   using (user_id = auth.uid())
   with check (user_id = auth.uid());

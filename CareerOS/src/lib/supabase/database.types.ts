@@ -17,6 +17,7 @@ export type ProfileRow = {
   email: string;
   role: UserRole;
   career_field: string | null;
+  company: string | null;
   bio: string | null;
   avatar: string | null;
   timezone: string;

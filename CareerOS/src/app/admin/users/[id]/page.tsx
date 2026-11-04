@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 
 import { motion, AnimatePresence } from 'framer-motion';
@@ -7,17 +7,23 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Input } from '@/components/ui/Input';
-import { Textarea } from '@/components/ui/Textarea';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { RoleChangeModal } from '@/components/admin/RoleChangeModal';
+import { EditUserModal } from '@/components/admin/EditUserModal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DetailSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 
+import { Role, type User } from '@/lib/types';
 import {
-  User
-} from '@/lib/types';
-import { adminUserOverview, deleteUser, getProfile, updateUserProfile } from '@/lib/data';
+  adminUserOverview,
+  deleteUser,
+  getProfile,
+  setUserRole,
+  updateUserProfile,
+} from '@/lib/data';
+import type { ProfilePatch } from '@/lib/data';
+import { useAuth } from '@/contexts/AuthContext';
 import type { AdminUserOverview } from '@/lib/data/admin';
 import { getInitials, formatDate, formatRelativeDate } from '@/lib/utils';
 import {
@@ -30,89 +36,11 @@ import {
   Trash2,
   FileText,
   Building2,
-  Edit2
+  Edit2,
+  UserCog
 } from 'lucide-react';
 
 type TabType = 'overview' | 'applications';
-
-function InlineEdit({ value, onSave, type = 'text', placeholder }: {
-  value: string;
-  onSave: (val: string) => void;
-  type?: 'text' | 'textarea';
-  placeholder?: string;
-}) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [tempValue, setTempValue] = useState(value);
-  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (isEditing && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [isEditing]);
-
-  useEffect(() => {
-    if (!isEditing) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (inputRef.current && !inputRef.current.contains(e.target as Node)) {
-        setIsEditing(false);
-        if (tempValue !== value) onSave(tempValue);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isEditing, tempValue, value, onSave]);
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && type !== 'textarea') {
-      setIsEditing(false);
-      if (tempValue !== value) onSave(tempValue);
-    }
-    if (e.key === 'Escape') {
-      setTempValue(value);
-      setIsEditing(false);
-    }
-  };
-
-  if (isEditing) {
-    if (type === 'textarea') {
-      return (
-        <Textarea
-          ref={inputRef as any}
-          value={tempValue}
-          onChange={e => setTempValue(e.target.value)}
-          onBlur={() => { setIsEditing(false); if (tempValue !== value) onSave(tempValue); }}
-          onKeyDown={handleKeyDown}
-          className="min-h-[80px] text-sm bg-background border-primary/50 w-full text-foreground"
-          placeholder={placeholder}
-        />
-      );
-    }
-    return (
-      <Input
-        ref={inputRef as any}
-        value={tempValue}
-        onChange={e => setTempValue(e.target.value)}
-        onBlur={() => { setIsEditing(false); if (tempValue !== value) onSave(tempValue); }}
-        onKeyDown={handleKeyDown}
-        className="text-sm bg-background border-primary/50 w-full text-foreground"
-        placeholder={placeholder}
-      />
-    );
-  }
-
-  return (
-    <button
-      onClick={() => { setTempValue(value); setIsEditing(true); }}
-      className="group flex items-center gap-2 text-left hover:bg-primary/5 rounded-md px-1.5 -mx-1.5 py-0.5 transition-colors"
-    >
-      <span className={value ? '' : 'text-muted-foreground italic'}>
-        {value || placeholder || 'Click to edit'}
-      </span>
-      <Edit2 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-    </button>
-  );
-}
 
 export default function AdminUserDetail() {
   const params = useParams<{ id: string }>();
@@ -132,6 +60,11 @@ export default function AdminUserDetail() {
   });
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [roleModalOpen, setRoleModalOpen] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [roleLoading, setRoleLoading] = useState(false);
+  const { user: currentUser } = useAuth();
 
   useEffect(() => {
     let cancelled = false;
@@ -153,13 +86,39 @@ export default function AdminUserDetail() {
     };
   }, [params.id, toast]);
 
-  const updateUser = async (field: 'name' | 'career_field' | 'bio', value: string) => {
-    setUser(prev => prev ? { ...prev, [field]: value } : prev);
+  const handleSaveProfile = async (patch: ProfilePatch) => {
+    if (!user) return;
+    setProfileLoading(true);
     try {
-      await updateUserProfile(params.id, { [field]: value });
+      const updated = await updateUserProfile(user.id, patch);
+      setUser(updated);
+      setEditModalOpen(false);
       toast.success('User updated.');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not update the user');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleRoleChange = async (role: Role) => {
+    if (!user) return;
+    const target = user;
+    setRoleLoading(true);
+    try {
+      await setUserRole(target.id, role);
+      if (target.id === currentUser?.id) {
+        toast.success('Your role was updated. Redirecting...');
+        window.location.assign('/dashboard');
+        return;
+      }
+      setUser({ ...target, role });
+      setRoleModalOpen(false);
+      toast.success(`Role updated to ${role.toLowerCase()}.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not update the role');
+    } finally {
+      setRoleLoading(false);
     }
   };
 
@@ -226,19 +185,13 @@ export default function AdminUserDetail() {
 
       {/* Hero Header */}
       <Card padding="lg" className="mb-6">
-        <div className="flex items-start gap-5">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <div className="w-16 h-16 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xl shrink-0">
             {getInitials(user.name)}
           </div>
           <div className="flex-1 min-w-0 space-y-2">
             <div className="flex items-center gap-3 flex-wrap">
-              <div className="text-xl font-bold text-foreground">
-                <InlineEdit
-                  value={user.name}
-                  onSave={v => updateUser('name', v)}
-                  placeholder="User name"
-                />
-              </div>
+              <h1 className="text-xl font-bold text-foreground">{user.name}</h1>
               {user.role === 'ADMIN' ?
                 <Badge variant="primary" className="gap-1"><Shield className="w-3 h-3" /> Admin</Badge> :
                 <Badge variant="outline">User</Badge>
@@ -250,22 +203,29 @@ export default function AdminUserDetail() {
                 <span className="text-sm text-muted-foreground">{user.email}</span>
               </span>
               <span className="flex items-center gap-1.5">
+                <Building2 className="w-3.5 h-3.5" />
+                {user.company || 'No company'}
+              </span>
+              <span className="flex items-center gap-1.5">
                 <Briefcase className="w-3.5 h-3.5" />
-                <InlineEdit value={user.career_field || ''} onSave={v => updateUser('career_field', v)} placeholder="Career field" />
+                {user.career_field || 'No career field'}
               </span>
               <span className="flex items-center gap-1.5">
                 <Globe className="w-3.5 h-3.5" />
                 {user.timezone}
               </span>
             </div>
-            <div className="text-sm">
-              <InlineEdit
-                value={user.bio || ''}
-                onSave={v => updateUser('bio', v)}
-                type="textarea"
-                placeholder="No bio yet"
-              />
-            </div>
+            <p className={user.bio ? 'text-sm text-muted-foreground' : 'text-sm italic text-muted-foreground'}>
+              {user.bio || 'No bio yet'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:shrink-0">
+            <Button variant="outline" size="sm" onClick={() => setEditModalOpen(true)}>
+              <Edit2 className="w-4 h-4" /> Edit profile
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setRoleModalOpen(true)}>
+              <UserCog className="w-4 h-4" /> Change role
+            </Button>
           </div>
         </div>
       </Card>
@@ -330,6 +290,14 @@ export default function AdminUserDetail() {
                     <p className="text-sm text-foreground font-mono">{user.id}</p>
                   </div>
                   <div>
+                    <p className="text-xs text-muted-foreground mb-1">Company</p>
+                    <p className="text-sm text-foreground">{user.company || 'Not specified'}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-muted-foreground mb-1">Career field</p>
+                    <p className="text-sm text-foreground">{user.career_field || 'Not specified'}</p>
+                  </div>
+                  <div>
                     <p className="text-xs text-muted-foreground mb-1">Timezone</p>
                     <p className="text-sm text-foreground">{user.timezone}</p>
                   </div>
@@ -382,6 +350,25 @@ export default function AdminUserDetail() {
           )}
         </motion.div>
       </AnimatePresence>
+
+      <EditUserModal
+        isOpen={editModalOpen}
+        onClose={() => setEditModalOpen(false)}
+        user={user}
+        loading={profileLoading}
+        onSave={handleSaveProfile}
+      />
+
+      <RoleChangeModal
+        isOpen={roleModalOpen}
+        onClose={() => setRoleModalOpen(false)}
+        userId={user.id}
+        userName={user.name}
+        currentRole={user.role}
+        isSelf={user.id === currentUser?.id}
+        loading={roleLoading}
+        onConfirm={handleRoleChange}
+      />
 
       <DeleteConfirmModal
         isOpen={showDeleteModal}

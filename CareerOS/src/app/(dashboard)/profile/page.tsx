@@ -86,6 +86,7 @@ export default function ProfilePage() {
       await updateProfile({
         name: (formData.get('name') as string) || user?.name || '',
         career_field: (formData.get('career_field') as string) || null,
+        company: (formData.get('company') as string) || null,
         bio: (formData.get('bio') as string) || null,
         timezone: timezoneValue
       });
@@ -211,11 +212,20 @@ export default function ProfilePage() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <Input
+                        label="Company"
+                        name="company"
+                        defaultValue={user.company}
+                        placeholder="e.g. Acme Inc."
+                      />
+                      <Input
                         label="Career Field"
                         name="career_field"
                         defaultValue={user.career_field}
                         placeholder="e.g. Frontend Developer"
                       />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                       <div data-dropdown onClick={(e) => e.stopPropagation()} className="space-y-1.5">
                         <label className="block text-sm font-medium leading-5 text-foreground">Timezone</label>
                         <button

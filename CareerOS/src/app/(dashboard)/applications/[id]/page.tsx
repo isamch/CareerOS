@@ -348,6 +348,7 @@ function ApplicationDetailPageContent() {
   const { user } = useAuth();
   const toast = useToast();
   const [app, setApp] = useState<Application | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const tabParam = searchParams.get('tab');
   const activeTab: TabType = TAB_IDS.includes(tabParam as TabType)
     ? (tabParam as TabType)
@@ -445,6 +446,9 @@ function ApplicationDetailPageContent() {
       })
       .catch((error: unknown) => {
         console.error('Could not load the application', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
 
     return () => {
@@ -472,10 +476,26 @@ function ApplicationDetailPageContent() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  if (!app) {
+  if (isLoading) {
     return (
       <DashboardLayout title="Loading..." subtitle="">
         <DetailSkeleton />
+      </DashboardLayout>
+    );
+  }
+
+  if (!app) {
+    return (
+      <DashboardLayout title="Application Not Found" subtitle="">
+        <EmptyState
+          icon={Briefcase}
+          title="Application not found"
+          description="This application may have been deleted, or it belongs to another account."
+        >
+          <Button variant="outline" onClick={() => router.push('/applications')}>
+            Back to Applications
+          </Button>
+        </EmptyState>
       </DashboardLayout>
     );
   }

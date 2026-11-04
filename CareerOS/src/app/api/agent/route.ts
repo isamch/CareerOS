@@ -5,12 +5,45 @@ import { createAgentTools } from '@/lib/ai/tools';
 
 export const maxDuration = 60;
 
+const MAX_MESSAGES = 30;
+const MAX_TOTAL_CHARS = 20_000;
+const MAX_BODY_BYTES = 1_000_000;
+const RATE_LIMIT = 20;
+const RATE_WINDOW_MS = 60_000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function isRateLimited(userId: string): boolean {
+  const now = Date.now();
+  const bucket = rateBuckets.get(userId);
+
+  if (!bucket || bucket.resetAt <= now) {
+    if (rateBuckets.size > 5000) {
+      rateBuckets.forEach((value, key) => {
+        if (value.resetAt <= now) rateBuckets.delete(key);
+      });
+    }
+    rateBuckets.set(userId, { count: 1, resetAt: now + RATE_WINDOW_MS });
+    return false;
+  }
+
+  bucket.count += 1;
+  return bucket.count > RATE_LIMIT;
+}
+
 function messageText(message: UIMessage): string {
   return message.parts
     .filter((part): part is Extract<UIMessage['parts'][number], { type: 'text' }> => part.type === 'text')
     .map((part) => part.text)
     .join('\n')
     .trim();
+}
+
+function uiMessagesTooLarge(messages: UIMessage[]): boolean {
+  if (messages.length > MAX_MESSAGES) return true;
+  const totalChars = messages.reduce((total, message) => total + messageText(message).length, 0);
+  return totalChars > MAX_TOTAL_CHARS;
 }
 
 function buildInstructions(): string {
@@ -46,11 +79,23 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  if (isRateLimited(user.id)) {
+    return Response.json({ error: 'Too many requests. Try again in a minute.' }, { status: 429 });
+  }
+
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) {
+    return Response.json({ error: 'Request body is too large.' }, { status: 413 });
+  }
+
   let payload: { messages?: UIMessage[]; conversationId?: string | null };
   try {
     payload = await req.json();
   } catch {
     return Response.json({ error: 'Invalid JSON body.' }, { status: 400 });
+  }
+
+  if (uiMessagesTooLarge(payload.messages ?? [])) {
+    return Response.json({ error: 'The conversation is too long for one request.' }, { status: 400 });
   }
 
   const uiMessages = payload.messages ?? [];
@@ -60,6 +105,10 @@ export async function POST(req: Request) {
   }
 
   let conversationId = payload.conversationId ?? null;
+
+  if (conversationId && !UUID_RE.test(conversationId)) {
+    return Response.json({ error: 'Invalid conversation id.' }, { status: 400 });
+  }
 
   if (conversationId) {
     const { data: conversation, error } = await supabase

@@ -210,6 +210,7 @@ function CompanyDetailPageContent() {
   const { user } = useAuth();
   const toast = useToast();
   const [company, setCompany] = useState<Company | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const [companyApps, setCompanyApps] = useState<Application[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
 
@@ -281,6 +282,9 @@ function CompanyDetailPageContent() {
       })
       .catch((error: unknown) => {
         console.error('Could not load the company', error);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
       });
 
     return () => {
@@ -288,10 +292,26 @@ function CompanyDetailPageContent() {
     };
   }, [id]);
 
-  if (!company) {
+  if (isLoading) {
     return (
       <DashboardLayout title="Loading..." subtitle="">
         <DetailSkeleton />
+      </DashboardLayout>
+    );
+  }
+
+  if (!company) {
+    return (
+      <DashboardLayout title="Company Not Found" subtitle="">
+        <EmptyState
+          icon={Building2}
+          title="Company not found"
+          description="This company may have been deleted, or it belongs to another account."
+        >
+          <Button variant="outline" onClick={() => router.push('/companies')}>
+            Back to Companies
+          </Button>
+        </EmptyState>
       </DashboardLayout>
     );
   }
