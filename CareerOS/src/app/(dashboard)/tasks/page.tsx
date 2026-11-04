@@ -316,18 +316,17 @@ function TasksPageContent() {
       : selectedTask
         ? toTaskDraft(selectedTask)
         : null;
-  const draftDirty = useMemo(() => {
-    if (!selectedTask || !taskDraft || taskDraft.id !== selectedTask.id) return false;
-    return (
-      taskDraft.title !== selectedTask.title ||
+  const draftDirty =
+    !!selectedTask &&
+    !!taskDraft &&
+    taskDraft.id === selectedTask.id &&
+    (taskDraft.title !== selectedTask.title ||
       taskDraft.description !== (selectedTask.description ?? '') ||
       taskDraft.type !== selectedTask.type ||
       taskDraft.status !== selectedTask.status ||
       taskDraft.priority !== selectedTask.priority ||
       taskDraft.progress !== selectedTask.progress ||
-      taskDraft.due_date !== (selectedTask.due_date ? selectedTask.due_date.slice(0, 10) : '')
-    );
-  }, [selectedTask, taskDraft]);
+      taskDraft.due_date !== (selectedTask.due_date ? selectedTask.due_date.slice(0, 10) : ''));
 
   // Calculate project progress
   const doneTasks = projectTasks.filter(

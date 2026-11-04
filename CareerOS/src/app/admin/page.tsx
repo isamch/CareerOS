@@ -58,6 +58,7 @@ function exportUsersCSV(users: User[]) {
 export default function AdminDashboard() {
   const router = useRouter();
   const { isAdmin, user: currentUser } = useAuth();
+  const currentUserId = currentUser?.id;
   const toast = useToast();
   const { data: usersData, setData: setUsers, loading: usersLoading } = useAsyncData(() => listUsers(), []);
   const { data: applicationsData } = useAsyncData(() => listApplications(), []);
@@ -85,7 +86,7 @@ export default function AdminDashboard() {
       try {
         await setUserRole(target.id, role);
         setUsers((prev) => (prev ?? []).map((u) => (u.id === target.id ? { ...u, role } : u)));
-        if (target.id === currentUser?.id) {
+        if (target.id === currentUserId) {
           toast.success('Your role was updated. Redirecting...');
           window.location.assign('/dashboard');
           return;
@@ -98,7 +99,7 @@ export default function AdminDashboard() {
         setRoleLoading(false);
       }
     },
-    [roleUser, roleLoading, setUsers, currentUser?.id, toast]
+    [roleUser, roleLoading, setUsers, currentUserId, toast]
   );
 
   const deleteUser = useCallback(async () => {
@@ -313,7 +314,7 @@ export default function AdminDashboard() {
         userId={roleUser?.id ?? ''}
         userName={roleUser?.name ?? ''}
         currentRole={roleUser?.role ?? Role.USER}
-        isSelf={roleUser?.id === currentUser?.id}
+        isSelf={roleUser?.id === currentUserId}
         loading={roleLoading}
         onConfirm={changeRole}
       />

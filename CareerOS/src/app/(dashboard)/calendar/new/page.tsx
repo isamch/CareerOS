@@ -56,6 +56,75 @@ const makeQuickDate = (daysToAdd: number) => {
 
 const selectBtnClass = "w-full h-10 px-3 rounded-lg border border-border bg-muted text-sm text-left flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary hover:border-primary/40 hover:bg-muted/80 transition-all";
 
+// Calendar grid component
+const CalendarGrid = ({ calDate, setCalDate, onSelect, selectedVal }: {
+  calDate: Date; setCalDate: (d: Date) => void; onSelect: (dateStr: string) => void; selectedVal: string;
+}) => {
+  const yr = calDate.getFullYear();
+  const mo = calDate.getMonth();
+  const firstDay = new Date(yr, mo, 1).getDay();
+  const daysInMonth = new Date(yr, mo + 1, 0).getDate();
+  const daysInPrevMonth = new Date(yr, mo, 0).getDate();
+  const today = new Date();
+  const cells: React.ReactNode[] = [];
+  for (let i = 0; i < firstDay; i++) {
+    const day = daysInPrevMonth - firstDay + i + 1;
+    cells.push(
+      <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo - 1, day))}>
+        {day}
+      </button>
+    );
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    const isSelected = selectedVal === dateStr;
+    const isToday = today.getDate() === day && today.getMonth() === mo && today.getFullYear() === yr;
+    cells.push(
+      <button
+        key={`cur-${day}`}
+        type="button"
+        onClick={() => onSelect(dateStr)}
+        className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
+          isSelected ? 'bg-primary text-white' :
+          isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
+          'text-foreground hover:bg-primary/10'
+        }`}
+      >
+        {day}
+      </button>
+    );
+  }
+  const remaining = 42 - cells.length;
+  for (let i = 1; i <= remaining; i++) {
+    cells.push(
+      <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo + 1, i))}>
+        {i}
+      </button>
+    );
+  }
+  return (
+    <div className="p-3">
+      <div className="flex items-center justify-between mb-3">
+        <button type="button" onClick={() => setCalDate(new Date(yr, mo - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+          <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
+        </button>
+        <span className="text-sm font-semibold text-foreground">
+          {calDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        </span>
+        <button type="button" onClick={() => setCalDate(new Date(yr, mo + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
+          <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-0.5 mb-1">
+        {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
+          <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
+        ))}
+      </div>
+      <div className="grid grid-cols-7 gap-0.5">{cells}</div>
+    </div>
+  );
+};
+
 export default function NewEventPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'core' | 'schedule' | 'details'>('core');
@@ -158,74 +227,6 @@ export default function NewEventPage() {
     return d.toLocaleDateString('default', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
   };
 
-  // Calendar grid component
-  const CalendarGrid = ({ calDate, setCalDate, onSelect, selectedVal }: {
-    calDate: Date; setCalDate: (d: Date) => void; onSelect: (dateStr: string) => void; selectedVal: string;
-  }) => {
-    const yr = calDate.getFullYear();
-    const mo = calDate.getMonth();
-    const firstDay = new Date(yr, mo, 1).getDay();
-    const daysInMonth = new Date(yr, mo + 1, 0).getDate();
-    const daysInPrevMonth = new Date(yr, mo, 0).getDate();
-    const today = new Date();
-    const cells: React.ReactNode[] = [];
-    for (let i = 0; i < firstDay; i++) {
-      const day = daysInPrevMonth - firstDay + i + 1;
-      cells.push(
-        <button key={`prev-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo - 1, day))}>
-          {day}
-        </button>
-      );
-    }
-    for (let day = 1; day <= daysInMonth; day++) {
-      const dateStr = `${yr}-${String(mo + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const isSelected = selectedVal === dateStr;
-      const isToday = today.getDate() === day && today.getMonth() === mo && today.getFullYear() === yr;
-      cells.push(
-        <button
-          key={`cur-${day}`}
-          type="button"
-          onClick={() => onSelect(dateStr)}
-          className={`w-8 h-8 text-xs rounded-md transition-colors flex items-center justify-center font-medium ${
-            isSelected ? 'bg-primary text-white' :
-            isToday ? 'bg-primary/10 text-primary ring-1 ring-primary/30' :
-            'text-foreground hover:bg-primary/10'
-          }`}
-        >
-          {day}
-        </button>
-      );
-    }
-    const remaining = 42 - cells.length;
-    for (let i = 1; i <= remaining; i++) {
-      cells.push(
-        <button key={`next-${i}`} type="button" className="w-8 h-8 text-xs rounded-md text-muted-foreground/40 hover:bg-muted/50 transition-colors flex items-center justify-center" onClick={() => setCalDate(new Date(yr, mo + 1, i))}>
-          {i}
-        </button>
-      );
-    }
-    return (
-      <div className="p-3">
-        <div className="flex items-center justify-between mb-3">
-          <button type="button" onClick={() => setCalDate(new Date(yr, mo - 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
-            <ChevronDown className="w-4 h-4 text-muted-foreground rotate-90" />
-          </button>
-          <span className="text-sm font-semibold text-foreground">
-            {calDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </span>
-          <button type="button" onClick={() => setCalDate(new Date(yr, mo + 1, 1))} className="p-1 rounded hover:bg-primary/10 transition-colors">
-            <ChevronDown className="w-4 h-4 text-muted-foreground -rotate-90" />
-          </button>
-        </div>
-        <div className="grid grid-cols-7 gap-0.5 mb-1">
-          {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
-            <div key={d} className="text-[10px] font-semibold text-muted-foreground text-center py-1">{d}</div>
-          ))}
-        </div>
-        <div className="grid grid-cols-7 gap-0.5">{cells}</div>
-      </div>
-    );
-  };
 
   return (
     <DashboardLayout title="New Event" subtitle="Record full details of your new calendar event">

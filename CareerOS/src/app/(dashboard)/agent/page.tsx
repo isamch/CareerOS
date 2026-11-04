@@ -102,7 +102,6 @@ export default function AgentPage() {
   const [loadingConversation, setLoadingConversation] = useState(false);
   const [isDeletingConversation, setIsDeletingConversation] = useState(false);
 
-  const activeIdRef = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -122,18 +121,17 @@ export default function AgentPage() {
     () =>
       new DefaultChatTransport({
         api: '/api/agent',
-        body: () => ({ conversationId: activeIdRef.current }),
+        body: { conversationId },
         fetch: async (input, init) => {
           const response = await fetch(input, init);
           const newId = response.headers.get('x-conversation-id');
-          if (newId && newId !== activeIdRef.current) {
-            activeIdRef.current = newId;
+          if (newId && newId !== conversationId) {
             setConversationId(newId);
           }
           return response;
         },
       }),
-    []
+    [conversationId]
   );
 
   const { messages, sendMessage, setMessages, status, stop, regenerate, error } = useChat({
@@ -151,11 +149,10 @@ export default function AgentPage() {
   }, [messages, status]);
 
   const openConversation = async (conversation: AgentConversation) => {
-    if (isBusy || conversation.id === activeIdRef.current) return;
+    if (isBusy || conversation.id === conversationId) return;
     setLoadingConversation(true);
     try {
       const rows = await listAgentMessages(conversation.id);
-      activeIdRef.current = conversation.id;
       setConversationId(conversation.id);
       setMessages(toUIMessages(rows));
     } catch (loadError) {
@@ -167,7 +164,6 @@ export default function AgentPage() {
 
   const startNewChat = () => {
     if (isBusy) return;
-    activeIdRef.current = null;
     setConversationId(null);
     setMessages([]);
     setInput('');
@@ -199,7 +195,7 @@ export default function AgentPage() {
     try {
       await deleteAgentConversation(deleteTarget.id);
       setConversations((prev) => prev.filter((conversation) => conversation.id !== deleteTarget.id));
-      if (activeIdRef.current === deleteTarget.id) startNewChat();
+      if (conversationId === deleteTarget.id) startNewChat();
       setDeleteTarget(null);
       toast.success('Conversation deleted.');
     } catch (deleteError) {
