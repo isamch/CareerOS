@@ -4,6 +4,8 @@ Branded HTML templates for every Supabase Auth email context used by CareerOS.
 Each file is a complete template that can be pasted directly into the Supabase
 Dashboard.
 
+All templates are table-based, responsive, use inline styles, and include a dark-mode stylesheet for clients that support `prefers-color-scheme`.
+
 ## Where to paste them
 
 Supabase Dashboard → **Authentication** → **Emails** → **Email Templates**.
