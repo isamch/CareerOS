@@ -1,4 +1,5 @@
 import { db, getCurrentUserId, handleError, required } from './core';
+import { AGENT_LIMITS } from '@/lib/ai/agent-utils';
 import type { AgentConversation, AgentMessage } from '@/lib/types';
 import type { AgentConversationRow, AgentMessageRow, Json } from '@/lib/supabase/database.types';
 
@@ -28,9 +29,22 @@ export async function listAgentConversations(): Promise<AgentConversation[]> {
     .from('agent_conversations')
     .select('*')
     .eq('user_id', userId)
-    .order('updated_at', { ascending: false });
+    .order('updated_at', { ascending: false })
+    .limit(AGENT_LIMITS.maxConversations);
   handleError(error, 'Could not load the conversations');
   return (data ?? []).map(toConversation);
+}
+
+export async function getAgentConversation(id: string): Promise<AgentConversation | null> {
+  const userId = await getCurrentUserId();
+  const { data, error } = await db()
+    .from('agent_conversations')
+    .select('*')
+    .eq('id', id)
+    .eq('user_id', userId)
+    .maybeSingle();
+  handleError(error, 'Could not load the conversation');
+  return data ? toConversation(data) : null;
 }
 
 export async function createAgentConversation(title: string): Promise<AgentConversation> {
@@ -57,9 +71,10 @@ export async function listAgentMessages(conversationId: string): Promise<AgentMe
     .select('*')
     .eq('user_id', userId)
     .eq('conversation_id', conversationId)
-    .order('created_at', { ascending: true });
+    .order('created_at', { ascending: false })
+    .limit(AGENT_LIMITS.maxLoadedMessages);
   handleError(error, 'Could not load the messages');
-  return (data ?? []).map(toAgentMessage);
+  return (data ?? []).slice().reverse().map(toAgentMessage);
 }
 
 export async function saveAgentMessage(input: {

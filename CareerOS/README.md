@@ -22,7 +22,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_URL` | yes | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | yes | Supabase publishable (anon) key |
 | `OPENROUTER_API_KEY` | for the agent | Server-only, never exposed to the browser |
-| `OPENROUTER_MODEL` | no | Defaults to `openai/gpt-5.1` |
+| `OPENROUTER_MODEL` | no | Defaults to the free `nvidia/nemotron-3.5-lightning:free` model |
 
 ## Database setup
 

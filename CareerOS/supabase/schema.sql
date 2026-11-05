@@ -372,7 +372,9 @@ begin
   if not coalesce(enabled, true) then
     return new;
   end if;
-  select c.name into company_name from public.companies c where c.id = new.company_id;
+  select c.name into company_name
+  from public.companies c
+  where c.id = new.company_id and c.user_id = new.user_id;
   insert into public.notifications (user_id, type, title, message)
   values (
     new.user_id,
@@ -415,6 +417,74 @@ returns boolean language sql stable security definer set search_path = public, p
     when 'task' then exists (select 1 from tasks where id = p_id and user_id = auth.uid())
   end;
 $$;
+
+create or replace function public.guard_application_refs()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.company_id is not null and not exists (
+    select 1 from public.companies
+    where id = new.company_id and user_id = new.user_id
+  ) then
+    raise exception 'company does not belong to the current user';
+  end if;
+
+  if new.cv_id is not null and not exists (
+    select 1 from public.cvs
+    where id = new.cv_id and user_id = new.user_id
+  ) then
+    raise exception 'cv does not belong to the current user';
+  end if;
+
+  return new;
+end $$;
+
+create or replace function public.guard_task_refs()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.project_id is not null and not exists (
+    select 1 from public.projects
+    where id = new.project_id and user_id = new.user_id
+  ) then
+    raise exception 'project does not belong to the current user';
+  end if;
+
+  return new;
+end $$;
+
+create or replace function public.guard_event_refs()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.application_id is not null and not exists (
+    select 1 from public.applications
+    where id = new.application_id and user_id = new.user_id
+  ) then
+    raise exception 'application does not belong to the current user';
+  end if;
+
+  if new.task_id is not null and not exists (
+    select 1 from public.tasks
+    where id = new.task_id and user_id = new.user_id
+  ) then
+    raise exception 'task does not belong to the current user';
+  end if;
+
+  return new;
+end $$;
+
+drop trigger if exists trg_guard_application_refs on public.applications;
+create trigger trg_guard_application_refs
+before insert or update on public.applications
+for each row execute function public.guard_application_refs();
+
+drop trigger if exists trg_guard_task_refs on public.tasks;
+create trigger trg_guard_task_refs
+before insert or update on public.tasks
+for each row execute function public.guard_task_refs();
+
+drop trigger if exists trg_guard_event_refs on public.events;
+create trigger trg_guard_event_refs
+before insert or update on public.events
+for each row execute function public.guard_event_refs();
 
 -- ============ ROW LEVEL SECURITY ============
 alter table profiles enable row level security;
@@ -479,8 +549,14 @@ create policy "goal_notes_rw" on goal_notes for all
 create policy "agent_conversations_rw" on agent_conversations for all
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "agent_messages_rw" on agent_messages for all
-  using (exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid()))
-  with check (exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid()));
+  using (
+    user_id = auth.uid()
+    and exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid())
+  )
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from agent_conversations c where c.id = conversation_id and c.user_id = auth.uid())
+  );
 
 -- polymorphic comments / custom fields
 create policy "comments_rw" on comments for all

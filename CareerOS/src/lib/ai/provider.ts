@@ -1,6 +1,6 @@
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 
-const DEFAULT_MODEL = 'openai/gpt-5.1';
+const DEFAULT_MODEL = 'nvidia/nemotron-3.5-lightning:free';
 
 export function isAgentConfigured(): boolean {
   return Boolean(process.env.OPENROUTER_API_KEY);
