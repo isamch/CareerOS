@@ -12,6 +12,7 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import {
   deleteAgentConversation,
@@ -22,6 +23,8 @@ import {
 import type { AgentConversation } from '@/lib/types';
 import { formatRelativeDate, getInitials } from '@/lib/utils';
 import {
+  AlertCircle,
+  ArrowDown,
   Bot,
   Building2,
   CalendarClock,
@@ -58,7 +61,7 @@ function messageText(message: UIMessage): string {
 
 const markdownComponents: Components = {
   p: ({ children }) => (
-    <p className="text-sm leading-relaxed text-foreground">{children}</p>
+    <p className="break-words text-sm leading-relaxed text-foreground">{children}</p>
   ),
   a: ({ href, children }) => (
     <a
@@ -136,41 +139,103 @@ function ConversationList({
   onDelete: (conversation: AgentConversation) => void;
 }) {
   if (conversations.length === 0) {
-    return <p className="px-2 py-4 text-xs text-muted-foreground">No conversations yet.</p>;
+    return (
+      <div className="flex flex-col items-center gap-2 px-3 py-10 text-center">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
+          <MessageSquare className="h-4 w-4" />
+        </div>
+        <p className="text-xs font-medium text-foreground">No conversations yet</p>
+        <p className="max-w-[150px] text-[10px] leading-relaxed text-muted-foreground">
+          Start a new chat and it will appear here.
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="space-y-1">
-      {conversations.map((conversation) => (
-        <div
-          key={conversation.id}
-          className={`group flex items-start gap-2 rounded-lg px-2 py-2 transition-colors ${
-            conversation.id === conversationId
-              ? 'bg-primary/10 text-primary'
-              : 'hover:bg-muted/60 text-foreground'
-          }`}
-        >
-          <button
-            onClick={() => onOpen(conversation)}
-            className="flex-1 min-w-0 text-left"
+      {conversations.map((conversation) => {
+        const active = conversation.id === conversationId;
+        return (
+          <div
+            key={conversation.id}
+            className={`group relative flex items-start gap-2 rounded-xl px-2 py-2 transition-all duration-200 ${
+              active
+                ? 'bg-primary/10 text-primary'
+                : 'text-foreground hover:bg-muted/60 hover:translate-x-0.5'
+            }`}
           >
-            <span className="flex items-center gap-2 text-xs font-medium truncate">
-              <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-              {conversation.title}
-            </span>
-            <span className="block pl-5.5 text-[10px] text-muted-foreground mt-0.5">
-              {formatRelativeDate(conversation.updated_at)}
-            </span>
-          </button>
-          <button
-            onClick={() => onDelete(conversation)}
-            title="Delete conversation"
-            className="p-1 rounded text-muted-foreground opacity-100 transition hover:bg-destructive/15 hover:text-destructive md:opacity-0 md:group-hover:opacity-100"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            {active && (
+              <span className="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-primary" />
+            )}
+            <button
+              type="button"
+              onClick={() => onOpen(conversation)}
+              aria-current={active ? 'page' : undefined}
+              className="min-w-0 flex-1 text-left"
+            >
+              <span className="flex items-center gap-2 truncate text-xs font-medium">
+                <MessageSquare className="h-3.5 w-3.5 shrink-0" />
+                {conversation.title}
+              </span>
+              <span className="mt-0.5 block pl-[22px] text-[10px] text-muted-foreground">
+                {formatRelativeDate(conversation.updated_at)}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => onDelete(conversation)}
+              title="Delete conversation"
+              aria-label={`Delete ${conversation.title}`}
+              className="rounded-lg p-1 text-muted-foreground opacity-100 transition hover:bg-destructive/15 hover:text-destructive focus-visible:opacity-100 md:opacity-0 md:group-hover:opacity-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ConversationListSkeleton() {
+  return (
+    <div className="space-y-2 px-1 py-1" role="status" aria-label="Loading conversations">
+      {Array.from({ length: 5 }).map((_, index) => (
+        <div key={index} className="flex items-start gap-2 rounded-xl px-2 py-2">
+          <Skeleton className="mt-0.5 h-3.5 w-3.5 rounded" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-3" style={{ width: `${58 + (index % 3) * 10}%` }} />
+            <Skeleton className="h-2.5 w-14" />
+          </div>
         </div>
       ))}
+    </div>
+  );
+}
+
+function ChatSkeleton() {
+  return (
+    <div className="space-y-5" role="status" aria-label="Loading conversation">
+      <div className="flex gap-2.5 sm:gap-3">
+        <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+        <div className="w-full max-w-[78%] space-y-2 rounded-2xl rounded-bl-md border border-border bg-muted/20 p-4">
+          <Skeleton className="h-3 w-4/5" />
+          <Skeleton className="h-3 w-3/5" />
+          <Skeleton className="h-3 w-2/5" />
+        </div>
+      </div>
+      <div className="flex justify-end gap-2.5 sm:gap-3">
+        <Skeleton className="h-10 w-2/5 max-w-[240px] rounded-2xl rounded-br-md" />
+        <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+      </div>
+      <div className="flex gap-2.5 sm:gap-3">
+        <Skeleton className="h-8 w-8 shrink-0 rounded-full" />
+        <div className="w-full max-w-[70%] space-y-2 rounded-2xl rounded-bl-md border border-border bg-muted/20 p-4">
+          <Skeleton className="h-3 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -202,15 +267,23 @@ function MessagePart({ part, isUser }: { part: UIMessage['parts'][number]; isUse
     const name = part.type.slice('tool-'.length).replace(/_/g, ' ');
     const failed = state === 'output-error' || state === 'output-denied';
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/40 px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-        <Wrench className="w-3 h-3" />
-        {name}
+      <span
+        className={`inline-flex max-w-full animate-fadeIn items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium motion-reduce:animate-none ${
+          failed
+            ? 'border-destructive/30 bg-destructive/10 text-destructive'
+            : state === 'output-available'
+              ? 'border-success/30 bg-success/10 text-success'
+              : 'border-border bg-muted/40 text-muted-foreground'
+        }`}
+      >
+        <Wrench className="h-3 w-3 shrink-0" />
+        <span className="truncate">{name}</span>
         {state === 'output-available' ? (
-          <Check className="w-3 h-3 text-success" />
+          <Check className="h-3 w-3 shrink-0" />
         ) : failed ? (
-          <X className="w-3 h-3 text-destructive" />
+          <X className="h-3 w-3 shrink-0" />
         ) : (
-          <RefreshCw className="w-3 h-3 animate-spin" />
+          <RefreshCw className="h-3 w-3 shrink-0 animate-spin" />
         )}
       </span>
     );
@@ -233,6 +306,7 @@ export function AgentChat({
   const router = useRouter();
   const pathname = usePathname();
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [loadingConversations, setLoadingConversations] = useState(true);
   const [conversationId, setConversationId] = useState<string | null>(
     initialConversationId ?? null
   );
@@ -245,9 +319,11 @@ export function AgentChat({
     Boolean(initialConversationId)
   );
   const [isDeletingConversation, setIsDeletingConversation] = useState(false);
+  const [showScrollDown, setShowScrollDown] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const resizeInput = useCallback(() => {
     const element = inputRef.current;
@@ -265,6 +341,8 @@ export function AgentChat({
       setConversations(await listAgentConversations());
     } catch (error) {
       console.error('Could not load the conversations', error);
+    } finally {
+      setLoadingConversations(false);
     }
   }, []);
 
@@ -348,8 +426,30 @@ export function AgentChat({
   }, [conversationId, isBusy, pathname, router]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, status]);
+    if (!mobileSidebarOpen) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileSidebarOpen(false);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileSidebarOpen]);
+
+  const handleScroll = useCallback(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    setShowScrollDown(element.scrollHeight - element.scrollTop - element.clientHeight > 160);
+  }, []);
+
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    bottomRef.current?.scrollIntoView({ behavior, block: 'end' });
+  }, []);
+
+  useEffect(() => {
+    if (loadingConversation || showScrollDown) return;
+    scrollToBottom(status === 'streaming' ? 'auto' : 'smooth');
+  }, [messages, status, loadingConversation, showScrollDown, scrollToBottom]);
 
   const openConversation = (conversation: AgentConversation) => {
     if (isBusy || conversation.id === conversationId) return;
@@ -374,9 +474,11 @@ export function AgentChat({
 
   const submit = (text: string) => {
     const value = text.trim();
-    if (!value || isBusy) return;
+    if (!value || isBusy || loadingConversation) return;
     setInput('');
+    setShowScrollDown(false);
     void sendMessage({ text: value });
+    inputRef.current?.focus();
   };
 
   const copyMessage = async (message: UIMessage) => {
@@ -409,45 +511,73 @@ export function AgentChat({
 
   return (
     <DashboardLayout
+      fillHeight
       title="AI Agent"
       subtitle="Your career copilot, connected to your real data"
     >
-      <div className="flex h-[calc(100vh-11rem)] min-h-[520px] gap-4">
+      <div className="flex h-full min-h-0 gap-3 sm:gap-4">
         {sidebarOpen && (
-          <Card padding="none" className="hidden md:flex w-64 shrink-0 flex-col overflow-hidden">
-            <div className="p-3 border-b border-border">
+          <Card
+            padding="none"
+            className="hidden w-64 shrink-0 animate-fadeIn flex-col overflow-hidden motion-reduce:animate-none md:flex"
+          >
+            <div className="border-b border-border p-3">
               <Button className="w-full" onClick={startNewChat} disabled={isBusy}>
-                <Plus className="w-4 h-4" /> New chat
+                <Plus className="h-4 w-4" /> New chat
               </Button>
+              <div className="mt-3 flex items-center justify-between px-1">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Recent chats
+                </span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  {loadingConversations ? '…' : conversations.length}
+                </span>
+              </div>
             </div>
             <div className="flex-1 overflow-y-auto p-2">
-              <ConversationList
-                conversations={conversations}
-                conversationId={conversationId}
-                onOpen={(conversation) => void openConversation(conversation)}
-                onDelete={setDeleteTarget}
-              />
+              {loadingConversations ? (
+                <ConversationListSkeleton />
+              ) : (
+                <ConversationList
+                  conversations={conversations}
+                  conversationId={conversationId}
+                  onOpen={(conversation) => void openConversation(conversation)}
+                  onDelete={setDeleteTarget}
+                />
+              )}
             </div>
           </Card>
         )}
 
         {mobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 z-50 flex animate-fadeIn motion-reduce:animate-none md:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Conversations"
+          >
             <button
               aria-label="Close conversations"
-              className="absolute inset-0 bg-black/40"
+              className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
               onClick={() => setMobileSidebarOpen(false)}
             />
             <Card
               padding="none"
-              className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col overflow-hidden rounded-none"
+              className="relative z-10 flex h-full w-72 max-w-[85vw] animate-slideIn flex-col overflow-hidden rounded-none shadow-2xl motion-reduce:animate-none"
             >
               <div className="flex items-center justify-between border-b border-border px-3 py-3">
-                <span className="text-sm font-semibold text-foreground">Conversations</span>
+                <div>
+                  <span className="text-sm font-semibold text-foreground">Conversations</span>
+                  <p className="text-[10px] text-muted-foreground">
+                    {loadingConversations ? 'Loading…' : `${conversations.length} saved chats`}
+                  </p>
+                </div>
                 <button
+                  type="button"
                   onClick={() => setMobileSidebarOpen(false)}
                   title="Close conversations"
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+                  aria-label="Close conversations"
+                  className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -458,185 +588,299 @@ export function AgentChat({
                 </Button>
               </div>
               <div className="flex-1 overflow-y-auto p-2">
-                <ConversationList
-                  conversations={conversations}
-                  conversationId={conversationId}
-                  onOpen={(conversation) => {
-                    setMobileSidebarOpen(false);
-                    void openConversation(conversation);
-                  }}
-                  onDelete={(conversation) => {
-                    setMobileSidebarOpen(false);
-                    setDeleteTarget(conversation);
-                  }}
-                />
+                {loadingConversations ? (
+                  <ConversationListSkeleton />
+                ) : (
+                  <ConversationList
+                    conversations={conversations}
+                    conversationId={conversationId}
+                    onOpen={(conversation) => {
+                      setMobileSidebarOpen(false);
+                      void openConversation(conversation);
+                    }}
+                    onDelete={(conversation) => {
+                      setMobileSidebarOpen(false);
+                      setDeleteTarget(conversation);
+                    }}
+                  />
+                )}
               </div>
             </Card>
           </div>
         )}
 
-        <Card padding="none" className="flex-1 flex flex-col overflow-hidden">
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <div className="flex items-center gap-2">
+        <Card padding="none" className="relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex items-center justify-between gap-2 border-b border-border bg-card/80 px-3 py-2.5 backdrop-blur sm:px-4 sm:py-3">
+            <div className="flex min-w-0 items-center gap-2">
               <button
+                type="button"
                 onClick={() => setMobileSidebarOpen(true)}
                 title="Show conversations"
+                aria-label="Show conversations"
                 className="flex rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted md:hidden"
               >
                 <MessageSquare className="h-4 w-4" />
               </button>
               <button
+                type="button"
                 onClick={() => setSidebarOpen((open) => !open)}
                 title={sidebarOpen ? 'Hide conversations' : 'Show conversations'}
-                className="hidden md:flex p-1.5 rounded-lg text-muted-foreground hover:bg-muted transition-colors"
+                aria-label={sidebarOpen ? 'Hide conversations' : 'Show conversations'}
+                className="hidden rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted md:flex"
               >
-                {sidebarOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+                {sidebarOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
               </button>
-              <span className="flex items-center gap-2 text-sm font-semibold text-foreground">
-                <Bot className="w-4 h-4 text-primary" />
-                CareerOS Copilot
+              <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-foreground">
+                <span className="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <Bot className="h-4 w-4" />
+                  <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-success" />
+                </span>
+                <span className="truncate">CareerOS Copilot</span>
               </span>
-              {loadingConversation && <RefreshCw className="w-3.5 h-3.5 animate-spin text-muted-foreground" />}
+              {loadingConversation && (
+                <RefreshCw className="h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground" />
+              )}
             </div>
-            <Button variant="ghost" size="sm" onClick={startNewChat} disabled={isBusy} className="md:hidden">
-              <Plus className="w-4 h-4" />
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={startNewChat}
+              disabled={isBusy}
+              className="shrink-0 md:hidden"
+              aria-label="Start new chat"
+            >
+              <Plus className="h-4 w-4" />
             </Button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-4 py-5 space-y-5">
-            {!hasMessages && (
-              <div className="h-full flex flex-col items-center justify-center gap-6 text-center">
-                <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                  <Sparkles className="w-7 h-7" />
+          <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="flex-1 space-y-4 overflow-y-auto px-3 py-4 sm:space-y-5 sm:px-4 sm:py-5"
+            role="log"
+            aria-live="polite"
+            aria-busy={loadingConversation}
+            aria-label="Conversation messages"
+          >
+            {loadingConversation ? (
+              <ChatSkeleton />
+            ) : !hasMessages ? (
+              <div className="flex h-full min-h-[320px] animate-fadeIn flex-col items-center justify-center gap-6 py-8 text-center motion-reduce:animate-none">
+                <div className="relative">
+                  <div className="absolute inset-0 rounded-3xl bg-primary/25 blur-2xl" />
+                  <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/70 text-white shadow-lg shadow-primary/25">
+                    <Sparkles className="h-8 w-8" />
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-lg font-bold text-foreground">
+                <div className="max-w-md space-y-2">
+                  <h2 className="text-xl font-bold tracking-tight text-foreground">
                     Hi{user?.name ? ` ${user.name.split(' ')[0]}` : ''}, what should we tackle?
                   </h2>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    I can read and update your applications, tasks, events and goals.
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    Ask about your applications, interviews, follow-ups, tasks or goals. I only
+                    use your own CareerOS data.
                   </p>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-lg">
-                  {SUGGESTIONS.map((suggestion) => (
+                <div className="grid w-full max-w-xl grid-cols-1 gap-2 sm:grid-cols-2">
+                  {SUGGESTIONS.map((suggestion, index) => (
                     <button
+                      type="button"
                       key={suggestion.label}
                       onClick={() => submit(suggestion.label)}
-                      className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-xs font-medium text-foreground hover:border-primary/40 hover:bg-primary/5 transition-colors"
+                      disabled={isBusy}
+                      style={{ animationDelay: `${index * 60}ms` }}
+                      className="group flex animate-slideUp items-center gap-2.5 rounded-xl border border-border bg-card px-3 py-2.5 text-left text-xs font-medium text-foreground transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-primary/5 hover:shadow-md disabled:pointer-events-none disabled:opacity-50 motion-reduce:animate-none"
                     >
-                      <suggestion.icon className="w-4 h-4 text-primary shrink-0" />
-                      {suggestion.label}
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
+                        <suggestion.icon className="h-3.5 w-3.5" />
+                      </span>
+                      <span className="min-w-0">{suggestion.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
-            )}
+            ) : null}
 
-            {messages.map((message) => {
-              const isUser = message.role === 'user';
-              return (
-                <div
-                  key={message.id}
-                  className={`flex gap-3 ${isUser ? 'justify-end' : 'justify-start'}`}
-                >
-                  {!isUser && (
-                    <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                      <Bot className="w-4 h-4" />
-                    </div>
-                  )}
-                  <div className={`max-w-[85%] ${isUser ? 'items-end' : ''}`}>
+            {!loadingConversation &&
+              messages.map((message) => {
+                const isUser = message.role === 'user';
+                return (
+                  <div
+                    key={message.id}
+                    className={`flex animate-slideUp gap-2.5 motion-reduce:animate-none sm:gap-3 ${
+                      isUser ? 'justify-end' : 'justify-start'
+                    }`}
+                  >
+                    {!isUser && (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                        <Bot className="h-4 w-4" />
+                      </div>
+                    )}
                     <div
-                      className={`rounded-2xl px-4 py-2.5 space-y-2 ${
-                        isUser
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted/40 border border-border'
+                      className={`flex min-w-0 max-w-[88%] flex-col sm:max-w-[82%] ${
+                        isUser ? 'items-end' : 'items-start'
                       }`}
                     >
-                      {message.parts.map((part, index) => (
-                        <MessagePart key={`${message.id}-${index}`} part={part} isUser={isUser} />
-                      ))}
-                    </div>
-                    {!isUser && (
-                      <div className="mt-1 flex items-center gap-1">
-                        <button
-                          onClick={() => void copyMessage(message)}
-                          className="p-1 rounded text-muted-foreground hover:bg-muted transition-colors"
-                          title="Copy"
-                        >
-                          {copiedId === message.id ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        </button>
-                        {message.id === messages[messages.length - 1]?.id && !isBusy && (
+                      <div
+                        className={`space-y-2 rounded-2xl px-3.5 py-2.5 shadow-sm sm:px-4 ${
+                          isUser
+                            ? 'rounded-br-md bg-primary text-primary-foreground'
+                            : 'rounded-bl-md border border-border bg-muted/30 text-foreground'
+                        }`}
+                      >
+                        {message.parts.map((part, index) => (
+                          <MessagePart key={`${message.id}-${index}`} part={part} isUser={isUser} />
+                        ))}
+                      </div>
+                      {!isUser && (
+                        <div className="mt-1 flex items-center gap-0.5 opacity-70 transition-opacity hover:opacity-100">
                           <button
-                            onClick={() => void regenerate()}
-                            className="p-1 rounded text-muted-foreground hover:bg-muted transition-colors"
-                            title="Regenerate"
+                            type="button"
+                            onClick={() => void copyMessage(message)}
+                            className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            title="Copy"
+                            aria-label="Copy message"
                           >
-                            <RefreshCw className="w-3 h-3" />
+                            {copiedId === message.id ? (
+                              <Check className="h-3 w-3" />
+                            ) : (
+                              <Copy className="h-3 w-3" />
+                            )}
                           </button>
-                        )}
+                          {message.id === messages[messages.length - 1]?.id && !isBusy && (
+                            <button
+                              type="button"
+                              onClick={() => void regenerate()}
+                              className="rounded-lg p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                              title="Regenerate"
+                              aria-label="Regenerate response"
+                            >
+                              <RefreshCw className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {isUser && (
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">
+                        {getInitials(user?.name ?? 'Me')}
                       </div>
                     )}
                   </div>
-                  {isUser && (
-                    <div className="w-8 h-8 rounded-full bg-muted text-foreground flex items-center justify-center text-xs font-bold shrink-0">
-                      {getInitials(user?.name ?? 'Me')}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
 
             {status === 'submitted' && (
-              <div className="flex gap-3">
-                <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <Bot className="w-4 h-4" />
+              <div className="flex animate-fadeIn gap-2.5 motion-reduce:animate-none sm:gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                  <Bot className="h-4 w-4" />
                 </div>
-                <div className="rounded-2xl bg-muted/40 border border-border px-4 py-3 flex gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:120ms]" />
-                  <span className="w-1.5 h-1.5 rounded-full bg-primary animate-bounce [animation-delay:240ms]" />
+                <div className="flex items-center gap-2.5 rounded-2xl rounded-bl-md border border-border bg-muted/30 px-4 py-3">
+                  <span className="text-[11px] font-medium text-muted-foreground">Thinking</span>
+                  <span className="flex gap-1">
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-none [animation-delay:120ms]" />
+                    <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-primary motion-reduce:animate-none [animation-delay:240ms]" />
+                  </span>
                 </div>
               </div>
             )}
 
             {error && (
-              <div className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                {error.message || 'The agent failed to answer. Check your OpenRouter key and try again.'}
+              <div
+                role="alert"
+                className="flex animate-slideUp items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3.5 text-destructive motion-reduce:animate-none"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-semibold">The agent hit a problem</p>
+                  <p className="mt-0.5 break-words text-xs leading-relaxed text-destructive/80">
+                    {error.message ||
+                      'The agent failed to answer. Check your OpenRouter key and try again.'}
+                  </p>
+                </div>
+                {!isBusy && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => void regenerate()}
+                    className="shrink-0"
+                  >
+                    Retry
+                  </Button>
+                )}
               </div>
             )}
 
             <div ref={bottomRef} />
           </div>
 
-          <div className="border-t border-border p-3">
-            <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
-                    event.preventDefault();
-                    submit(input);
+          {showScrollDown && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowScrollDown(false);
+                scrollToBottom();
+              }}
+              aria-label="Scroll to latest message"
+              className="absolute bottom-28 right-4 z-10 flex h-9 w-9 animate-fadeIn items-center justify-center rounded-full border border-border bg-card text-muted-foreground shadow-lg transition hover:-translate-y-0.5 hover:text-foreground motion-reduce:animate-none"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+          )}
+
+          <div className="border-t border-border bg-card/80 p-3 backdrop-blur sm:p-4">
+            <div className="rounded-2xl border border-border bg-background shadow-sm transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+              <div className="flex items-end gap-2 p-2">
+                <textarea
+                  ref={inputRef}
+                  value={input}
+                  onChange={(event) => setInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.shiftKey) {
+                      event.preventDefault();
+                      submit(input);
+                    }
+                  }}
+                  rows={1}
+                  disabled={loadingConversation}
+                  placeholder={
+                    loadingConversation
+                      ? 'Loading this conversation…'
+                      : 'Ask about your applications, tasks, events or goals...'
                   }
-                }}
-                rows={1}
-                placeholder="Ask about your applications, tasks, events or goals..."
-                className="flex-1 max-h-40 min-h-[42px] resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
-              />
-              {isBusy ? (
-                <Button variant="outline" onClick={stop} title="Stop">
-                  <Square className="w-4 h-4" />
-                </Button>
-              ) : (
-                <Button onClick={() => submit(input)} disabled={!input.trim()}>
-                  <Send className="w-4 h-4" />
-                </Button>
-              )}
+                  aria-label="Message the AI agent"
+                  className="max-h-40 min-h-[44px] flex-1 resize-none overflow-y-auto bg-transparent px-2 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/70 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                />
+                {isBusy ? (
+                  <Button
+                    variant="outline"
+                    onClick={stop}
+                    title="Stop generating"
+                    aria-label="Stop generating"
+                    className="h-10 w-10 shrink-0 p-0"
+                  >
+                    <Square className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={() => submit(input)}
+                    disabled={!input.trim() || loadingConversation}
+                    title="Send message"
+                    aria-label="Send message"
+                    className="h-10 w-10 shrink-0 p-0 disabled:opacity-40"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
             </div>
-            <p className="mt-2 px-1 text-[10px] text-muted-foreground">
-              The agent can create and update your data. Review important changes.
-            </p>
+            <div className="mt-2 flex items-center justify-between gap-2 px-1 text-[10px] text-muted-foreground">
+              <span className="truncate">
+                The agent can create and update your data. Review important changes.
+              </span>
+              <span className="hidden shrink-0 sm:inline">Enter to send · Shift+Enter for a new line</span>
+            </div>
           </div>
         </Card>
       </div>
