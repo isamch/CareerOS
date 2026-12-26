@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card } from '../ui/Card';
 import {
   AreaChart,
@@ -16,28 +16,61 @@ import { Skeleton } from '../ui/Skeleton';
 export function ApplicationsChart() {
   const { isDark } = useTheme();
   const { data: applications, loading } = useAsyncData(() => listApplications(), []);
+  const [range, setRange] = useState<'30d' | '3m' | '1y'>('30d');
   const chartData = useMemo(() => {
     const applicationsList = applications ?? [];
-    const data = [];
     const now = new Date();
-    // Generate last 30 days
-    for (let i = 30; i >= 0; i--) {
-      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const dateStr = date.toISOString().split('T')[0];
-      // Count applications for this day
-      const count = applicationsList.filter((app) =>
-      app.applied_at.startsWith(dateStr)
-      ).length;
+    const data: { label: string; applications: number }[] = [];
+
+    if (range === '30d') {
+      for (let i = 29; i >= 0; i--) {
+        const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+        const count = applicationsList.filter((app) => {
+          const time = new Date(app.applied_at).getTime();
+          return time >= day.getTime() && time < next.getTime();
+        }).length;
+        data.push({
+          label: day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          applications: count,
+        });
+      }
+      return data;
+    }
+
+    if (range === '3m') {
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const dayOfWeek = (today.getDay() + 6) % 7;
+      const thisWeekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - dayOfWeek);
+      for (let i = 12; i >= 0; i--) {
+        const start = new Date(thisWeekStart.getFullYear(), thisWeekStart.getMonth(), thisWeekStart.getDate() - i * 7);
+        const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7);
+        const count = applicationsList.filter((app) => {
+          const time = new Date(app.applied_at).getTime();
+          return time >= start.getTime() && time < end.getTime();
+        }).length;
+        data.push({
+          label: start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          applications: count,
+        });
+      }
+      return data;
+    }
+
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+      const count = applicationsList.filter((app) => {
+        const time = new Date(app.applied_at).getTime();
+        return time >= start.getTime() && time < end.getTime();
+      }).length;
       data.push({
-        date: date.toLocaleDateString('en-US', {
-          month: 'short',
-          day: 'numeric'
-        }),
-        applications: count
+        label: start.toLocaleDateString('en-US', { month: 'short' }),
+        applications: count,
       });
     }
     return data;
-  }, [applications]);
+  }, [applications, range]);
   const primaryColor = isDark ? '#818cf8' : '#6c63ff';
   const gridColor = isDark ? '#1e293b' : '#f1f5f9';
   const textColor = isDark ? '#94a3b8' : '#64748b';
@@ -49,16 +82,25 @@ export function ApplicationsChart() {
             Application Activity
           </h3>
           <p className="text-sm text-muted-foreground">
-            {loading ? 'Loading…' : 'Last 30 days'}
+            {loading
+              ? 'Loading…'
+              : range === '30d'
+                ? 'Last 30 days'
+                : range === '3m'
+                  ? 'Last 3 months'
+                  : 'Last 12 months'}
           </p>
         </div>
         <select
+          value={range}
+          onChange={(event) => setRange(event.target.value as '30d' | '3m' | '1y')}
+          aria-label="Chart date range"
           className="text-sm rounded-md px-3 py-1.5 text-foreground focus:ring-1 focus:ring-primary outline-none"
           style={{ backgroundColor: isDark ? '#1e293b' : '#f1f5f9', color: isDark ? '#f8fafc' : '#0f172a', border: isDark ? '1px solid #334155' : '1px solid #e2e8f0' }}
         >
-          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 30 days</option>
-          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 3 months</option>
-          <option style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>This year</option>
+          <option value="30d" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 30 days</option>
+          <option value="3m" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 3 months</option>
+          <option value="1y" style={{ backgroundColor: isDark ? '#1e293b' : '#ffffff', color: isDark ? '#f8fafc' : '#0f172a' }}>Last 12 months</option>
         </select>
       </div>
 
@@ -88,7 +130,7 @@ export function ApplicationsChart() {
               stroke={gridColor} />
             
             <XAxis
-              dataKey="date"
+              dataKey="label"
               axisLine={false}
               tickLine={false}
               tick={{

@@ -23,7 +23,6 @@ import {
   deleteCompany,
   listApplications,
   listCompanies,
-  listCustomFields,
   saveCustomFields,
   updateCompany
 } from '@/lib/data';
@@ -169,14 +168,8 @@ function CompaniesPageContent() {
       linkedin: company.linkedin,
       notes: company.notes
     });
-    setCustomFields([]);
+    setCustomFields(company.custom_fields ?? []);
     setIsModalOpen(true);
-    try {
-      const fields = await listCustomFields('company', company.id);
-      setCustomFields(fields);
-    } catch (error) {
-      console.error('Could not load the custom fields', error);
-    }
   };
   const handleDeleteRequest = (company: Company) => {
     setOpenActionDropdownId(null);
@@ -262,18 +255,19 @@ function CompaniesPageContent() {
 
       if (editingCompany) {
         const updated = await updateCompany(editingCompany.id, payload);
-        await saveCustomFields('company', editingCompany.id, customFields);
+        const savedFields = await saveCustomFields('company', editingCompany.id, customFields);
         setCompanies((prev) =>
           (prev ?? []).map((c) =>
-            c.id === editingCompany.id ? { ...updated, custom_fields: customFields } : c
+            c.id === editingCompany.id ? { ...updated, custom_fields: savedFields } : c
           )
         );
       } else {
         const newCompany = await createCompany(payload);
-        if (customFields.length > 0) {
-          await saveCustomFields('company', newCompany.id, customFields);
-        }
-        setCompanies((prev) => [{ ...newCompany, custom_fields: customFields }, ...(prev ?? [])]);
+        const savedFields =
+          customFields.length > 0
+            ? await saveCustomFields('company', newCompany.id, customFields)
+            : [];
+        setCompanies((prev) => [{ ...newCompany, custom_fields: savedFields }, ...(prev ?? [])]);
       }
       setIsModalOpen(false);
       toast.success(editingCompany ? 'Company updated.' : 'Company added.');

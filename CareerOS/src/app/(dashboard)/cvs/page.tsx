@@ -27,7 +27,6 @@ import { BulkActionBar } from '@/components/ui/BulkActionBar';
 import { TableSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import {
-  bulkDelete,
   deleteCV,
   getCVDownloadUrl,
   listApplications,
@@ -62,6 +61,11 @@ export default function CVsPage() {
   const [previewError, setPreviewError] = useState<string | null>(null);
   const router = useRouter();
   const previewIsImage = Boolean(selectedCv?.mime_type?.startsWith('image/'));
+
+  useEffect(() => {
+    const stored = window.localStorage.getItem('careeros-default-cv');
+    if (stored) setDefaultCvId(stored);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -131,7 +135,7 @@ export default function CVsPage() {
     setBulkBusy(true);
     const ids = selection.selectedList;
     try {
-      await bulkDelete('cvs', ids);
+      await Promise.all(ids.map((id) => deleteCV(id)));
       setCvs((prev) => (prev ?? []).filter((cv) => !ids.includes(cv.id)));
       if (selectedCv && ids.includes(selectedCv.id)) setSelectedCv(null);
       selection.clear();
@@ -145,6 +149,7 @@ export default function CVsPage() {
   };
 
   const handleSetDefault = (id: string) => {
+    window.localStorage.setItem('careeros-default-cv', id);
     setDefaultCvId(id);
   };
 
@@ -166,11 +171,15 @@ export default function CVsPage() {
     const trimmed = newName.trim();
     setEditingCvId(null);
     if (!trimmed) return;
+    const previous = cvs.find((cv) => cv.id === id)?.name;
     setCvs((prev) => (prev ?? []).map((cv) => (cv.id === id ? { ...cv, name: trimmed } : cv)));
     try {
       await updateCV(id, { name: trimmed });
       toast.success('CV renamed.');
     } catch (error) {
+      if (previous !== undefined) {
+        setCvs((prev) => (prev ?? []).map((cv) => (cv.id === id ? { ...cv, name: previous } : cv)));
+      }
       toast.error(error instanceof Error ? error.message : 'Could not rename the CV');
     }
   };

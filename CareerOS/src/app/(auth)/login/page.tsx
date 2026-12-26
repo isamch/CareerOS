@@ -10,7 +10,7 @@ import { Rocket, Mail, Lock, CheckCircle2 } from 'lucide-react';
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState('isamchajia@gmail.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -126,31 +126,6 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          <div className="mt-8 pt-6 border-t border-border text-center">
-            <p className="text-xs text-muted-foreground mb-3">Demo Accounts</p>
-            <div className="flex gap-2 justify-center">
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs"
-                onClick={() => {
-                  setEmail('isamchajia@gmail.com');
-                }}>
-
-                Admin
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="text-xs"
-                onClick={() => {
-                  setEmail('sarah.j@example.com');
-                }}>
-
-                User
-              </Button>
-            </div>
-          </div>
         </Card>
       </div>
     </div>);

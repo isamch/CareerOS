@@ -38,6 +38,12 @@ import { EventType, EventPriority, Event as CalEvent } from '@/lib/types';
 
 type ViewMode = 'calendar' | 'list';
 
+function toLocalDateTimeInput(date: Date): string {
+  const tz = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - tz).toISOString().slice(0, 16);
+}
+
+
 export default function CalendarPage() {
   const router = useRouter();
   const toast = useToast();
@@ -54,7 +60,7 @@ export default function CalendarPage() {
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [quickEvent, setQuickEvent] = useState<Partial<CalEvent>>({
     type: EventType.INTERVIEW,
-    date: new Date().toISOString().slice(0, 16),
+    date: toLocalDateTimeInput(new Date()),
   });
 
   // FloatingMenu refs & state for Quick Add
@@ -211,7 +217,7 @@ export default function CalendarPage() {
       setIsQuickAddOpen(false);
       setTypeDropdownOpen(false);
       setDateDropdownOpen(false);
-      setQuickEvent({ type: EventType.INTERVIEW, date: new Date().toISOString().slice(0, 16) });
+      setQuickEvent({ type: EventType.INTERVIEW, date: toLocalDateTimeInput(new Date()) });
       setCurrentDate(new Date(eventDate.getFullYear(), eventDate.getMonth(), 1));
       setSelectedDate(eventDate);
       toast.success('Event created.');

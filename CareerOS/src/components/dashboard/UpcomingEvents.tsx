@@ -10,8 +10,10 @@ import { Skeleton } from '../ui/Skeleton';
 
 export function UpcomingEvents() {
   const { data: events, loading } = useAsyncData(() => listEvents(), []);
-  // Sort events by date, closest first
+  // Only future events, closest first
+  const now = Date.now();
   const upcomingEvents = [...(events ?? [])].
+  filter((event) => new Date(event.date).getTime() >= now).
   sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()).
   slice(0, 4);
   const getEventIcon = (type: EventType) => {

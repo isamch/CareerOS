@@ -1,5 +1,6 @@
 import { db, getCurrentUserId, handleError, required } from './core';
 import { toCompany, toEmployee } from './mappers';
+import { listCustomFieldsForEntities } from './comments';
 import type { Company, Employee } from '@/lib/types';
 import type { CompanyRow } from '@/lib/supabase/database.types';
 
@@ -8,11 +9,17 @@ export type CompanyInput = Partial<Omit<CompanyRow, 'id' | 'user_id' | 'created_
 
 export async function listCompanies(): Promise<Company[]> {
   const userId = await getCurrentUserId();
-  const { data, error } = await db().from('companies').select('*').eq('user_id', userId).order('created_at', {
-    ascending: false,
-  });
+  const [{ data, error }, customFields] = await Promise.all([
+    db().from('companies').select('*').eq('user_id', userId).order('created_at', {
+      ascending: false,
+    }),
+    listCustomFieldsForEntities('company'),
+  ]);
   handleError(error, 'Could not load companies');
-  return (data ?? []).map(toCompany);
+  return (data ?? []).map((row) => ({
+    ...toCompany(row),
+    custom_fields: customFields.get(row.id) ?? [],
+  }));
 }
 
 export async function getCompany(id: string): Promise<Company | null> {
@@ -24,7 +31,9 @@ export async function getCompany(id: string): Promise<Company | null> {
     .eq('user_id', userId)
     .maybeSingle();
   handleError(error, 'Could not load the company');
-  return data ? toCompany(required(data, 'Could not save the company')) : null;
+  if (!data) return null;
+  const customFields = await listCustomFieldsForEntities('company', [id]);
+  return { ...toCompany(required(data, 'Could not save the company')), custom_fields: customFields.get(id) ?? [] };
 }
 
 export async function createCompany(input: CompanyInput): Promise<Company> {
@@ -51,7 +60,9 @@ export async function updateCompany(
     .select('*')
     .single();
   handleError(error, 'Could not update the company');
-  return toCompany(required(data, 'Could not save the company'));
+  const row = required(data, 'Could not save the company');
+  const customFields = await listCustomFieldsForEntities('company', [id]);
+  return { ...toCompany(row), custom_fields: customFields.get(id) ?? [] };
 }
 
 export async function deleteCompany(id: string): Promise<void> {

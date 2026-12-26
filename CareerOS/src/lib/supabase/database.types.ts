@@ -43,6 +43,10 @@ export type CvRow = {
   file_path: string;
   file_size: number | null;
   mime_type: string | null;
+  category: string | null;
+  experience_level: string | null;
+  target_roles: string | null;
+  notes: string | null;
   created_at: string;
 };
 

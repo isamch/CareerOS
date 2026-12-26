@@ -54,6 +54,33 @@ export async function listCustomFields(
   return (data ?? []).map(toCustomField);
 }
 
+export async function listCustomFieldsForEntities(
+  entityType: EntityType,
+  entityIds?: string[]
+): Promise<Map<string, CustomField[]>> {
+  const userId = await getCurrentUserId();
+  if (entityIds && entityIds.length === 0) return new Map();
+
+  let query = db()
+    .from('custom_fields')
+    .select('*')
+    .eq('user_id', userId)
+    .eq('entity_type', entityType);
+  if (entityIds) query = query.in('entity_id', entityIds);
+
+  const { data, error } = await query.order('created_at', { ascending: true });
+  handleError(error, 'Could not load the custom fields');
+
+  const map = new Map<string, CustomField[]>();
+  for (const row of data ?? []) {
+    const field = toCustomField(row);
+    const list = map.get(row.entity_id) ?? [];
+    list.push(field);
+    map.set(row.entity_id, list);
+  }
+  return map;
+}
+
 export async function saveCustomFields(
   entityType: EntityType,
   entityId: string,

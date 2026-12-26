@@ -16,7 +16,6 @@ import { Pagination } from '@/components/ui/Pagination';
 import {
   Application,
   ApplicationStatus,
-  Company,
   CustomField
 } from '@/lib/types';
 import {
@@ -448,30 +447,26 @@ function ApplicationsPageContent() {
       return;
     }
     setIsSubmitting(true);
-    let finalCompanyId = formData.company_id || 'unknown';
-    let finalCompany: Company | undefined;
+    let finalCompanyId: string | null = formData.company_id || null;
     try {
       if (finalCompanyId === 'new') {
-        finalCompany = await createCompany({
-          name: newCompanyData.name,
+        if (!newCompanyData.name.trim()) {
+          throw new Error('Please enter the new company name.');
+        }
+        const finalCompany = await createCompany({
+          name: newCompanyData.name.trim(),
           location: newCompanyData.location || null,
           website: newCompanyData.website || null
         });
-        setCompanies((prev) => [...(prev ?? []), finalCompany as Company]);
+        setCompanies((prev) => [...(prev ?? []), finalCompany]);
         finalCompanyId = finalCompany.id;
       } else if (finalCompanyId === 'unknown') {
-        finalCompany = companies.find((company) => company.name === 'Unknown Company');
-        if (!finalCompany) {
-          finalCompany = await createCompany({ name: 'Unknown Company' });
-          setCompanies((prev) => [...(prev ?? []), finalCompany as Company]);
+        const existing = companies.find((company) => company.name === 'Unknown Company');
+        const unknownCompany = existing ?? (await createCompany({ name: 'Unknown Company' }));
+        if (!existing) {
+          setCompanies((prev) => [...(prev ?? []), unknownCompany]);
         }
-        finalCompanyId = finalCompany.id;
-      } else {
-        finalCompany = companies.find((c) => c.id === finalCompanyId);
-      }
-
-      if (!finalCompanyId) {
-        throw new Error('Please choose a company.');
+        finalCompanyId = unknownCompany.id;
       }
 
       const payload = {
@@ -485,17 +480,20 @@ function ApplicationsPageContent() {
       };
 
       if (editingApp) {
-        await saveCustomFields('application', editingApp.id, customFields);
         const updated = await updateApplication(editingApp.id, payload);
+        const savedFields = await saveCustomFields('application', editingApp.id, customFields);
         setApplications((prev) =>
-          (prev ?? []).map((app) => (app.id === editingApp.id ? updated : app))
+          (prev ?? []).map((app) =>
+            app.id === editingApp.id ? { ...updated, custom_fields: savedFields } : app
+          )
         );
       } else {
         const created = await createApplication(payload);
-        if (customFields.length > 0) {
-          await saveCustomFields('application', created.id, customFields);
-        }
-        setApplications((prev) => [created, ...(prev ?? [])]);
+        const savedFields =
+          customFields.length > 0
+            ? await saveCustomFields('application', created.id, customFields)
+            : [];
+        setApplications((prev) => [{ ...created, custom_fields: savedFields }, ...(prev ?? [])]);
       }
       setIsModalOpen(false);
       toast.success(editingApp ? 'Application updated.' : 'Application created.');

@@ -45,10 +45,10 @@ export function GoalsProgress() {
           ))
         ) : activeGoals.length > 0 ?
         activeGoals.map((goal) => {
-          const progress = Math.min(
-            100,
-            Math.round(goal.current_value / goal.target_value * 100)
-          );
+          const progress =
+            goal.target_value > 0
+              ? Math.min(100, Math.round((goal.current_value / goal.target_value) * 100))
+              : 0;
           // Determine color based on progress
           let color: 'primary' | 'success' | 'warning' | 'accent' = 'primary';
           if (progress >= 100) color = 'success';else

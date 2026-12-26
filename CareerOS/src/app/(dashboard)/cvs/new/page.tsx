@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from 'react';
-import { uploadCVFile } from '@/lib/data';
+import { updateCV, uploadCVFile } from '@/lib/data';
 import { useRouter } from 'next/navigation';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { Button } from '@/components/ui/Button';
@@ -62,13 +62,30 @@ export default function NewCvPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !uploadedFile) {
+    if (!name.trim() || !uploadedFile) {
       toast.error('Please choose a PDF file and give it a name.');
+      return;
+    }
+    if (uploadedFile.type !== 'application/pdf') {
+      toast.error('Only PDF files are supported.');
+      return;
+    }
+    if (uploadedFile.size > 10 * 1024 * 1024) {
+      toast.error('The file must be 10 MB or smaller.');
       return;
     }
     setIsSaving(true);
     try {
-      await uploadCVFile(uploadedFile, name);
+      const created = await uploadCVFile(uploadedFile, name.trim());
+      const details = {
+        category: category || null,
+        experience_level: experienceLevel || null,
+        target_roles: targetRoles.trim() || null,
+        notes: notes.trim() || null,
+      };
+      if (details.category || details.experience_level || details.target_roles || details.notes) {
+        await updateCV(created.id, details);
+      }
       toast.success('CV uploaded.');
       router.push('/cvs');
     } catch (error) {
@@ -218,7 +235,7 @@ export default function NewCvPage() {
                               {uploadedFile ? uploadedFile.name : 'Drag and drop your resume'}
                             </p>
                             <p className="text-sm text-muted-foreground mt-1">
-                              PDF, DOCX up to 10MB
+                              PDF up to 10MB
                             </p>
                           </div>
                           <div className="relative">
@@ -226,7 +243,7 @@ export default function NewCvPage() {
                               type="file" 
                               className="absolute inset-0 opacity-0 cursor-pointer" 
                               onChange={handleFileChange}
-                              accept=".pdf,.docx"
+                              accept=".pdf,application/pdf"
                             />
                             <Button type="button" variant="outline" size="sm">
                               {uploadedFile ? 'Change File' : 'Choose File'}

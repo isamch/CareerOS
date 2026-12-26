@@ -19,13 +19,16 @@ export function StatsCards() {
   ).length;
   // Calculate success rate (offers / total apps)
   const successRate = totalApps > 0 ? Math.round(offers / totalApps * 100) : 0;
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const recentApps = applicationsList.filter(
+    (app) => new Date(app.applied_at).getTime() >= thirtyDaysAgo
+  ).length;
   const stats = [
   {
     title: 'Total Applications',
     value: loading ? '…' : totalApps.toString(),
     icon: Briefcase,
-    trend: '+12% this month',
-    trendUp: true,
+    trend: loading ? ' ' : `${recentApps} in last 30 days`,
     color: 'text-primary',
     bgColor: 'bg-primary/10'
   },
@@ -33,8 +36,7 @@ export function StatsCards() {
     title: 'Interviews',
     value: loading ? '…' : interviews.toString(),
     icon: Calendar,
-    trend: '+2 this week',
-    trendUp: true,
+    trend: loading ? ' ' : `${interviews} active`,
     color: 'text-warning',
     bgColor: 'bg-warning/10'
   },
@@ -42,8 +44,7 @@ export function StatsCards() {
     title: 'Offers',
     value: loading ? '…' : offers.toString(),
     icon: CheckCircle,
-    trend: '1 pending',
-    trendUp: true,
+    trend: loading ? ' ' : `${offers} total`,
     color: 'text-success',
     bgColor: 'bg-success/10'
   },
@@ -51,8 +52,7 @@ export function StatsCards() {
     title: 'Success Rate',
     value: loading ? '…' : `${successRate}%`,
     icon: TrendingUp,
-    trend: '+2.4% overall',
-    trendUp: true,
+    trend: loading ? ' ' : `${offers} of ${totalApps} applications`,
     color: 'text-accent',
     bgColor: 'bg-accent/10'
   }];
@@ -79,11 +79,7 @@ export function StatsCards() {
             )}
           </div>
           <div className="mt-1 flex items-center text-xs">
-            <span
-            className={stat.trendUp ? 'text-success' : 'text-destructive'}>
-            
-              {stat.trend}
-            </span>
+            <span className="text-muted-foreground">{stat.trend}</span>
           </div>
         </Card>
       )}

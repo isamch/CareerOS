@@ -2,8 +2,9 @@
 import { useEffect } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { Providers } from '@/app/Providers';
 
-export default function AuthLayoutWrapper({
+function AuthLayoutInner({
   children,
 }: {
   children: React.ReactNode;
@@ -22,4 +23,16 @@ export default function AuthLayoutWrapper({
   if (isAuthenticated && !isPasswordRecovery) return null;
 
   return <>{children}</>;
+}
+
+export default function AuthLayoutWrapper({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Providers>
+      <AuthLayoutInner>{children}</AuthLayoutInner>
+    </Providers>
+  );
 }

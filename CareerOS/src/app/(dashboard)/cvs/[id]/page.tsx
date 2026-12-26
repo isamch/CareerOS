@@ -23,13 +23,13 @@ import {
   Building2,
   Activity
 } from 'lucide-react';
-import { deleteCV, getCV, getCVDownloadUrl, listApplications } from '@/lib/data';
+import { deleteCV, getCV, getCVDownloadUrl, listApplications, updateCV } from '@/lib/data';
 import { DeleteConfirmModal } from '@/components/ui/DeleteConfirmModal';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DetailSkeleton } from '@/components/ui/Skeleton';
 import { useToast } from '@/components/ui/Toast';
 import { CV, Application } from '@/lib/types';
-import { formatDate, formatRelativeDate } from '@/lib/utils';
+import { formatDate, formatFileSize, formatRelativeDate } from '@/lib/utils';
 
 type TabType = 'overview' | 'applications' | 'notes';
 
@@ -46,6 +46,7 @@ export default function CvDetailPage() {
   const [activeTab, setActiveTab] = useState<TabType>('overview');
   const [isDefault, setIsDefault] = useState(false);
   const [notes, setNotes] = useState('');
+  const [isSavingNotes, setIsSavingNotes] = useState(false);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 
   const openSignedUrl = async () => {
@@ -70,6 +71,9 @@ export default function CvDetailPage() {
       .then(([foundCv, applications]) => {
         if (cancelled || !foundCv) return;
         setCv(foundCv);
+        setNotes(foundCv.notes ?? '');
+        const storedDefault = window.localStorage.getItem('careeros-default-cv');
+        setIsDefault(storedDefault ? storedDefault === foundCv.id : false);
         setLinkedApps(applications.filter((app) => app.cv_id === id));
       })
       .catch((error: unknown) => {
@@ -83,6 +87,26 @@ export default function CvDetailPage() {
       cancelled = true;
     };
   }, [id, toast]);
+
+  const handleSaveNotes = async () => {
+    if (isSavingNotes) return;
+    setIsSavingNotes(true);
+    try {
+      const updated = await updateCV(id, { notes: notes.trim() || null });
+      setCv(updated);
+      toast.success('Notes saved.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save the notes');
+    } finally {
+      setIsSavingNotes(false);
+    }
+  };
+
+  const handleSetDefault = () => {
+    window.localStorage.setItem('careeros-default-cv', id);
+    setIsDefault(true);
+    toast.success('Default CV updated.');
+  };
 
   if (isLoading) {
     return (
@@ -130,7 +154,7 @@ export default function CvDetailPage() {
                   {cv.name}
                 </h1>
                 <div className="flex items-center gap-3 text-muted-foreground text-sm pt-1">
-                  <span className="flex items-center gap-1.5"><Layers className="w-4 h-4" /> Frontend Specialist</span>
+                  <span className="flex items-center gap-1.5"><Layers className="w-4 h-4" /> {cv.category || 'Uncategorized'}</span>
                   <span>•</span>
                   <span className="flex items-center gap-1.5"><Calendar className="w-4 h-4" /> {formatDate(cv.created_at)}</span>
                   {isDefault && (
@@ -144,7 +168,7 @@ export default function CvDetailPage() {
 
             <div className="flex items-center gap-3">
               <Button variant="outline" icon={<Download className="w-4 h-4" />} onClick={handleDownload} loading={isOpening} disabled={isOpening}>Download PDF</Button>
-              <Button onClick={() => setIsDefault(true)} disabled={isDefault}>
+              <Button onClick={handleSetDefault} disabled={isDefault}>
                 {isDefault ? 'Current Default' : 'Set as Default'}
               </Button>
             </div>
@@ -178,34 +202,46 @@ export default function CvDetailPage() {
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Experience Level</p>
                             <p className="text-sm font-medium text-foreground flex items-center gap-2">
-                              <Briefcase className="w-4 h-4 text-primary" /> Senior (6+ Years)
+                              <Briefcase className="w-4 h-4 text-primary" /> {cv.experience_level || 'Not set'}
                             </p>
                           </div>
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Primary Category</p>
                             <p className="text-sm font-medium text-foreground flex items-center gap-2">
-                              <Layers className="w-4 h-4 text-primary" /> Frontend Engineering
+                              <Layers className="w-4 h-4 text-primary" /> {cv.category || 'Not set'}
                             </p>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Target Roles</p>
+                            <p className="text-sm font-medium text-foreground">{cv.target_roles || 'Not set'}</p>
                           </div>
                         </div>
                         <div className="space-y-4">
                           <div className="flex flex-col">
                             <p className="text-xs font-medium text-muted-foreground uppercase mb-1">File Size</p>
-                            <p className="text-sm font-medium text-foreground">342 KB</p>
+                            <p className="text-sm font-medium text-foreground">
+                              {cv.file_size != null ? formatFileSize(cv.file_size) : 'Unknown'}
+                            </p>
                           </div>
                           <div className="flex flex-col">
-                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">ATS Optimization</p>
-                            <Badge variant="outline" className="w-fit text-emerald-500 bg-emerald-500/10 border-emerald-500/20">High Compatibility</Badge>
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">File Type</p>
+                            <p className="text-sm font-medium text-foreground">{cv.mime_type || 'application/pdf'}</p>
+                          </div>
+                          <div className="flex flex-col">
+                            <p className="text-xs font-medium text-muted-foreground uppercase mb-1">Uploaded</p>
+                            <p className="text-sm font-medium text-foreground">{formatDate(cv.created_at)}</p>
                           </div>
                         </div>
                       </div>
-                      
-                      <div className="mt-8 pt-6 border-t border-border">
-                        <p className="text-xs font-medium text-muted-foreground uppercase mb-3">Professional Summary Highlight</p>
-                        <p className="text-sm text-foreground/80 leading-relaxed italic bg-muted/20 p-4 rounded-xl border border-border">
-                          &quot;Dedicated Frontend Architect with a passion for building scalable, accessible, and performant web applications using modern JavaScript frameworks...&quot;
-                        </p>
-                      </div>
+
+                      {cv.notes && (
+                        <div className="mt-8 pt-6 border-t border-border">
+                          <p className="text-xs font-medium text-muted-foreground uppercase mb-3">Notes</p>
+                          <p className="text-sm text-foreground/80 leading-relaxed whitespace-pre-wrap bg-muted/20 p-4 rounded-xl border border-border">
+                            {cv.notes}
+                          </p>
+                        </div>
+                      )}
                     </Card>
                   </div>
                   
@@ -281,7 +317,7 @@ export default function CvDetailPage() {
                         className="min-h-[300px] text-base leading-relaxed"
                       />
                       <div className="flex justify-end mt-4">
-                        <Button>Save Notes</Button>
+                        <Button onClick={handleSaveNotes} loading={isSavingNotes} disabled={isSavingNotes}>Save Notes</Button>
                       </div>
                     </Card>
                   </div>

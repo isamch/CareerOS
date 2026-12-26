@@ -650,7 +650,7 @@ function ApplicationDetailPageContent() {
       if (editingContactId) {
         const updatedContact = await updateApplicationContact(editingContactId, {
           name: newContactName,
-          role: newContactRole || undefined,
+          role: newContactRole.trim(),
           methods: cleanedMethods
         });
         setApp({
@@ -660,7 +660,7 @@ function ApplicationDetailPageContent() {
       } else {
         const contact = await createApplicationContact(app.id, {
           name: newContactName,
-          role: newContactRole || undefined,
+          role: newContactRole.trim() || undefined,
           methods: cleanedMethods,
           date_contacted: new Date().toISOString()
         });

@@ -84,6 +84,10 @@ create table cvs (
   file_path text not null,
   file_size bigint,
   mime_type text default 'application/pdf',
+  category text,
+  experience_level text,
+  target_roles text,
+  notes text,
   created_at timestamptz not null default now()
 );
 
@@ -146,7 +150,7 @@ create table application_contacts (
 create table tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references profiles(id) on delete cascade,
-  project_id uuid references projects(id) on delete set null,
+  project_id uuid references projects(id) on delete cascade,
   title text not null,
   description text,
   type task_type not null default 'OTHER',

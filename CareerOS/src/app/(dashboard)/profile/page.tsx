@@ -51,7 +51,7 @@ const Toggle = ({
   );
 };
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const toast = useToast();
   const { theme, toggleTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<
@@ -97,6 +97,7 @@ export default function ProfilePage() {
         user?.id
       );
       setDefaultTimeZone(timezoneValue);
+      await refreshUser();
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
       toast.success('Profile settings saved.');
@@ -116,6 +117,7 @@ export default function ProfilePage() {
         },
         user?.id
       );
+      await refreshUser();
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 3000);
       toast.success('Notification preferences saved.');

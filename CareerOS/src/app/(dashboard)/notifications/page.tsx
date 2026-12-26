@@ -83,6 +83,9 @@ export default function NotificationsPage() {
     try {
       await Promise.all(ids.map((id) => setNotificationRead(id, isRead)));
     } catch (error) {
+      setNotifications((prev) =>
+        (prev ?? []).map((n) => (ids.includes(n.id) ? { ...n, is_read: !isRead } : n))
+      );
       toast.error(error instanceof Error ? error.message : 'Could not update the notification');
     }
   };
@@ -95,11 +98,13 @@ export default function NotificationsPage() {
     void persistRead([id], false);
   };
   const handleMarkAllRead = async () => {
+    const previous = notifications;
     setNotifications((prev) => (prev ?? []).map((n) => ({ ...n, is_read: true })));
     try {
       await markAllNotificationsRead();
       toast.success('All notifications marked as read.');
     } catch (error) {
+      setNotifications(previous);
       toast.error(error instanceof Error ? error.message : 'Could not update the notifications');
     }
   };
@@ -120,6 +125,7 @@ export default function NotificationsPage() {
     } else if (typeof deleteTarget === 'string') {
       ids = [deleteTarget];
     }
+    const previous = notifications;
     setNotifications((prev) => (prev ?? []).filter((n) => !ids.includes(n.id)));
     setDeleteModalOpen(false);
     setDeleteTarget(null);
@@ -127,6 +133,7 @@ export default function NotificationsPage() {
       await Promise.all(ids.map((id) => deleteNotification(id)));
       toast.success(ids.length > 1 ? 'Notifications deleted.' : 'Notification deleted.');
     } catch (error) {
+      setNotifications(previous);
       toast.error(error instanceof Error ? error.message : 'Could not delete the notifications');
     } finally {
       setIsDeleting(false);

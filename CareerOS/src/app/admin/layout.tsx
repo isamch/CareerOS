@@ -2,8 +2,9 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { Providers } from '@/app/Providers';
 
-export default function AdminLayoutWrapper({
+function AdminLayoutInner({
   children,
 }: {
   children: React.ReactNode;
@@ -22,4 +23,16 @@ export default function AdminLayoutWrapper({
   if (!isAuthenticated || !isAdmin) return null;
 
   return <>{children}</>;
+}
+
+export default function AdminLayoutWrapper({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <Providers>
+      <AdminLayoutInner>{children}</AdminLayoutInner>
+    </Providers>
+  );
 }

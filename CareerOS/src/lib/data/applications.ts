@@ -1,5 +1,6 @@
 import { db, getCurrentUserId, handleError, required } from './core';
 import { toApplication, toCompany, toContact } from './mappers';
+import { listCustomFieldsForEntities } from './comments';
 import type { Application, ApplicationContact, Company } from '@/lib/types';
 import type { ApplicationRow } from '@/lib/supabase/database.types';
 
@@ -10,11 +11,12 @@ export type ApplicationInput = Partial<
 
 export async function listApplications(): Promise<Application[]> {
   const userId = await getCurrentUserId();
-  const [{ data: rows, error }, { data: companyRows }] = await Promise.all([
+  const [{ data: rows, error }, { data: companyRows }, customFields] = await Promise.all([
     db().from('applications').select('*').eq('user_id', userId).order('applied_at', {
       ascending: false,
     }),
     db().from('companies').select('*').eq('user_id', userId),
+    listCustomFieldsForEntities('application'),
   ]);
   handleError(error, 'Could not load applications');
 
@@ -23,7 +25,11 @@ export async function listApplications(): Promise<Application[]> {
   );
 
   return (rows ?? []).map((row) =>
-    toApplication(row, row.company_id ? companies.get(row.company_id) : undefined)
+    toApplication(
+      row,
+      row.company_id ? companies.get(row.company_id) : undefined,
+      customFields.get(row.id)
+    )
   );
 }
 
@@ -39,7 +45,8 @@ export async function getApplication(id: string): Promise<Application | null> {
   if (!data) return null;
 
   const company = data.company_id ? await getCompanyById(data.company_id) : undefined;
-  return toApplication(data, company);
+  const customFields = await listCustomFieldsForEntities('application', [id]);
+  return toApplication(data, company, customFields.get(id));
 }
 
 export async function getCompanyById(id: string): Promise<Company | undefined> {
@@ -80,7 +87,12 @@ export async function updateApplication(
     .single();
   handleError(error, 'Could not update the application');
   const row = required(data, 'Could not update the application');
-  return toApplication(row, row.company_id ? await getCompanyById(row.company_id) : undefined);
+  const customFields = await listCustomFieldsForEntities('application', [id]);
+  return toApplication(
+    row,
+    row.company_id ? await getCompanyById(row.company_id) : undefined,
+    customFields.get(id)
+  );
 }
 
 export async function deleteApplication(id: string): Promise<void> {

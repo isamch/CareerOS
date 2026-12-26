@@ -578,17 +578,19 @@ function TasksPageContent() {
     });
   };
   const handleStatusChange = (taskId: string, newStatus: TaskStatus, targetTaskId?: string, position?: 'top' | 'bottom') => {
+    const originalTask = tasks.find((t) => t.id === taskId);
+    if (!originalTask || originalTask.status === newStatus) return;
     setTasks((prev) => {
       const updatedTasks = [...(prev ?? [])];
       const draggedTaskIndex = updatedTasks.findIndex((t) => t.id === taskId);
       if (draggedTaskIndex === -1) return prev;
 
-      const [draggedTask] = updatedTasks.splice(draggedTaskIndex, 1);
-      draggedTask.status = newStatus;
-      draggedTask.updated_at = new Date().toISOString();
-      updateTask(taskId, { status: newStatus }).catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : 'Could not update the status');
-      });
+      const [existing] = updatedTasks.splice(draggedTaskIndex, 1);
+      const draggedTask: Task = {
+        ...existing,
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      };
 
       if (targetTaskId) {
         const targetTaskIndex = updatedTasks.findIndex((t) => t.id === targetTaskId);
@@ -600,6 +602,22 @@ function TasksPageContent() {
       }
 
       return updatedTasks;
+    });
+    setSelectedTask((prev) => (prev && prev.id === taskId ? { ...prev, status: newStatus } : prev));
+    updateTask(taskId, { status: newStatus }).catch((error: unknown) => {
+      setTasks((prev) =>
+        (prev ?? []).map((task) =>
+          task.id === taskId
+            ? { ...task, status: originalTask.status, updated_at: originalTask.updated_at }
+            : task
+        )
+      );
+      setSelectedTask((prev) =>
+        prev && prev.id === taskId
+          ? { ...prev, status: originalTask.status, updated_at: originalTask.updated_at }
+          : prev
+      );
+      toast.error(error instanceof Error ? error.message : 'Could not update the status');
     });
     setOpenStatusDropdownId(null);
   };
@@ -2348,16 +2366,10 @@ function TasksPageContent() {
           label="Project"
           icon={<Folder className="h-3.5 w-3.5" />}
           disabled={bulkBusy}
-          items={[
-            { label: 'No project', value: 'none' },
-            ...projects
-              .filter((project) => project.id !== activeProjectId)
-              .map((project) => ({ label: project.name, value: project.id })),
-          ]}
-          onSelect={(value) => {
-            if (value === 'none') handleBulkTaskUpdate({ project_id: null } as unknown as Partial<Task>);
-            else handleBulkTaskUpdate({ project_id: value });
-          }}
+          items={projects
+            .filter((project) => project.id !== activeProjectId)
+            .map((project) => ({ label: project.name, value: project.id }))}
+          onSelect={(value) => handleBulkTaskUpdate({ project_id: value })}
         />
         <Button
           variant="ghost"

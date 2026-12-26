@@ -19,6 +19,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   isAdmin: boolean;
   isLoading: boolean;
+  refreshUser: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (
     name: string,
@@ -31,7 +32,13 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({
+  children,
+  blockUntilReady = true,
+}: {
+  children: React.ReactNode;
+  blockUntilReady?: boolean;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -132,6 +139,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadProfile]);
 
+  const refreshUser = useCallback(async () => {
+    const supabase = createClient();
+    const {
+      data: { user: authUser },
+    } = await supabase.auth.getUser();
+    if (!authUser) return;
+    const profile = await getProfile(authUser.id);
+    if (profile) {
+      setDefaultTimeZone(profile.timezone);
+      setUser(profile);
+    }
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -179,14 +199,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: !!user,
       isAdmin: user?.role === Role.ADMIN,
       isLoading,
+      refreshUser,
       login,
       register,
       logout,
     }),
-    [user, isLoading, login, register, logout]
+    [user, isLoading, refreshUser, login, register, logout]
   );
 
-  if (isLoading) {
+  if (isLoading && blockUntilReady) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         Loading...

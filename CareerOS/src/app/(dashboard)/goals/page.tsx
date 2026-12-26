@@ -111,7 +111,12 @@ export default function GoalsPage() {
   const activeCount = goals.filter((g) => g.status === GoalStatus.ACTIVE).length;
   const completedCount = goals.filter((g) => g.status === GoalStatus.COMPLETED).length;
   const overallProgress = Math.round(
-    goals.reduce((acc, g) => acc + g.current_value / g.target_value, 0) / Math.max(goals.length, 1) * 100
+    (goals.reduce(
+      (acc, g) => acc + (g.target_value > 0 ? Math.min(1, g.current_value / g.target_value) : 0),
+      0
+    ) /
+      Math.max(goals.length, 1)) *
+      100
   );
 
   const handleSaveGoal = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -166,6 +171,7 @@ export default function GoalsPage() {
   const updateProgress = async (id: string, increment: number) => {
     const goal = goals.find((g) => g.id === id);
     if (!goal || busyProgressId) return;
+    if (goal.target_value <= 0) return;
     const newValue = Math.max(0, Math.min(goal.target_value, goal.current_value + increment));
     const newStatus = newValue >= goal.target_value ? GoalStatus.COMPLETED : goal.status;
     setBusyProgressId(id);
@@ -326,7 +332,10 @@ export default function GoalsPage() {
         <div className={goalsLoading ? 'hidden' : 'space-y-4'}>
           <AnimatePresence>
             {filteredGoals.map((goal) => {
-              const progress = Math.min(100, Math.round(goal.current_value / goal.target_value * 100));
+              const progress =
+                goal.target_value > 0
+                  ? Math.min(100, Math.round((goal.current_value / goal.target_value) * 100))
+                  : 0;
               const isCompleted = goal.status === GoalStatus.COMPLETED;
               const isFailed = goal.status === GoalStatus.FAILED;
               const isExpanded = expandedGoalId === goal.id;

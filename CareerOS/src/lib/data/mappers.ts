@@ -98,11 +98,19 @@ export function toCv(row: CvRow): CV {
     file_path: row.file_path,
     file_size: row.file_size,
     mime_type: row.mime_type,
+    category: row.category ?? undefined,
+    experience_level: row.experience_level ?? undefined,
+    target_roles: row.target_roles ?? undefined,
+    notes: row.notes ?? undefined,
     created_at: row.created_at,
   };
 }
 
-export function toApplication(row: ApplicationRow, company?: Company): Application {
+export function toApplication(
+  row: ApplicationRow,
+  company?: Company,
+  customFields?: CustomField[]
+): Application {
   return {
     id: row.id,
     user_id: row.user_id,
@@ -118,6 +126,7 @@ export function toApplication(row: ApplicationRow, company?: Company): Applicati
     applied_at: row.applied_at,
     updated_at: row.updated_at,
     company,
+    custom_fields: customFields ?? [],
   };
 }
 

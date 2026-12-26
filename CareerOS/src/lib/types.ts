@@ -128,6 +128,10 @@ export interface CV {
   file_path: string;
   file_size?: number | null;
   mime_type?: string | null;
+  category?: string;
+  experience_level?: string;
+  target_roles?: string;
+  notes?: string;
   created_at: string;
 }
 

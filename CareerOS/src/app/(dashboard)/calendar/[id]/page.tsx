@@ -38,6 +38,14 @@ import { deleteEvent, getApplication, getEvent, updateEvent as saveEvent } from 
 import { EventType, EventPriority, Event as CalEvent, type Application } from '@/lib/types';
 
 // ── InlineEdit ───────────────────────────────────────────────────────────────
+function toLocalDateTimeInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const tz = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - tz).toISOString().slice(0, 16);
+}
+
+
 interface InlineEditProps {
   value: string;
   onSave: (val: string) => void;
@@ -590,7 +598,7 @@ export default function EventDetailPage() {
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">Start Date & Time</p>
                         <InlineEdit
                           type="datetime-local"
-                          value={event.date ? new Date(event.date).toISOString().slice(0, 16) : ''}
+                          value={event.date ? toLocalDateTimeInput(event.date) : ''}
                           onSave={val => updateEvent({ date: new Date(val).toISOString() })}
                           prefixIcon={<Calendar className="w-4 h-4 text-primary" />}
                         />
@@ -599,7 +607,7 @@ export default function EventDetailPage() {
                         <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">End Date & Time</p>
                         <InlineEdit
                           type="datetime-local"
-                          value={event.end_date ? new Date(event.end_date).toISOString().slice(0, 16) : ''}
+                          value={event.end_date ? toLocalDateTimeInput(event.end_date) : ''}
                           onSave={val => updateEvent({ end_date: new Date(val).toISOString() })}
                           placeholder="Add end time"
                           prefixIcon={<Clock className="w-4 h-4 text-primary" />}
