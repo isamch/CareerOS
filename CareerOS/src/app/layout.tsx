@@ -5,6 +5,7 @@ import '../index.css';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://careeros.isamchajia.dev'),
   title: 'CareerOS — Job Search & Career Command Center',
   description:
     'Track job applications, manage CVs, plan tasks, set goals and get AI-powered help — all in one private, organized workspace.',
@@ -23,12 +24,21 @@ export const metadata: Metadata = {
       'Track job applications, manage CVs, plan tasks, set goals and get AI-powered help — all in one private, organized workspace.',
     type: 'website',
     siteName: 'CareerOS',
+    images: [
+      {
+        url: '/images/careeros-mockup.png',
+        width: 1920,
+        height: 1440,
+        alt: 'CareerOS platform mockup',
+      },
+    ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: 'CareerOS — Job Search & Career Command Center',
     description:
       'Track job applications, manage CVs, plan tasks, set goals and get AI-powered help — all in one workspace.',
+    images: ['/images/careeros-mockup.png'],
   },
 };
 
