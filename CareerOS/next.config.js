@@ -13,6 +13,7 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  output: 'standalone',
   poweredByHeader: false,
   // Next 16 blocks cross-origin dev resources (HMR websocket) by default, which
   // leaves pages stuck on "Loading..." when opened from another device on the LAN.
